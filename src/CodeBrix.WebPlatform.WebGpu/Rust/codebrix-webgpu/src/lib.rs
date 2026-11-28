@@ -22,7 +22,9 @@
 //!   ordered list of [`CanvasRenderer`]s the application puts together - for example a 3D scene
 //!   and a 2D animation over it, from crates that know nothing of each other), with ONE command
 //!   encoder and the time of ONE clock ([`CanvasClock`]: pause, resume, speed, seek, and named
-//!   points in time, [`TimePoints`]). It hands pointer, wheel and key input to the layers
+//!   points in time, [`TimePoints`]; it follows the platform's shared [`timeline`] when a clock
+//!   provider is registered there, one clock may control it, and named points can start sounds
+//!   through a registered sound provider). It hands pointer, wheel and key input to the layers
 //!   ([`CanvasInput`]). The surface's format, alpha mode and colour encoding are decided by the
 //!   host alone ([`CanvasTarget`], which also states the blending convention).
 //! - [`math`] is the `glam` crate under its own names (`Vec3`, `Mat4`, `Quat`, ...).
@@ -93,13 +95,14 @@ pub mod math;
 mod page_compose;
 mod renderer;
 mod sizing;
+mod sound_cues;
 mod taps;
 mod time_points;
 mod unavailable;
 
 pub use boundary::{set_page_gpu_options, use_gpu, PageGpuOptions, WebGpuBoundary};
 pub use canvas::WebGpuCanvas;
-pub use clock::CanvasClock;
+pub use clock::{CanvasClock, FrameTimeline, DEFAULT_SOUND_LEAD};
 pub use context::{GpuContext, GpuUnavailable};
 pub use errors::{GpuError, GpuErrorKind, GpuErrorSubscription};
 pub use frame_loop::FrameLoop;
@@ -110,6 +113,16 @@ pub use renderer::{CanvasFrame, CanvasRenderer, CanvasTarget, FrameInfo, Rendere
 pub use taps::TapOptions;
 pub use time_points::TimePoints;
 pub use unavailable::WebGpuUnavailable;
+
+/// The platform's shared timeline (the `timeline` module of its browser-free crate, the same
+/// module as `codebrix_webplatform::timeline`): the clock and sound provider traits and their
+/// registry. A [`CanvasClock`] follows a registered clock provider, and plays sounds and reads
+/// their analysis through a registered sound provider; with nothing registered it runs on frame
+/// time.
+pub use codebrix_webplatform_types::timeline;
+/// The plain numbers a layer asks a registered sound provider for and gets back
+/// ([`CanvasFrame::audio_analysis`]).
+pub use codebrix_webplatform_types::timeline::{AnalysisRequest, AudioAnalysis};
 
 /// The `glam` crate this crate was built with (vectors, matrices, quaternions); the same types
 /// are in [`math`].

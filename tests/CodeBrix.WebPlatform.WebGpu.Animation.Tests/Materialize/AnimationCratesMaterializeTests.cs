@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using CodeBrix.WebPlatform.Core.Crates;
 using CodeBrix.WebPlatform.FrontendBuilder.Crates;
+using CodeBrix.WebPlatform.FrontendBuilder.SharedCrate;
 using CodeBrix.WebPlatform.WebGpu.Graphics;
 using SilverAssertions;
 using Xunit;
@@ -170,7 +171,11 @@ public class AnimationCratesMaterializeTests
 
         Directory.CreateDirectory(Path.Combine(crate, ".cargo"));
         File.WriteAllText(Path.Combine(crate, ".cargo", "config.toml"),
-            "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = \"" + Vendor.Replace('\\', '/') + "\"\n\n[net]\noffline = true\n");
+            "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = \"" + Vendor.Replace('\\', '/') + "\"\n\n[net]\noffline = true\n"
+            // codebrix-webgpu names the platform's browser-free crate by version; as in a frontend, it resolves to the
+            // materialized frontend's own copy of it.
+            + "\n[patch.crates-io]\n" + SharedRustCrate.TypesCrateName + " = { path = \""
+            + Path.Combine(_frontend.FrontendDirectory, "platform", SharedRustCrate.CrateName, SharedRustCrate.TypesFolderName).Replace('\\', '/') + "\" }\n");
 
         var fonts = new Dictionary<string, string> { ["CODEBRIX_ANIMATION_TEST_FONTS"] = Path.Combine(AppContext.BaseDirectory, "Fonts") };
         fonts["CODEBRIX_ANIMATION_TEST_LOTTIE"] = Path.Combine(AppContext.BaseDirectory, "Lottie");

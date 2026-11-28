@@ -6,14 +6,15 @@
 #
 # EVERY DEPENDENCY IS AN EXACT VERSION that the platform's crates or this package's vendored crates
 # carry (the maintainer tool checks it): dioxus, web-sys and wasm-bindgen are the platform's; wgpu,
-# glam, png and zune-jpeg are this package's crate set's. This ties the crate to one platform
+# glam, png and zune-jpeg are this package's crate set's; codebrix-webplatform-types is the
+# platform's own browser-free crate, at the version the FrontendBuilder of the Core pin carries. This ties the crate to one platform
 # release (see MAINTAINER-README.txt, THE FIRST-PARTY CRATE).
 #
 # Change `version` whenever the crate's content changes in a release of the package: cargo treats
 # a name and version from a vendor folder as unchanging.
 [package]
 name = "codebrix-webgpu"
-version = "1.4.0"
+version = "1.5.0"
 edition = "2021"
 publish = false
 description = "The WebGPU context, canvas host, frame loop, maths and PNG and JPEG decoding of CodeBrix.WebPlatform frontends: wgpu and glam for a Dioxus page in the browser, without JavaScript."
@@ -21,6 +22,13 @@ license = "Apache-2.0"
 repository = "https://github.com/ellisnet/CodeBrix.WebPlatform.WebGpu"
 
 [dependencies]
+# The platform's browser-free crate, for its shared timeline (`timeline`: the clock and sound
+# provider traits and their registry), which a canvas clock follows when a provider is registered.
+# It is NOT vendored and not in the archive: every frontend's cargo configuration (written by the
+# platform's frontend build) patches this name to the frontend's own copy of the platform's crate
+# (platform/codebrix-webplatform/types), so there is one copy and one registry. The exact version
+# is the one the FrontendBuilder of the Core pin carries (the maintainer tool checks it).
+codebrix-webplatform-types = "=1.1.0"
 # The component model and the events the canvas host passes on (pointer, wheel, keys, mounted).
 # No renderer feature: the application's own dioxus dependency chooses `web`.
 dioxus = { version = "=0.7.10", default-features = false, features = ["macro", "html", "signals", "hooks", "mounted"] }

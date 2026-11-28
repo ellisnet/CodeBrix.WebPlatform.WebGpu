@@ -216,6 +216,65 @@ public class FirstPartyCrateCheckTests
         result.Problems.Single().Should().Contain("the name codebrix-webgpu is another first-party crate's");
     }
 
+    private static readonly IReadOnlyDictionary<string, string> SharedCrates = new Dictionary<string, string> { ["codebrix-webplatform"] = "1.0.0", ["codebrix-webplatform-types"] = "1.1.0" };
+
+    [Fact]
+    public void Check_passes_for_the_platforms_types_crate_at_the_version_the_FrontendBuilder_carries()
+    {
+        //Arrange
+        using var folder = new TempFolder();
+        var (vendored, platform) = Snapshots(folder);
+
+        //Act
+        var result = FirstPartyCrateCheck.Check(Good + "\ncodebrix-webplatform-types = \"=1.1.0\"\n", "Cargo.toml", vendored, platform, null, SharedCrates);
+
+        //Assert
+        result.Passed.Should().BeTrue(result.ToText());
+        result.Notes.Single().Should().Contain("5 dependencies");
+    }
+
+    [Fact]
+    public void Check_fails_for_the_platforms_types_crate_at_another_version_and_names_its_version()
+    {
+        //Arrange
+        using var folder = new TempFolder();
+        var (vendored, platform) = Snapshots(folder);
+
+        //Act
+        var result = FirstPartyCrateCheck.Check(Good + "\ncodebrix-webplatform-types = \"=1.0.0\"\n", "Cargo.toml", vendored, platform, null, SharedCrates);
+
+        //Assert
+        result.Problems.Single().Should().Contain("codebrix-webplatform-types 1.0.0").And.Contain("of the FrontendBuilder this repository references is at 1.1.0");
+    }
+
+    [Fact]
+    public void Check_fails_for_the_platforms_types_crate_by_path()
+    {
+        //Arrange
+        using var folder = new TempFolder();
+        var (vendored, platform) = Snapshots(folder);
+
+        //Act
+        var result = FirstPartyCrateCheck.Check(Good + "\ncodebrix-webplatform-types = { path = \"../types\" }\n", "Cargo.toml", vendored, platform, null, SharedCrates);
+
+        //Assert
+        result.Problems.Single().Should().Contain("codebrix-webplatform-types is a path, git or workspace dependency");
+    }
+
+    [Fact]
+    public void Check_fails_for_the_platforms_types_crate_when_the_platforms_shared_crates_are_not_given()
+    {
+        //Arrange
+        using var folder = new TempFolder();
+        var (vendored, platform) = Snapshots(folder);
+
+        //Act
+        var result = FirstPartyCrateCheck.Check(Good + "\ncodebrix-webplatform-types = \"=1.1.0\"\n", "Cargo.toml", vendored, platform);
+
+        //Assert
+        result.Problems.Single().Should().Contain("neither the vendored crates nor the platform's carry codebrix-webplatform-types");
+    }
+
     [Fact]
     public void ReadPackageVersion_reads_the_version_of_the_package_table_only()
         => FirstPartyCrateCheck.ReadPackageVersion("[dependencies]\nversion = \"9.9.9\"\n[package]\nname = \"x\"\nversion = \"1.2.3\"\n").Should().Be("1.2.3");

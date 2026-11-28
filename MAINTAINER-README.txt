@@ -323,8 +323,11 @@ Rust/notices/THIRD-PARTY-NOTICES-WebGpuCrates.txt are None items that are
 packed under tools/webgpu-crates/ and copied to the output folder as
 webgpu-crates/ (so a project reference - the tests - gets them as well); in
 a consuming project, the package's buildTransitive targets file does that
-copy. The notices item is taken only when the file exists (the gate writes
-it). WebGpuCrates looks for
+copy, with CopyToOutputDirectory IfDifferent - not PreserveNewest, which
+would keep the newer archive of a later package when a program moves to an
+OLDER version (back from an unpublished build), so that the program would
+name one version and carry another. The notices item is taken only when the
+file exists (the gate writes it). WebGpuCrates looks for
 <application base folder>/webgpu-crates/webgpu-crates.zip: that folder name
 is a contract. Rust/vendor and Rust/webgpu-crates/target are in
 DefaultItemExcludes, and nothing under Rust/ is a project item.
@@ -339,7 +342,7 @@ the Animation library's Rust/vendor byte for byte and
 codebrix-webgpu-animation-<version>/ in vendored form. Each is packed with
 its notices under tools/webgpu-graphics-crates/ and
 tools/webgpu-animation-crates/, and copied beside a consuming program by that
-package's buildTransitive targets.
+package's buildTransitive targets (IfDifferent too).
 
 Building the libraries does NOT compile any Rust.
 
@@ -414,15 +417,28 @@ collection (MaterializedFrontend); the tests then check:
   - `cargo metadata --offline` resolves the frontend from the vendor folder
     alone, codebrix-webgpu included, with glam resolved to bytemuck only
     (none of glam's other optional dependencies is needed - or carried);
+    and it resolves ONE codebrix-webplatform-types, a path package (no
+    source) whose manifest is the frontend's own
+    platform/codebrix-webplatform/types, which codebrix-webgpu depends on -
+    the proof of one copy and one timeline registry;
   - `cargo check --offline --target wasm32-unknown-unknown` compiles the
     whole test frontend (Materialize/frontend-main.rs, which uses the public
     API of codebrix-webgpu: two layers, one clock, a named point, the maths,
     a layer's time scale, the tap count, a canvas that idles while paused, a
-    decorative canvas, the offscreen target)
+    decorative canvas, the offscreen target, and in a marked block the
+    shared timeline - a clock provider written against
+    codebrix_webplatform::timeline registered through
+    codebrix_webgpu::timeline, a controlling and a following clock, sound
+    cues, and a layer reading frame.timeline and frame.audio_analysis)
     with no warning from the crate or the frontend;
   - `cargo test --offline` runs the crate's own unit tests ON THE HOST, from
     a copy of the codebrix-webgpu folder of the materialized vendor folder
-    (what ships), resolved from that vendor folder.
+    (what ships), resolved from that vendor folder, with a hand-written
+    .cargo/config.toml whose [patch.crates-io] points
+    codebrix-webplatform-types at the materialized frontend's copy (ONLY
+    that name: an unused patch line makes cargo warn). The Graphics and
+    Animation tests' host configs carry the same line (their crates reach it
+    through codebrix-webgpu).
     The cargo tests are SKIPPED, with the reason, on a machine without cargo
     (or, for the check, without the wasm32 target); nothing needs the
     network, dx, a browser or a container.
@@ -580,7 +596,34 @@ HOST. The crate's `#[cfg(test)]` tests (run by the materialize test above)
 cover its CPU-only logic: the clock (pause, resume, speed, seek, a seek
 before the first frame on a running and on a paused clock, the same
 tick for every canvas in one animation frame, the change count that wakes
-an idling canvas), a layer's OWN TIMELINE (its time scale: identical to the
+an idling canvas), THE CLOCK ON THE SHARED TIMELINE (src/clock/
+timeline_tests.rs, with stand-in clock providers - one moved by hand,
+one whose time runs on from the timestamps AND from the moment of each call
+as a real one does, both counting their moves (seek_count) or, made so, not
+reporting them - and stand-in sound providers: nothing registered is the
+frame-time clock bit for bit, following by the timeline's change, the own
+speed and pause, a timeline standing still, registration and replacement
+while running without a jump, forward and backward jumps as seeks, a
+reported move however small as a seek (a sound asked for ahead asked for
+again) and no jump without one however large, the size fallback with the
+larger of two rates, a trembling timeline that adds nothing up, a time that
+is not a number, following turned off, several canvases in one frame; the
+controller taking control with only what differs (adopting the timeline's
+time when it has not run, nothing called for a timeline that agrees or a
+provider registered again, control moving between clocks), its seek before
+the first frame forwarded once, its own seek made after a frame's timestamp
+showing exactly that time and starting its sounds, forwarding pause, resume,
+toggle, seek and speed without applying the speed twice, the newest
+controller winning, a dropped controller leaving the timeline alone, a jump
+of the controlled timeline; sounds at points once per reaching at the
+point's timeline time, started ahead by the lead (also at a low frame rate,
+and not stretched by one long interval), stopped by a pause and started
+again, seeks forward, back, to a point and while paused, stop cues (a stop
+and a play at one point restart the sound, with or without the lead),
+stop_cued_sounds and the bounded memory, no sound provider, removed cues,
+the analysis passed through, and providers that call back into the clock,
+register providers and change the controller from inside their calls), a
+layer's OWN TIMELINE (its time scale: identical to the
 clock at 1, scaled from 0 before its first frame, no jump when the scale
 changes, a seek's and a resume's delta 0) and its keeping and forgetting by
 the layer list, WHEN AN IDLING CANVAS DRAWS (idle.rs: the first frame, a size
@@ -731,7 +774,10 @@ finds the repository root by the .slnx and the allowlist. Its check groups:
                dependency is at an EXACT version the vendored or the
                platform's crates carry (the Graphics and Animation crates may
                also name codebrix-webgpu, at its own version, and each the
-               crates its own vendor folder holds); they are
+               crates its own vendor folder holds; and any of them the
+               platform's own shared crates, codebrix-webplatform-types and
+               codebrix-webplatform, at EXACTLY the version their manifests
+               have in the referenced FrontendBuilder - never by path); they are
                exempt from the licence audit and absent from the generated
                third-party notices (that is what "ours" means)
     dependency-rule
@@ -954,7 +1000,11 @@ context that owns or shares the device (with the device's ONE uncaptured-error
 handler and its subscriptions), ONE canvas host component (frame
 loop, input, layers, the host's clear, the surface configuration and the
 blending convention), the clock with pause, speed, seek and named points in
-time, the "WebGPU is not available" result and message, glam's maths
+time - following the platform's shared timeline when a clock provider is
+registered, with one clock the application may make its controller, and
+sounds started at named points and analysis read through a registered sound
+provider (src/clock.rs, src/sound_cues.rs) -, the "WebGPU is not available"
+result and message, glam's maths
 re-exported under its own names, and PNG and JPEG decoding (src/images/:
 decode_png through png, decode_jpeg through zune-jpeg, decode_image picking
 one by the first bytes - separate functions, so that an application carries
@@ -972,7 +1022,75 @@ it is in AGENT-README.txt.
   - EVERY DEPENDENCY AT AN EXACT VERSION that the vendored or the platform's
     crates carry (the gate checks it): dioxus, web-sys and wasm-bindgen are
     the PLATFORM's (dioxus is its =0.7.10 line today), wgpu, glam, png and
-    zune-jpeg the crate set's. THIS TIES THE CRATE TO ONE PLATFORM
+    zune-jpeg the crate set's.
+  - THE PLATFORM'S TYPES CRATE. codebrix-webgpu names
+    codebrix-webplatform-types (the browser-free part of the platform's
+    shared crate; its `timeline` module holds the clock and sound provider
+    traits and their registry) BY NAME, at EXACTLY the [package] version of
+    types/Cargo.toml in the FrontendBuilder of the Core pin, on one line -
+    never by path, never vendored, never in a crate set or the archive. In
+    a frontend it resolves through the [patch.crates-io] table the
+    platform's Materialize writes into every frontend's .cargo/config.toml
+    (to that frontend's own platform/codebrix-webplatform/types): one copy,
+    one registry. The gate's first-party group checks the version against
+    the referenced FrontendBuilder (PlatformRelease.SharedCrateVersions). A
+    new Core pin whose types crate has another version means changing that
+    line (and the crate's own version). The crate re-exports the module as
+    codebrix_webgpu::timeline (and AnalysisRequest, AudioAnalysis at the
+    root). The crate NEVER names a sound library or any package that
+    implements the providers: it only looks them up.
+  - THE CLOCK AND THE SHARED TIMELINE (src/clock.rs). With nothing
+    registered the clock's arithmetic is exactly the frame-time clock's
+    (a unit test compares it, bit for bit, with a copy of the old
+    arithmetic over a scripted run; the existing clock tests are unchanged).
+    NO PROVIDER IS CALLED WITH THE STATE BORROWED: a frame (drive_tick) is
+    a few short accesses to the state with the provider calls between them
+    - read the timeline (time_at_frame, rate, seek_count, state), work out
+    the frame and the hand-over calls (frame_advance, which calls nothing),
+    make the calls, then the cues: begin (what to cancel, what is due),
+    and for each due cue prepare -> play or stop -> record; the methods
+    likewise return the stops to make (SoundStops) and make them after
+    letting go. A cue generation (bumped by every cancel) makes a sound
+    asked for ahead during a change made from inside a provider call stop
+    again at once. ClockState::tick_with (tests only) drives the same steps
+    on a state the test holds, with stand-in providers. A FOLLOWING
+    clock keeps an anchor (its time and the timeline's) and shows
+    anchor + (timeline - anchor's timeline) x speed, held so that it never
+    goes back; the anchor is taken again after a pause, resume, seek, speed
+    change or jump. A JUMP is a change of the provider's seek_count between
+    two frames (exactly; the size does not matter); for a provider whose
+    count is 0 (it does not report moves) it is a timeline change that goes
+    back, or forward beyond what the larger of the previous and the current
+    rate allows, by more than TIMELINE_JUMP_TOLERANCE. A follower takes it
+    as a seek (moves by it times its speed, delta 0, the cues restart). The
+    frame in which the link changes (a provider registered, unregistered or
+    replaced; following or controlling switched) advances on frame time, so
+    the time never jumps; a frame whose timeline time is not finite does the
+    same and does not count as linked (the link begins, or goes on, at the
+    next frame with a time). THE CONTROLLER: a thread-local weak reference
+    names the one controller (the newest wins; dropping it leaves the
+    timeline alone); at the frame the link to a provider begins it hands
+    over ONLY WHAT DIFFERS (hand_over: a clock with no frame and no seek of
+    the application adopts the timeline's time; otherwise a seek only
+    beyond HAND_OVER_TOLERANCE and not after its own forwarded seek; set_rate
+    only for another rate; pause / resume only for another state), and
+    seek_count and rate are read again after those calls so that its own
+    hand-over seek is no jump. Then its time is the timeline's (held so that
+    it never goes back, except at a seek or jump), except that the frame
+    after its own seek shows exactly the sought time. The cues' map for the
+    controller is clock time = timeline time.
+  - SOUNDS AT POINTS (src/sound_cues.rs): each frame the clock hands the
+    cues its step (time, restart, still, the map from clock time to timeline
+    time, the lead); the cues start the sounds of the points reached since
+    the last frame and of those within the lead (at their exact timeline
+    time, kept as pending; the lead is at least SOUND_LEAD_FRAMES of the
+    shorter of the last two frame intervals, capped by
+    SOUND_LEAD_INTERVAL_LIMIT), apply the stop cues of the points reached
+    (not to the sound a play cue of the same point started in the same
+    reaching - counted by restarts),
+    cancel the pending ones on a pause, seek, speed change or change of the
+    points or cues, and remember a bounded number of started sounds. The
+    rules a consumer reads are in AGENT-README (SOUNDS AT NAMED POINTS). THIS TIES THE CRATE TO ONE PLATFORM
     RELEASE: every platform republish that moves one of those crates means
     editing the crate's Cargo.toml to the new versions, building it against
     them (the materialize tests), and republishing with the new Core pin. Each
@@ -1019,7 +1137,11 @@ it is in AGENT-README.txt.
     Cargo.lock are git-ignored and never enter the archive. To check it by
     hand, copy it to a scratch folder with a .cargo/config.toml that points
     at a vendor folder holding the platform's crates and ours (a
-    materialized frontend's).
+    materialized frontend's) and patches codebrix-webplatform-types to a
+    copy of the platform's types crate (a materialized frontend's
+    platform/codebrix-webplatform/types):
+        [patch.crates-io]
+        codebrix-webplatform-types = { path = "<frontend>/platform/codebrix-webplatform/types" }
 
 
 THE GRAPHICS CRATE
@@ -2242,8 +2364,10 @@ platform code. Their version is set in:
 All of them name the ONE version the platform's packages were published at.
 
 WHEN THE PLATFORM IS REPUBLISHED: set the new version in all of those,
-re-resolve the crate set against the new platform lock, run the gate, and
-rebuild; then publish this repository's three packages again (their Core
+re-resolve the crate set against the new platform lock, set
+codebrix-webplatform-types in codebrix-webgpu's Cargo.toml to the version
+the new FrontendBuilder carries (the gate's first-party group says so),
+run the gate, and rebuild; then publish this repository's three packages again (their Core
 pin is exact) and set their new version in the sample (THE SAMPLE'S
 PACKAGES, below).
 

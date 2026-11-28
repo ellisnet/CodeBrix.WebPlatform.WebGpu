@@ -6,6 +6,9 @@ use std::cell::RefCell;
 use std::fmt;
 use std::rc::Rc;
 
+use codebrix_webplatform_types::timeline::{self, AnalysisRequest, AudioAnalysis};
+
+use crate::clock::FrameTimeline;
 use crate::context::GpuContext;
 use crate::input::CanvasInput;
 use crate::time_points::TimePoints;
@@ -78,6 +81,13 @@ impl CanvasTarget {
 /// clear of the target (to the canvas's clear colour) into `encoder`; each layer, in order,
 /// records render passes that LOAD `view` and draw over what is there; then the host submits the
 /// encoder once and presents the texture.
+///
+/// The canvas host makes the frame; a layer reads its fields (they are public) but cannot build
+/// one with a struct literal (`#[non_exhaustive]`: the host may add fields - as it did for
+/// [`timeline`](CanvasFrame::timeline) - without breaking any layer). A frame needs a canvas's
+/// surface anyway; code shared with a program that has no canvas takes the frame's parts
+/// instead (see [`CanvasTarget::offscreen`]).
+#[non_exhaustive]
 pub struct CanvasFrame<'a> {
     /// The context the surface belongs to (device and queue).
     pub context: &'a GpuContext,
@@ -99,6 +109,10 @@ pub struct CanvasFrame<'a> {
     pub info: FrameInfo,
     /// The clock's named points in time, as they were when the frame began.
     pub points: &'a TimePoints,
+    /// How the clock stood to the platform's shared timeline in this frame - the timeline's time
+    /// (on which sound plays), its state, and whether the clock follows or controls it (Not in
+    /// C#); None while no clock provider is registered.
+    pub timeline: Option<FrameTimeline>,
 }
 
 impl CanvasFrame<'_> {
@@ -122,6 +136,17 @@ impl CanvasFrame<'_> {
     /// layer sees it in the same frame.
     pub fn point_crossed(&self, name: &str) -> bool {
         self.points.crossed(name, self.info.previous_time, self.info.time)
+    }
+
+    /// The sound at this frame's time on the shared timeline, as the registered sound provider
+    /// analyses it - waveform, spectrum, loudness and beat, as plain numbers, so that a
+    /// visualizer needs no sound library (Not in C#). None when no sound provider or no clock
+    /// provider is registered (there is then no timeline time to ask about), or when the
+    /// provider has nothing for that time. To look slightly ahead, ask the provider
+    /// (`timeline::audio_provider()`) for `frame.timeline` time plus the lead.
+    pub fn audio_analysis(&self, request: &AnalysisRequest) -> Option<AudioAnalysis> {
+        let time = self.timeline?.time;
+        timeline::audio_provider()?.analysis(time, request)
     }
 }
 

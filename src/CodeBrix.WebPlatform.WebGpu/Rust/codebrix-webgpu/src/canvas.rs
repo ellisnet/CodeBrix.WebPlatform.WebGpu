@@ -562,6 +562,7 @@ impl Presenter {
         }
         let tick = self.clock.tick(time_ms);
         let points = self.clock.points();
+        let timeline = self.clock.timeline();
         let info = FrameInfo { number: tick.number, time: tick.time, delta: tick.delta, previous_time: tick.previous, width, height, pixel_ratio };
         let mut frame = CanvasFrame {
             context: &self.context,
@@ -573,6 +574,7 @@ impl Presenter {
             encoder: &mut encoder,
             info,
             points: &points,
+            timeline,
         };
         for ((layer, scale), (_, state)) in layers.iter().zip(self.states.iter_mut()) {
             // Each layer on its own timeline: the clock's, unless it has a time scale.

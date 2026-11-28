@@ -1,7 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
+using System.Text;
 using CodeBrix.WebPlatform.FrontendBuilder.Crates;
+using CodeBrix.WebPlatform.FrontendBuilder.SharedCrate;
+using CodeBrix.WebPlatform.WebGpu.LibraryChecker.Checks;
 
 namespace CodeBrix.WebPlatform.WebGpu.LibraryChecker.Platform;
 
@@ -33,6 +38,25 @@ public static class PlatformRelease
     public static string LockFileText => PlatformCrates.LockFileText;
 
     /// <summary>
+    /// The platform's own shared crates, by name, each with the version of its manifest in the
+    /// FrontendBuilder assembly this tool references: the shared crate (<c>codebrix-webplatform</c>,
+    /// its <c>Cargo.toml</c>) and its browser-free types crate (<c>codebrix-webplatform-types</c>,
+    /// <c>types/Cargo.toml</c>). They are not vendored: every frontend's cargo configuration patches
+    /// these names to the frontend's own copy, so a first-party crate may name them by exact
+    /// version (the version the FrontendBuilder of the Core pin carries).
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> SharedCrateVersions
+    {
+        get
+        {
+            var versions = new Dictionary<string, string>(StringComparer.Ordinal);
+            Add(versions, SharedRustCrate.CrateName, "Cargo.toml");
+            Add(versions, SharedRustCrate.TypesCrateName, SharedRustCrate.TypesFolderName + "/Cargo.toml");
+            return versions;
+        }
+    }
+
+    /// <summary>
     /// Reads the platform's crates archive.
     /// </summary>
     /// <exception cref="FileNotFoundException">The archive is not beside the tool (the
@@ -48,5 +72,15 @@ public static class PlatformRelease
         }
 
         return CrateSnapshot.FromArchive(path);
+    }
+
+    private static void Add(Dictionary<string, string> versions, string name, string manifest)
+    {
+        var file = SharedRustCrate.Files.FirstOrDefault(f => f.RelativePath == manifest);
+        var version = file == null ? null : FirstPartyCrateCheck.ReadPackageVersion(Encoding.UTF8.GetString(file.Content));
+        if (version != null)
+        {
+            versions[name] = version;
+        }
     }
 }

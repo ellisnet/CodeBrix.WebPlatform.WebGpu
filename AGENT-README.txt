@@ -107,6 +107,15 @@ THE DEPENDENCY RULE OF THE THREE PACKAGES
       both. Both build on `codebrix-webgpu`; neither carries a copy of the
       wgpu crates. The application, not either package, puts their
       renderers together (see LAYERS AND THE CLOCK).
+    * The crate `codebrix-webgpu` names the platform's browser-free crate
+      `codebrix-webplatform-types` (for its shared timeline, see THE SHARED
+      TIMELINE under LAYERS AND THE CLOCK) at exactly the version the
+      FrontendBuilder of the pinned platform release carries. It is not in
+      these packages' archives: the platform's frontend build points that
+      name at the frontend's own copy of the platform's crate, so there is
+      one copy and one registry. Use the FrontendBuilder of the platform
+      version these packages pin; an older one makes cargo report that the
+      required version of codebrix-webplatform-types is not found.
 
 THE RULES THAT HOLD FOR ALL THREE
     * WebGPU ONLY. There is no WebGL fallback and no native backend in the
@@ -201,6 +210,8 @@ In the frontend's Rust:
                           RendererHandle, WebGpuBoundary, WebGpuCanvas,
                           WebGpuUnavailable};
     use codebrix_webgpu::wgpu;                    // the whole wgpu API
+    use codebrix_webgpu::{timeline, AnalysisRequest, AudioAnalysis,
+                          FrameTimeline};         // the shared timeline
     use codebrix_webgpu::math::{Mat4, Quat, Vec3};// glam's types
     use codebrix_webgpu::{decode_png, decode_jpeg, decode_image,
                           DecodedImage};          // image files to pixels
@@ -647,7 +658,8 @@ THE CANVAS HOST.
     RendererHandle::new(renderer) wraps one; two handles are equal when they
     are the same renderer.
 
-    THE FRAME (CanvasFrame), the same for every layer in a frame:
+    THE FRAME (CanvasFrame), the same for every layer in a frame (made by the
+    host only: #[non_exhaustive], so read its fields, never build one):
         frame.context    device and queue
         frame.surface, frame.config, frame.texture   the surface, as the
                          host configured it, and the texture the layers
@@ -662,6 +674,8 @@ THE CANVAS HOST.
         frame.info       FrameInfo { number, time, delta, previous_time,
                          width, height, pixel_ratio } from the ONE clock
         frame.points     the clock's named points (and the helpers below)
+        frame.timeline   Option<FrameTimeline> (not in C#; see THE SHARED
+                         TIMELINE)
     Read what you need from `frame` before a render pass borrows
     `frame.encoder`.
 
@@ -784,7 +798,9 @@ LAYERS AND THE CLOCK.
     THE CLOCK (CanvasClock): ONE clock per canvas (or shared by several
     canvases: it advances once per animation frame). The frame time every
     layer reads comes from it, derived from the requestAnimationFrame
-    timestamp; pausing it or changing its speed keeps every layer in step.
+    timestamp (or, while a clock provider is registered, from the shared
+    timeline: see THE SHARED TIMELINE below); pausing it or changing its
+    speed keeps every layer in step.
         CanvasClock::new()          keep it in the page (use_hook) and pass
                                     it as `clock`; a canvas without one has
                                     a clock of its own
@@ -831,6 +847,168 @@ LAYERS AND THE CLOCK.
     A name that is not defined gives None and false; check
     frame.points.contains(name) where a misspelt name must not pass
     silently.
+
+    THE SHARED TIMELINE (not in C#). The platform's browser-free crate holds
+    ONE timeline that pictures and sound share: the module
+    codebrix_webplatform::timeline, re-exported unchanged as
+    codebrix_webgpu::timeline (the same module, the same registry). A
+    package that owns a clock - typically a sound library - registers a
+    CLOCK PROVIDER there (timeline::register_clock_provider); one that plays
+    sound registers a SOUND PROVIDER (timeline::register_audio_provider).
+    Joining them to the canvases is the application's choice, and this crate
+    names no sound library: it only looks the providers up. WITH NOTHING
+    REGISTERED, NOTHING CHANGES: the clock runs on the frame timestamps as
+    described above, and the sound calls below do nothing.
+      FOLLOWING (the default while a clock provider is registered): each
+        frame the clock advances by the timeline's change since the previous
+        frame (instead of the frame-timestamp difference), times its own
+        speed; its own pause still stands it still. So a following clock
+        runs at the timeline's rate times its speed, stands still while the
+        timeline does (before the sound has started or while it is
+        interrupted - the provider decides what its timeline does then), and
+        goes on from its own time: following never moves the clock to the
+        timeline's time.
+        clock.set_follows_timeline(false) / follows_timeline()
+                                    off: frame time even with a provider
+      A JUMP of the timeline (a seek of it - by the controller, or the
+        application or provider seeking it) is a SEEK for a following
+        clock: it moves by the jump times its speed, with delta 0 - forward
+        over a point crosses it, back crosses nothing, exactly as
+        clock.seek - and what it asked for ahead of time is asked for again.
+        HOW A JUMP IS TOLD: a provider that reports its moves
+        (ClockProvider::seek_count, not 0) has jumped exactly when its count
+        changed between two frames, however small the move; with an
+        unchanged count nothing is a jump, however large the change (a slow
+        frame, a hidden tab, a change of rate). For a provider that does not
+        report them (seek_count 0, the trait's default) the clock judges by
+        the size: a change between two frames that goes back, or forward by
+        more than the larger of the rates before and after the frame allows,
+        by more than a tenth of a second. A paused follower is not moved: it
+        goes on from where it stood when it resumes. A timeline that goes
+        back without a jump (a corrected output delay) holds the clock until
+        it is past it again (never a negative delta, nothing adds up).
+      A TIMELINE TIME THAT IS NOT A NUMBER (NaN or infinite) in a frame: that
+        frame runs on frame time and has no frame timeline (None); the clock
+        follows (or controls) again from the next frame with a time, without
+        a jump. Nothing freezes.
+      REGISTERED OR UNREGISTERED WHILE THE CLOCK RUNS (or a provider
+        replaced, following turned on or off, a clock made or unmade the
+        controller): that one frame advances on frame time, so the clock's
+        time never jumps; it follows (or runs on frame time) from the next.
+      THE CONTROLLER: at most ONE clock controls the timeline, chosen by the
+        application.
+        clock.set_controls_timeline(true) / controls_timeline()
+            THE NEWEST WINS: making a clock the controller makes the previous
+            one an ordinary clock (it follows from its next frame, without a
+            jump; its speed then applies on top of the timeline's rate).
+            false stops it controlling.
+            TAKING CONTROL: at its next frame with a provider registered (and
+            again whenever another provider is registered later) the
+            controller hands the timeline ONLY WHAT DIFFERS, so a timeline
+            that already agrees is not disturbed (no call at all; a seek of a
+            sound provider's timeline may drop the sound that plays):
+              time   a clock that has NOT RUN YET (no frame drawn, never
+                     sought by the application) ADOPTS the timeline's time -
+                     its first frame shows it, and the timeline is left
+                     alone (a sound the application started in its setup
+                     plays on). A clock that has run moves the timeline to
+                     its own time only when the two differ by more than a
+                     millisecond (and not again after its own seek already
+                     reached that provider).
+              speed  set_rate only when the timeline's rate differs.
+              pause  a paused clock pauses a timeline that is not stopped; a
+                     running clock resumes a stopped one (one not started
+                     yet is left to start by itself).
+            From then on its pause, resume, toggle, seek and set_speed go to
+            the timeline (pause, resume, seek, set_rate) and its time IS the
+            timeline's: its speed is the timeline's rate and is not applied a
+            second time (the sound plays at that rate; its pitch follows).
+            After its own seek (made at any moment: before a frame, or from a
+            layer's render or a timer after the frame's timestamp) the next
+            frame shows EXACTLY the sought time, and the timeline's time
+            takes over from the frame after. DROPPING THE CONTROLLER leaves
+            the timeline as it stands (running or paused, at its rate); no
+            clock controls it until the application makes another one the
+            controller. With no provider registered the controller is an
+            ordinary clock. Every other clock's pause and speed stay its own.
+      clock.timeline() / frame.timeline -> Option<FrameTimeline>
+            None while no clock provider is registered (and for a frame whose
+            timeline time was not a number). FrameTimeline { time
+            (the timeline's time at this frame - the time sound plays and is
+            analysed on), state (TimelineState: NotStarted, Running,
+            Stopped), following (the clock's time came from the timeline),
+            controlling }. FrameInfo is unchanged.
+      SEVERAL CANVASES sharing one clock: it still advances once per
+        animation frame, and everything below happens once per frame.
+      PROVIDERS MAY CALL BACK: the clock never holds its own state while it
+        calls a provider (it works out what to call, lets go, then calls).
+        A provider - or application code it runs - may call any method of
+        this clock or another, register or unregister providers, or change
+        the controller, without a panic; the change takes effect at once
+        (the frame under way finishes with what it had worked out, and a
+        sound it had just asked for ahead of a point is stopped again when
+        the change cancelled what was asked for ahead).
+
+    SOUNDS AT NAMED POINTS (not in C#; through the registered sound
+    provider, by the names the APPLICATION gave its sounds there):
+        clock.play_sound_at_point("title in", "whoosh")
+            when the clock REACHES the point while it runs, start that sound
+            at the point's exact time on the timeline (the provider can
+            start it precisely). A following or controlling clock asks
+            AHEAD, with the point's future timeline time: clock.sound_lead()
+            timeline seconds (default DEFAULT_SOUND_LEAD, a tenth of a
+            second; set_sound_lead(s), 0 for not ahead) - and, once the clock
+            has drawn two frames, at least one and a half frame intervals
+            (the shorter of the last two, in timeline seconds; an interval
+            over a second counts as a second), so that at a low frame rate or
+            a high timeline rate a sound is still asked for before its time.
+            The same cue twice is one cue; a point may have several.
+        clock.stop_sound_at_point("title out", "whoosh")
+            when the clock reaches the point, stop the sounds of that name
+            its cues started, at the point's time (never ahead of time) -
+            except the one a play cue of the SAME point started in the same
+            reaching: a stop and a play of one sound at one point RESTART it
+            (the earlier one stops, the new one plays), whatever the lead and
+            whichever cue was defined first
+        clock.remove_sound_cues("title in") -> bool
+        clock.stop_cued_sounds()    stop now everything the cues started
+    THE RULES: once per reaching, in the frame whose step reaches the point
+    - the frame in which point_crossed is true -, however many canvases share
+    the clock. A pause reaches nothing. A SEEK (clock.seek, or a jump of the
+    timeline it follows) starts only the sounds of a point EXACTLY at the new
+    time (seek(0.0) starts the sounds at 0): a forward seek starts none of the
+    points it jumps over (they would start late); a backward seek starts
+    nothing, and the points between the new time and the old are reached -
+    their sounds started - again when the clock runs over them again. The
+    first frame starts the sounds of a point exactly at its time (a clock
+    opened at ?t=12 does not start the sounds of 0..12). A sound started
+    ahead of a point that a pause, a seek, a change of speed, of the points
+    or of the cues leaves unreached is stopped before it begins (and started
+    again when the point is reached). SOUNDS ALREADY PLAYING ARE NEVER
+    STOPPED BY A SEEK: the clock does not know how long a sound lasts; use a
+    stop cue or stop_cued_sounds(). A clock remembers a bounded number of the
+    sounds it started (the oldest is forgotten, and keeps playing). With no
+    sound provider registered nothing is started, and one registered later
+    starts nothing for points already passed. A clock on frame time (no
+    clock provider, or following off) starts each sound in the frame that
+    reaches its point, "now" (with no timeline at all, at negative infinity:
+    a time already past).
+
+    SOUND ANALYSIS FOR A LAYER (a visualizer needs no sound library):
+        frame.audio_analysis(&AnalysisRequest { spectrum_bands: 32,
+            waveform_samples: 256, ..AnalysisRequest::default() })
+            -> Option<AudioAnalysis> { time, waveform, spectrum, loudness,
+            beat, beat_strength }: the sound at THIS FRAME's timeline time
+            (frame.timeline's time; a layer with a time scale of its own
+            still reads the timeline's time), as the sound provider analyses
+            it (source: None = everything heard, or a sound or group name).
+            None when no sound provider or no clock provider is registered
+            (no timeline time to ask about) or the provider has nothing for
+            that time. clock.audio_analysis(&request) is the same for the
+            clock's last frame. To look slightly ahead, ask
+            timeline::audio_provider() for frame.timeline's time plus the
+            lead. AnalysisRequest and AudioAnalysis are re-exported at the
+            crate root.
 
 DRAWING WITHOUT A CANVAS (not in C#): a program with no window (stills, a
 test that reads its pixels back), or a drawing kept in a texture of its own.
@@ -5420,6 +5598,19 @@ COMMON PITFALLS TO AVOID
       package". Register first.
     * Using CrateMode.ApplicationAddsCrates with `codebrix-webgpu`. It is not
       on crates.io; cargo cannot find it in that mode.
+    * A canvas that stands still once a clock provider is registered. Its
+      clock FOLLOWS the shared timeline by default, and a timeline that has
+      not started (sound in a browser starts only after a click, tap or key)
+      or is interrupted may stand still - the provider decides. Start the
+      sound from a user action, or set_follows_timeline(false) on a clock
+      that must run on frame time.
+    * Making several clocks the controller. Only the newest controls; the
+      others become ordinary clocks, and their speed then applies on top of
+      the timeline's rate.
+    * Expecting a seek to start the sounds of the points it jumps over, or
+      to stop the sounds already playing. It does neither (THE SHARED
+      TIMELINE, SOUNDS AT NAMED POINTS): call stop_cued_sounds() after a
+      seek if the sound must stop.
     * Leaving out default-features = false on a `wgpu` line of the
       frontend's own. The default features need native-backend crates the
       bundle does not carry.
@@ -5600,6 +5791,10 @@ WHAT THIS PACKAGE DOES NOT DO
       `wgpu` API itself.
     * No code that talks to the application's backend: that is the
       platform's shared crate's job.
+    * No sound: the clock plays sounds at its points, and a layer reads
+      their analysis, only through a sound provider registered with the
+      platform's shared timeline by another package or the application;
+      with none registered those calls do nothing.
     * Nothing registers itself; nothing is downloaded at build time in the
       default crate mode.
     * The animation crate writes no image files and no frame sequences (see
@@ -5626,7 +5821,8 @@ WORKING EXAMPLES ON GITHUB
     shape:
       https://github.com/ellisnet/CodeBrix.WebPlatform.WebGpu/blob/main/tests/CodeBrix.WebPlatform.WebGpu.Tests/WebGpuCratesTests.cs
     A frontend that uses codebrix-webgpu (two layers, one clock, a named
-    point), compiled by the tests:
+    point, and the shared timeline: a controlling and a following clock,
+    sounds at a point, a layer reading the analysis), compiled by the tests:
       https://github.com/ellisnet/CodeBrix.WebPlatform.WebGpu/blob/main/tests/CodeBrix.WebPlatform.WebGpu.Tests/Materialize/frontend-main.rs
     A frontend that draws through codebrix-webgpu-graphics as a layer and
     compiles every built-in shader - and uses the glTF loader, textures from
@@ -5709,6 +5905,10 @@ QUICK REFERENCE CARD
     CanvasLayers::new(vec![bottom, top])      // push/insert/remove live
     CanvasClock::new()                        // pause/resume/set_speed/seek
     clock.define_point("name", seconds)       // named points in time
+    clock.set_controls_timeline(true)          // the ONE controller of the shared timeline
+    clock.set_follows_timeline(false)          // frame time beside a registered timeline
+    clock.play_sound_at_point("p", "sound")    // stop_sound_at_point, stop_cued_sounds
+    frame.timeline / frame.audio_analysis(&AnalysisRequest { .. })
     WebGpuCanvas { context, layers, clock, class: "..." }
     WebGpuCanvas { transparent: true, .. }    // on the page: no frame in CSS
     impl CanvasRenderer { prepare(target) render(frame) input(event) }

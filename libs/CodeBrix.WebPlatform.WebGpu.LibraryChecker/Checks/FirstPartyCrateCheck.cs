@@ -22,7 +22,12 @@ namespace CodeBrix.WebPlatform.WebGpu.LibraryChecker.Checks;
 /// platform's crates carry - or, for a crate that builds on another first-party crate (the
 /// Graphics and Animation crates on codebrix-webgpu), that crate at its own version, and for the
 /// Graphics and Animation crates also the crates their own package vendors - so that a
-/// consumer's offline build resolves it from the one vendor folder.
+/// consumer's offline build resolves it from the one vendor folder. The platform's own shared
+/// crates (codebrix-webplatform-types, whose shared timeline codebrix-webgpu follows, and
+/// codebrix-webplatform) are not vendored: every frontend's cargo configuration patches them to
+/// the frontend's own copy, so a first-party crate may name them by EXACT version, the version
+/// the referenced FrontendBuilder carries (<see cref="PlatformRelease.SharedCrateVersions"/>) -
+/// never by path.
 /// </summary>
 public static class FirstPartyCrateCheck
 {
@@ -60,6 +65,7 @@ public static class FirstPartyCrateCheck
         ArgumentNullException.ThrowIfNull(layout);
         var vendored = CrateSnapshot.FromDirectory(layout.Vendor);
         var platform = PlatformRelease.LoadCrates();
+        var shared = PlatformRelease.SharedCrateVersions;
         var webGpuManifest = Path.Combine(layout.FirstPartyCrate, "Cargo.toml");
         var graphicsManifest = Path.Combine(layout.GraphicsCrate, "Cargo.toml");
         var results = new List<CheckResult>();
@@ -72,7 +78,7 @@ public static class FirstPartyCrateCheck
         {
             var text = File.ReadAllText(webGpuManifest);
             webGpuVersion = ReadPackageVersion(text);
-            results.Add(Check(text, layout.Relative(webGpuManifest), vendored, platform));
+            results.Add(Check(text, layout.Relative(webGpuManifest), vendored, platform, null, shared));
         }
 
         if (!File.Exists(graphicsManifest))
@@ -88,7 +94,7 @@ public static class FirstPartyCrateCheck
             }
 
             var graphicsVendored = Directory.Exists(layout.GraphicsVendor) ? CrateSnapshot.Combine(vendored, CrateSnapshot.FromDirectory(layout.GraphicsVendor)) : vendored;
-            results.Add(Check(File.ReadAllText(graphicsManifest), layout.Relative(graphicsManifest), graphicsVendored, platform, firstParty));
+            results.Add(Check(File.ReadAllText(graphicsManifest), layout.Relative(graphicsManifest), graphicsVendored, platform, firstParty, shared));
         }
 
         var animationManifest = Path.Combine(layout.AnimationCrate, "Cargo.toml");
@@ -105,7 +111,7 @@ public static class FirstPartyCrateCheck
             }
 
             var animationVendored = Directory.Exists(layout.AnimationVendor) ? CrateSnapshot.Combine(vendored, CrateSnapshot.FromDirectory(layout.AnimationVendor)) : vendored;
-            results.Add(Check(File.ReadAllText(animationManifest), layout.Relative(animationManifest), animationVendored, platform, firstParty));
+            results.Add(Check(File.ReadAllText(animationManifest), layout.Relative(animationManifest), animationVendored, platform, firstParty, shared));
         }
 
         return results;
@@ -126,12 +132,16 @@ public static class FirstPartyCrateCheck
     /// <param name="firstPartyCrates">The other first-party crates this crate may name, by name,
     /// each with its version (the crate must name exactly that version); <c>null</c> for
     /// none.</param>
-    public static CheckResult Check(string manifestText, string manifestShown, CrateSnapshot vendored, CrateSnapshot platform, IReadOnlyDictionary<string, string> firstPartyCrates = null)
+    /// <param name="platformSharedCrates">The platform's own shared crates this crate may name, by
+    /// name, each with the version the referenced FrontendBuilder carries (the crate must name
+    /// exactly that version); <c>null</c> for none.</param>
+    public static CheckResult Check(string manifestText, string manifestShown, CrateSnapshot vendored, CrateSnapshot platform, IReadOnlyDictionary<string, string> firstPartyCrates = null, IReadOnlyDictionary<string, string> platformSharedCrates = null)
     {
         ArgumentNullException.ThrowIfNull(manifestText);
         ArgumentNullException.ThrowIfNull(vendored);
         ArgumentNullException.ThrowIfNull(platform);
         firstPartyCrates ??= new Dictionary<string, string>(StringComparer.Ordinal);
+        platformSharedCrates ??= new Dictionary<string, string>(StringComparer.Ordinal);
         var problems = new List<string>();
         var package = new Dictionary<string, string>(StringComparer.Ordinal);
         var dependencies = new List<(string Section, string Name, string Version)>();
@@ -248,6 +258,16 @@ public static class FirstPartyCrateCheck
                 if (version != firstPartyVersion)
                 {
                     problems.Add($"{manifestShown}: [{where}] {name} {version} - the first-party crate {name} of this repository is at {firstPartyVersion}; name that version");
+                }
+
+                continue;
+            }
+
+            if (platformSharedCrates.TryGetValue(name, out var sharedVersion))
+            {
+                if (version != sharedVersion)
+                {
+                    problems.Add($"{manifestShown}: [{where}] {name} {version} - the platform's shared crate {name} of the FrontendBuilder this repository references is at {sharedVersion}; name that version");
                 }
 
                 continue;

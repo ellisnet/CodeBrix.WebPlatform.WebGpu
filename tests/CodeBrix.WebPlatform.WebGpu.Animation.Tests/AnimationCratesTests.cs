@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Xml.Linq;
 using CodeBrix.WebPlatform.Core.Crates;
 using SilverAssertions;
 using Xunit;
@@ -162,5 +163,22 @@ public class AnimationCratesTests : IDisposable
         //Assert
         File.Exists(AnimationCrates.GetArchivePath()).Should().BeTrue();
         File.Exists(AnimationCrates.GetNoticesPath()).Should().BeTrue();
+    }
+
+    [Fact]
+    public void the_buildTransitive_targets_copy_the_packed_crates_beside_the_consuming_program_as_webgpu_animation_crates()
+    {
+        //Arrange
+        var rust = RepositorySource.AnimationRustFolder();
+        Assert.SkipWhen(rust == null, "The repository's source is not beside this test's source file.");
+
+        //Act
+        var item = XDocument.Load(Path.Combine(Path.GetDirectoryName(rust), "buildTransitive", "CodeBrix.WebPlatform.WebGpu.Animation.ApacheLicenseForever.targets"))
+            .Descendants("None").Single();
+
+        //Assert
+        ((string)item.Attribute("Include")).Should().Be(@"$(MSBuildThisFileDirectory)..\tools\webgpu-animation-crates\**\*");
+        ((string)item.Attribute("Link")).Should().Be(@"webgpu-animation-crates\%(RecursiveDir)%(Filename)%(Extension)");
+        ((string)item.Attribute("CopyToOutputDirectory")).Should().Be("IfDifferent", "a move to an older package must copy its older archive");
     }
 }

@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using CodeBrix.WebPlatform.Core.Crates;
 using CodeBrix.WebPlatform.FrontendBuilder.Crates;
+using CodeBrix.WebPlatform.FrontendBuilder.SharedCrate;
 using SilverAssertions;
 using Xunit;
 
@@ -202,6 +203,32 @@ public class WebGpuCratesMaterializeTests
     }
 
     [Fact]
+    public async Task cargo_metadata_resolves_one_copy_of_the_platforms_types_crate_the_frontends_own_for_codebrix_webgpu()
+    {
+        //Arrange
+        Assert.SkipUnless(Cargo.IsAvailable, "cargo is not installed (not on PATH): this test runs `cargo metadata --offline` on the materialized frontend.");
+        var ownCopy = Path.Combine(Path.GetFileName(_frontend.Folder), "frontend", "platform", SharedRustCrate.CrateName, SharedRustCrate.TypesFolderName, "Cargo.toml");
+
+        //Act
+        var run = await Cargo.RunAsync(_frontend.FrontendDirectory, Path.Combine(_frontend.Folder, "cargo-target"),
+            new[] { "metadata", "--offline", "--format-version", "1" }, TestContext.Current.CancellationToken);
+
+        //Assert
+        run.ExitCode.Should().Be(0, run.Errors);
+        using var metadata = JsonDocument.Parse(run.Output);
+        var packages = metadata.RootElement.GetProperty("packages").EnumerateArray().ToList();
+        var types = packages.Where(p => p.GetProperty("name").GetString() == SharedRustCrate.TypesCrateName).ToList();
+        types.Should().HaveCount(1, "codebrix-webgpu and the platform's crate share ONE types crate (one timeline registry)");
+        types[0].GetProperty("source").ValueKind.Should().Be(JsonValueKind.Null, "it is a path package, never a vendored crate");
+        types[0].GetProperty("manifest_path").GetString().Should().EndWith(ownCopy, "it is the frontend's own copy");
+        var webGpu = packages.Single(p => p.GetProperty("name").GetString() == "codebrix-webgpu");
+        webGpu.GetProperty("dependencies").EnumerateArray().Select(d => d.GetProperty("name").GetString()).Should().Contain(SharedRustCrate.TypesCrateName);
+        var webGpuNode = metadata.RootElement.GetProperty("resolve").GetProperty("nodes").EnumerateArray()
+            .Single(n => n.GetProperty("id").GetString().Contains("#codebrix-webgpu@", StringComparison.Ordinal));
+        webGpuNode.GetProperty("deps").EnumerateArray().Select(d => d.GetProperty("pkg").GetString()).Should().Contain(types[0].GetProperty("id").GetString());
+    }
+
+    [Fact]
     public void codebrix_webgpu_is_among_the_added_crates_with_its_checksum_file_in_the_vendor_folder()
     {
         //Arrange
@@ -257,7 +284,11 @@ public class WebGpuCratesMaterializeTests
 
         Directory.CreateDirectory(Path.Combine(crate, ".cargo"));
         File.WriteAllText(Path.Combine(crate, ".cargo", "config.toml"),
-            "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = \"" + Vendor.Replace('\\', '/') + "\"\n\n[net]\noffline = true\n");
+            "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = \"" + Vendor.Replace('\\', '/') + "\"\n\n[net]\noffline = true\n"
+            // codebrix-webgpu names the platform's browser-free crate by version; as in a frontend, it resolves to the
+            // materialized frontend's own copy of it.
+            + "\n[patch.crates-io]\n" + SharedRustCrate.TypesCrateName + " = { path = \""
+            + Path.Combine(_frontend.FrontendDirectory, "platform", SharedRustCrate.CrateName, SharedRustCrate.TypesFolderName).Replace('\\', '/') + "\" }\n");
 
         //Act
         var run = await Cargo.RunAsync(crate, Path.Combine(_frontend.Folder, "cargo-target-host"),

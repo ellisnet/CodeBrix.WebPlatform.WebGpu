@@ -9,11 +9,14 @@
     package's crates first and then hands the archive there to the platform's frontend build,
     which writes the crates into the application's frontend when it is materialized. The WebGpu
     package's own buildTransitive targets copy its webgpu-crates/ folder the same way.
+    IfDifferent, not PreserveNewest: a program moved to an OLDER version of the package (back
+    from an unpublished build to a published one) must get that version's archive, whose files
+    are older than the ones already copied.
   -->
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)..\tools\webgpu-animation-crates\**\*"
           Link="webgpu-animation-crates\%(RecursiveDir)%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest"
+          CopyToOutputDirectory="IfDifferent"
           Visible="false" />
   </ItemGroup>
 

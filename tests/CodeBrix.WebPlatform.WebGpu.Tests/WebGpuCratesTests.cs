@@ -3,6 +3,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using CodeBrix.WebPlatform.Core.Crates;
 using SilverAssertions;
 using Xunit;
@@ -165,5 +166,22 @@ public class WebGpuCratesTests : IDisposable
         //Assert
         folders.Should().Contain(f => Regex.IsMatch(f, @"^wgpu-\d+\.\d+\.\d+$"));
         folders.Should().Contain(f => Regex.IsMatch(f, @"^wgpu-types-\d+\.\d+\.\d+$"));
+    }
+
+    [Fact]
+    public void the_buildTransitive_targets_copy_the_packed_crates_beside_the_consuming_program_as_webgpu_crates()
+    {
+        //Arrange
+        var rust = RepositorySource.RustFolder();
+        Assert.SkipWhen(rust == null, "The repository's source is not beside this test's source file.");
+
+        //Act
+        var item = XDocument.Load(Path.Combine(Path.GetDirectoryName(rust), "buildTransitive", "CodeBrix.WebPlatform.WebGpu.ApacheLicenseForever.targets"))
+            .Descendants("None").Single();
+
+        //Assert
+        ((string)item.Attribute("Include")).Should().Be(@"$(MSBuildThisFileDirectory)..\tools\webgpu-crates\**\*");
+        ((string)item.Attribute("Link")).Should().Be(@"webgpu-crates\%(RecursiveDir)%(Filename)%(Extension)");
+        ((string)item.Attribute("CopyToOutputDirectory")).Should().Be("IfDifferent", "a move to an older package must copy its older archive");
     }
 }

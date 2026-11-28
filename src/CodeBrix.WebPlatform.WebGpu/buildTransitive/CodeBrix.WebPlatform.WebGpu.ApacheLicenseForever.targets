@@ -7,11 +7,14 @@
     the output folder of the project that references it - directly or through another package -
     as webgpu-crates/. WebGpuCrates.Register() hands the archive there to the platform's frontend
     build, which writes the crates into the application's frontend when it is materialized.
+    IfDifferent, not PreserveNewest: a program moved to an OLDER version of the package (back
+    from an unpublished build to a published one) must get that version's archive, whose files
+    are older than the ones already copied.
   -->
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)..\tools\webgpu-crates\**\*"
           Link="webgpu-crates\%(RecursiveDir)%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest"
+          CopyToOutputDirectory="IfDifferent"
           Visible="false" />
   </ItemGroup>
 

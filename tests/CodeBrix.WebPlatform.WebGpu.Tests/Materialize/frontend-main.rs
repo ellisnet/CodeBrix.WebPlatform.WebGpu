@@ -3,7 +3,11 @@
 //! clock with a named point in time, renderers that draw with wgpu directly, the input, the "not
 //! available" message, the frame loop and the maths; a layer with a time scale of its own, the tap
 //! count and its options, a redraw request on a canvas that idles while paused, a decorative
-//! canvas, and the target of a texture that is not a canvas), so that
+//! canvas, and the target of a texture that is not a canvas; and the platform's shared timeline:
+//! a clock provider written against `codebrix_webplatform::timeline` registered through
+//! `codebrix_webgpu::timeline` - the same module, so one registry -, a clock that controls it and
+//! one that follows it, sounds at named points, and a layer reading the frame's timeline and the
+//! sound analysis), so that
 //! `cargo check --offline --target wasm32-unknown-unknown` proves a frontend can build with it
 //! from the materialized vendor folder alone. It is compiled, never run.
 
@@ -12,7 +16,9 @@ use codebrix_webgpu::{
     wgpu, CanvasClock, CanvasFrame, CanvasInput, CanvasLayers, CanvasRenderer, CanvasTarget, FrameLoop, GpuContext, GpuUnavailable, RendererHandle, SurfaceFailure,
     TapOptions, WebGpuCanvas, WebGpuUnavailable,
 };
+use codebrix_webgpu::{AnalysisRequest, AudioAnalysis, FrameTimeline, DEFAULT_SOUND_LEAD};
 use dioxus::prelude::*;
+use std::rc::Rc;
 
 /// A layer that keeps a model matrix turning with the clock and records a pass over the target.
 struct Spinner {
@@ -64,6 +70,92 @@ impl CanvasRenderer for Spinner {
     }
 }
 
+// BEGIN the shared timeline (the platform's `timeline` module; nothing of any sound library).
+
+/// A timeline of the application's own, written against the platform crate's path to the module.
+struct StillTimeline;
+
+impl codebrix_webplatform::timeline::ClockProvider for StillTimeline {
+    fn now(&self) -> f64 {
+        0.0
+    }
+
+    fn time_at_frame(&self, timestamp_ms: f64) -> f64 {
+        timestamp_ms / 1000.0
+    }
+
+    fn state(&self) -> codebrix_webplatform::timeline::TimelineState {
+        codebrix_webplatform::timeline::TimelineState::NotStarted
+    }
+
+    fn rate(&self) -> f64 {
+        1.0
+    }
+
+    fn pause(&self) {}
+
+    fn resume(&self) {}
+
+    fn seek(&self, _seconds: f64) {}
+
+    fn set_rate(&self, _rate: f64) {}
+
+    // It reports its moves: it never makes one (a seek is ignored), so the count stays at 1.
+    fn seek_count(&self) -> u64 {
+        1
+    }
+}
+
+/// A visualizer layer: it reads the frame's timeline and the sound's analysis as plain numbers.
+struct Visualizer {
+    level: f32,
+}
+
+impl CanvasRenderer for Visualizer {
+    fn render(&mut self, frame: &mut CanvasFrame<'_>) {
+        let request = AnalysisRequest { spectrum_bands: 16, waveform_samples: 64, ..AnalysisRequest::default() };
+        let analysis: Option<AudioAnalysis> = frame.audio_analysis(&request);
+        let timeline: Option<FrameTimeline> = frame.timeline;
+        let following = timeline.is_some_and(|t| t.following && !t.controlling);
+        self.level = analysis.map_or(0.0, |a| if a.beat { a.loudness } else { a.spectrum.first().copied().unwrap_or(0.0) });
+        let _ = (following, timeline.map(|t| (t.time, t.state)));
+    }
+}
+
+/// The page's timeline joined to two clocks: one controls it, one follows it at its own speed.
+fn shared_timeline_clocks() -> (CanvasClock, CanvasClock) {
+    // Registered through codebrix-webgpu's re-export: the same registry as the platform crate's.
+    codebrix_webgpu::timeline::register_clock_provider(Rc::new(StillTimeline));
+    let controller = CanvasClock::new();
+    controller.set_controls_timeline(true);
+    controller.define_point("drop", 8.0);
+    controller.play_sound_at_point("drop", "bass");
+    controller.stop_sound_at_point("drop", "intro");
+    controller.set_sound_lead(DEFAULT_SOUND_LEAD * 2.0);
+    let follower = CanvasClock::new();
+    follower.set_speed(0.5);
+    follower.set_follows_timeline(true);
+    let _ = (controller.controls_timeline(), follower.follows_timeline(), follower.timeline(), controller.sound_lead());
+    let _ = controller.audio_analysis(&AnalysisRequest::default());
+    if !controller.remove_sound_cues("never defined") {
+        controller.stop_cued_sounds();
+    }
+    (controller, follower)
+}
+
+#[component]
+fn Visualized(context: GpuContext) -> Element {
+    let clocks = use_hook(shared_timeline_clocks);
+    let layers = use_hook(|| CanvasLayers::single(RendererHandle::new(Visualizer { level: 0.0 })));
+    let following = use_hook(|| CanvasLayers::single(RendererHandle::new(Visualizer { level: 0.0 })));
+    rsx! {
+        WebGpuCanvas { context: context.clone(), layers, clock: clocks.0.clone(), class: "visualizer" }
+        WebGpuCanvas { context, layers: following, clock: clocks.1.clone(), class: "follower" }
+    }
+}
+
+// END the shared timeline.
+
 fn main() {
     dioxus::launch(App);
 }
@@ -76,7 +168,10 @@ fn App() -> Element {
     match &*state {
         None => rsx! { p { "Asking the browser for a WebGPU adapter..." } },
         Some(Err(reason)) => rsx! { WebGpuUnavailable { reason: reason.clone(), class: "notice" } },
-        Some(Ok(context)) => rsx! { Scene { context: context.clone() } },
+        Some(Ok(context)) => rsx! {
+            Scene { context: context.clone() }
+            Visualized { context: context.clone() }
+        },
     }
 }
 
