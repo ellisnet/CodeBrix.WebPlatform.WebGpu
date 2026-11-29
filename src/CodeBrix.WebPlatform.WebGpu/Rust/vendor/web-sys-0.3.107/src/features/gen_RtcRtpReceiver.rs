@@ -1,3 +1,13 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
@@ -24,7 +34,6 @@ extern "C" {
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `MediaStreamTrack`, `RtcRtpReceiver`*"]
     pub fn track(this: &RtcRtpReceiver) -> MediaStreamTrack;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -40,7 +49,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn jitter_buffer_target(this: &RtcRtpReceiver) -> Option<f64>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -60,7 +68,6 @@ extern "C" {
         this: &RtcRtpReceiver,
         value: Option<f64>,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "RTCRtpReceiver", js_name = "transform")]
     #[doc = "Getter for the `transform` field of this object."]
     #[doc = ""]
@@ -71,7 +78,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn transform(this: &RtcRtpReceiver) -> Option<::js_sys::Object>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "SFrameTransform")]
     #[wasm_bindgen(method, setter, js_class = "RTCRtpReceiver", js_name = "transform")]
     #[doc = "Setter for the `transform` field of this object."]
@@ -86,7 +92,6 @@ extern "C" {
         this: &RtcRtpReceiver,
         value: Option<&SFrameTransform>,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "RtcRtpScriptTransform")]
     #[wasm_bindgen(method, setter, js_class = "RTCRtpReceiver", js_name = "transform")]
     #[doc = "Setter for the `transform` field of this object."]

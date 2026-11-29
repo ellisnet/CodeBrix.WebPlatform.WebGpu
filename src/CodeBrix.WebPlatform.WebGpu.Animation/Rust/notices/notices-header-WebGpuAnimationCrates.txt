@@ -16,14 +16,15 @@ The archive holds codebrix-webgpu-animation, the first-party crate of the
 CodeBrix.WebPlatform.WebGpu repository (real-time 2D animation and its
 renderer, and its text), and the third-party crates that ONLY that crate
 needs: `kurbo` (curves, flattening and strokes), `peniko` (brushes, gradients,
-images and blend modes), `harfrust` (text shaping and glyph outlines, with
-`read-fonts` and `font-types`), `i_overlay` (path combining, with `i_float`,
+images and blend modes), `i_overlay` (path combining, with `i_float`,
 `i_shape`, `i_tree` and `i_key_sort`), `usvg` (SVG documents, with its
 `text` feature: `fontdb`, `skrifa` and the crates part F names), `velato`
 (Lottie documents, with `serde_repr`) and the crates their resolution adds
 beyond those the platform and the WebGpu package already carry. The crates it
-builds on (wgpu, glam, codebrix-webgpu, and png with its tree, which reads the
-PNG files of ImageSource::from_png) and the crates it shares with them
+builds on (wgpu, glam, codebrix-webgpu, png with its tree, which reads the
+PNG files of ImageSource::from_png, and harfrust with read-fonts and
+font-types, which shape its text and read its glyph outlines) and the crates
+it shares with them
 (arrayvec, smallvec, ...)
 are carried by the CodeBrix.WebPlatform.WebGpu package and the platform, and
 their notices come with those (WebGpuCrates.ReadNotices,
@@ -149,75 +150,18 @@ cu2qu" from the fontTools project (https://github.com/fonttools/fonttools,
 Lib/fontTools/cu2qu/cu2qu.py); kurbo carries no separate notice for it and is
 published under "Apache-2.0 OR MIT" by its authors. Listed as a credit.
 
-harfrust 0.15.0 (MIT; its LICENSE, in Part 1 below, carries both copyright
-lines, "Copyright (c) HarfBuzz developers" and "Copyright (c) 2020 Yevhenii
-Reizner") describes itself as a Rust port of HarfBuzz, which its README says
-"is licensed under the Old MIT" license (HarfBuzz's own COPYING file is not in
-the crate). Listed as a credit.
-
-read-fonts 0.46.0 carries the Adobe Glyph List (data/glyphlist.txt and
-data/zapfdingbats.txt, "Copyright 2002-2019 Adobe", BSD-3-Clause) and a table
-generated from it; they are compiled only with read-fonts' `agl` feature,
-which this crate set keeps OFF, so the list is carried in the archive but
-never compiled into an application.
-
 
 --------------------------------------------------------------------------------
-D. Unicode data in harfrust's tables
+D. Text: harfrust, read-fonts and font-types
 --------------------------------------------------------------------------------
 
-harfrust's compiled tables (src/unicode/ucd_table.rs, src/unicode/
-emoji_table.rs, and the shaper tables src/ot/shaper/use_table.rs,
-arabic_table.rs, indic_table.rs, arabic_pua.rs) are generated from data files
-of the Unicode Character Database (Unicode 17.0 and 18.0: UnicodeData,
-Scripts, Blocks, ArabicShaping, IndicSyllabicCategory,
-IndicPositionalCategory, DerivedCoreProperties, emoji-data and others). The
-tables quote the data files' own headers ("(c) 2026 Unicode(R), Inc. ... For
-terms of use and license, see https://www.unicode.org/terms_of_use.html").
-They are compiled into an application's WebAssembly file when it uses this
-crate's text. The Unicode data files are licensed under the Unicode License,
-reproduced here as the text the platform's unicode-ident crate carries
-(LICENSE-UNICODE):
-
-UNICODE LICENSE V3
-
-COPYRIGHT AND PERMISSION NOTICE
-
-Copyright © 1991-2023 Unicode, Inc.
-
-NOTICE TO USER: Carefully read the following legal agreement. BY
-DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
-SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
-TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
-DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
-
-Permission is hereby granted, free of charge, to any person obtaining a
-copy of data files and any associated documentation (the "Data Files") or
-software and any associated documentation (the "Software") to deal in the
-Data Files or Software without restriction, including without limitation
-the rights to use, copy, modify, merge, publish, distribute, and/or sell
-copies of the Data Files or Software, and to permit persons to whom the
-Data Files or Software are furnished to do so, provided that either (a)
-this copyright and permission notice appear with all copies of the Data
-Files or Software, or (b) this copyright and permission notice appear in
-associated Documentation.
-
-THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
-KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
-THIRD PARTY RIGHTS.
-
-IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
-BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
-OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
-WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
-ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
-FILES OR SOFTWARE.
-
-Except as contained in this notice, the name of a copyright holder shall
-not be used in advertising or otherwise to promote the sale, use or other
-dealings in these Data Files or Software without prior written
-authorization of the copyright holder.
+The crate's text is shaped by harfrust and its glyph outlines read by
+read-fonts and font-types. They are the CodeBrix.WebPlatform.WebGpu package's
+crates (its text facility uses them too), carried in that package's archive,
+not in this one; their notices - the HarfBuzz credit, read-fonts' Adobe Glyph
+List kept out of the build, and the Unicode License V3 text for the Unicode
+data in harfrust's tables - are in that package's notices
+(THIRD-PARTY-NOTICES-WebGpuCrates.txt, TEXT; WebGpuCrates.ReadNotices).
 
 --------------------------------------------------------------------------------
 E. Path combining: i_overlay and the crates it brings; libm
@@ -316,12 +260,15 @@ F. SVG documents: usvg and the crates it brings (its `text` feature on)
 usvg 0.50.0 (the resvg project of Linebender, "Apache-2.0 OR MIT") is used
 with its default features OFF and its `text` feature ON (no system fonts, no
 memory-mapped fonts, no svgz, no writer). With what it brings that the
-platform and the WebGpu package do not carry - roxmltree, simplecss, svgtypes,
+platform and the WebGpu package do not carry - simplecss, svgtypes,
 tiny-skia-path, siphasher, data-url, imagesize, pico-args, float-cmp,
 strict-num, arrayref, and for text fontdb, skrifa, unicode-bidi,
 unicode-script, unicode-vo and xmlwriter - it is compiled into an
 application's WebAssembly file when it uses this crate's SVG documents. Their
-entries and license texts are in Part 1 below. Where a crate offers a choice,
+entries and license texts are in Part 1 below. The XML reader usvg reads the
+document with, roxmltree, is the PLATFORM's crate (every frontend has it):
+carried in the platform's archive, not in this one, and listed in the
+platform's notices. Where a crate offers a choice,
 Apache-2.0 is used; arrayref (BSD-2-Clause, "Copyright (c) 2015 David Roundy")
 and tiny-skia-path (BSD-3-Clause, "Copyright (c) 2011 Google Inc." and
 "Copyright (c) 2020 Yevhenii Reizner") are used under their own licenses, whose
@@ -348,7 +295,8 @@ published declaration is relied on. Its hinting is not used by this crate
 unicode-bidi 0.3.18, unicode-script 0.5.9 and unicode-vo 0.1.0 carry tables
 generated from the Unicode Character Database (the generator scripts,
 scripts/unicode.py and gen-unicode-vo.py, are carried and never run); the
-Unicode data license is the one reproduced in part D.
+Unicode data license is the Unicode License V3 text that part D points to
+(the WebGpu package's notices reproduce it).
 
 fontdb 0.24.0 carries tests/fonts/Tuffy.ttf, a test font of its own tests,
 with tests/fonts/LICENSE.txt: its authors (Thatcher Ulrich, Karoly Barta,
@@ -358,8 +306,7 @@ without any conditions"). It is carried in the archive and NEVER compiled into
 an application or used by this crate (fonts are the application's bytes). The
 repository owner approved carrying it.
 
-roxmltree carries XML/YAML parser test cases and Python testing tools, and
-arrayref, fontdb, imagesize, pico-args, roxmltree, siphasher, strict-num,
+arrayref, fontdb, imagesize, pico-args, siphasher, strict-num,
 unicode-bidi and unicode-script carry GitHub workflow or dependabot files of
 their own projects; they are part of the crates as published, never compiled
 and never run.

@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -17,7 +26,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type GpuRenderBundleEncoderDescriptor;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `label` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuRenderBundleEncoderDescriptor`*"]
@@ -26,7 +34,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "label")]
     pub fn get_label(this: &GpuRenderBundleEncoderDescriptor) -> Option<::alloc::string::String>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `label` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuRenderBundleEncoderDescriptor`*"]
@@ -35,7 +42,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "label")]
     pub fn set_label(this: &GpuRenderBundleEncoderDescriptor, val: &str);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `colorFormats` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuRenderBundleEncoderDescriptor`*"]
@@ -46,7 +52,6 @@ extern "C" {
     pub fn get_color_formats(
         this: &GpuRenderBundleEncoderDescriptor,
     ) -> ::js_sys::Array<::js_sys::JsNullable<::js_sys::JsString>>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `colorFormats` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuRenderBundleEncoderDescriptor`*"]
@@ -58,7 +63,6 @@ extern "C" {
         this: &GpuRenderBundleEncoderDescriptor,
         val: &[::js_sys::JsNullable<::js_sys::JsString>],
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuTextureFormat")]
     #[doc = "Get the `depthStencilFormat` field of this object."]
     #[doc = ""]
@@ -70,7 +74,6 @@ extern "C" {
     pub fn get_depth_stencil_format(
         this: &GpuRenderBundleEncoderDescriptor,
     ) -> Option<GpuTextureFormat>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuTextureFormat")]
     #[doc = "Change the `depthStencilFormat` field of this object."]
     #[doc = ""]
@@ -80,7 +83,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "depthStencilFormat")]
     pub fn set_depth_stencil_format(this: &GpuRenderBundleEncoderDescriptor, val: GpuTextureFormat);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `sampleCount` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuRenderBundleEncoderDescriptor`*"]
@@ -89,7 +91,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "sampleCount")]
     pub fn get_sample_count(this: &GpuRenderBundleEncoderDescriptor) -> Option<u32>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `sampleCount` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuRenderBundleEncoderDescriptor`*"]
@@ -98,7 +99,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "sampleCount")]
     pub fn set_sample_count(this: &GpuRenderBundleEncoderDescriptor, val: u32);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `depthReadOnly` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuRenderBundleEncoderDescriptor`*"]
@@ -107,7 +107,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "depthReadOnly")]
     pub fn get_depth_read_only(this: &GpuRenderBundleEncoderDescriptor) -> Option<bool>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `depthReadOnly` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuRenderBundleEncoderDescriptor`*"]
@@ -116,7 +115,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "depthReadOnly")]
     pub fn set_depth_read_only(this: &GpuRenderBundleEncoderDescriptor, val: bool);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `stencilReadOnly` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuRenderBundleEncoderDescriptor`*"]
@@ -125,7 +123,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "stencilReadOnly")]
     pub fn get_stencil_read_only(this: &GpuRenderBundleEncoderDescriptor) -> Option<bool>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `stencilReadOnly` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuRenderBundleEncoderDescriptor`*"]
@@ -135,7 +132,6 @@ extern "C" {
     #[wasm_bindgen(method, setter = "stencilReadOnly")]
     pub fn set_stencil_read_only(this: &GpuRenderBundleEncoderDescriptor, val: bool);
 }
-#[cfg(web_sys_unstable_apis)]
 impl GpuRenderBundleEncoderDescriptor {
     #[doc = "Construct a new `GpuRenderBundleEncoderDescriptor`."]
     #[doc = ""]
@@ -149,38 +145,32 @@ impl GpuRenderBundleEncoderDescriptor {
         ret.set_color_formats(color_formats);
         ret
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_label()` instead."]
     pub fn label(&mut self, val: &str) -> &mut Self {
         self.set_label(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_color_formats()` instead."]
     pub fn color_formats(&mut self, val: &[::js_sys::JsNullable<::js_sys::JsString>]) -> &mut Self {
         self.set_color_formats(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuTextureFormat")]
     #[deprecated = "Use `set_depth_stencil_format()` instead."]
     pub fn depth_stencil_format(&mut self, val: GpuTextureFormat) -> &mut Self {
         self.set_depth_stencil_format(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_sample_count()` instead."]
     pub fn sample_count(&mut self, val: u32) -> &mut Self {
         self.set_sample_count(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_depth_read_only()` instead."]
     pub fn depth_read_only(&mut self, val: bool) -> &mut Self {
         self.set_depth_read_only(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_stencil_read_only()` instead."]
     pub fn stencil_read_only(&mut self, val: bool) -> &mut Self {
         self.set_stencil_read_only(val);

@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -17,7 +26,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type AuthenticationExtensionsPrfInputs;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsPrfValues")]
     #[doc = "Get the `eval` field of this object."]
     #[doc = ""]
@@ -29,7 +37,6 @@ extern "C" {
     pub fn get_eval(
         this: &AuthenticationExtensionsPrfInputs,
     ) -> Option<AuthenticationExtensionsPrfValues>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsPrfValues")]
     #[doc = "Change the `eval` field of this object."]
     #[doc = ""]
@@ -42,7 +49,6 @@ extern "C" {
         this: &AuthenticationExtensionsPrfInputs,
         val: &AuthenticationExtensionsPrfValues,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsPrfValues")]
     #[doc = "Get the `evalByCredential` field of this object."]
     #[doc = ""]
@@ -54,7 +60,6 @@ extern "C" {
     pub fn get_eval_by_credential(
         this: &AuthenticationExtensionsPrfInputs,
     ) -> Option<::js_sys::Object<AuthenticationExtensionsPrfValues>>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsPrfValues")]
     #[doc = "Change the `evalByCredential` field of this object."]
     #[doc = ""]
@@ -68,7 +73,6 @@ extern "C" {
         val: &::js_sys::Object<AuthenticationExtensionsPrfValues>,
     );
 }
-#[cfg(web_sys_unstable_apis)]
 impl AuthenticationExtensionsPrfInputs {
     #[doc = "Construct a new `AuthenticationExtensionsPrfInputs`."]
     #[doc = ""]
@@ -81,14 +85,12 @@ impl AuthenticationExtensionsPrfInputs {
         let mut ret: Self = ::wasm_bindgen::JsCast::unchecked_into(::js_sys::Object::new());
         ret
     }
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsPrfValues")]
     #[deprecated = "Use `set_eval()` instead."]
     pub fn eval(&mut self, val: &AuthenticationExtensionsPrfValues) -> &mut Self {
         self.set_eval(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsPrfValues")]
     #[deprecated = "Use `set_eval_by_credential()` instead."]
     pub fn eval_by_credential(
@@ -99,7 +101,6 @@ impl AuthenticationExtensionsPrfInputs {
         self
     }
 }
-#[cfg(web_sys_unstable_apis)]
 impl Default for AuthenticationExtensionsPrfInputs {
     fn default() -> Self {
         Self::new()

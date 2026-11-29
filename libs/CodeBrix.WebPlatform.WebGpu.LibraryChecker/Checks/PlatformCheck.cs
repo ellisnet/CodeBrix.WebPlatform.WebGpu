@@ -82,10 +82,14 @@ public static class PlatformCheck
         });
     }
 
+    /// <summary>The note <see cref="CorePin(RepositoryLayout, string)"/> adds about where the platform's packages come from.</summary>
+    public const string PackageSourceNote = "the platform's packages are packages (nuget.org, or ahead of a publish a package folder outside the repository named with RestoreAdditionalProjectSources)";
+
     /// <summary>
     /// Confirms that every package of this repository that references the platform's Core pins it
     /// to exactly the platform version this tool compares against. The platform's packages are
-    /// published and come from nuget.org.
+    /// packages, never projects: published ones from nuget.org, or, ahead of a publish,
+    /// unpublished builds restored from a package folder outside the repository.
     /// </summary>
     /// <param name="layout">The repository's folders.</param>
     public static CheckResult CorePin(RepositoryLayout layout) => CorePin(layout, PlatformRelease.Version);
@@ -143,7 +147,7 @@ public static class PlatformCheck
         notes.Insert(0, pinned == 0
             ? "no package project references Core yet (a crate-bearing package must pin it exactly once it registers its crates)"
             : $"{pinned} Core references in the package projects, each pinned to {expected}");
-        notes.Add("the platform's packages come from nuget.org");
+        notes.Add(PackageSourceNote);
         return new CheckResult(name, problems, notes);
     }
 }

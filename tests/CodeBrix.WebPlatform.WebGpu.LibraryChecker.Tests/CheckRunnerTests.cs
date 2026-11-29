@@ -47,16 +47,17 @@ public class CheckRunnerTests
         => CheckRunner.Groups.Should().Equal("no-node", "vendor", "platform", "first-party", "dependency-rule", "licenses", "notices");
 
     [Fact]
-    public async Task the_first_party_group_checks_the_three_first_party_crates()
+    public async Task the_first_party_group_checks_the_three_first_party_crates_and_their_web_sys_features()
     {
         //Act
         var results = await CheckRunner.RunAsync(Layout(), "first-party", cancellationToken: TestContext.Current.CancellationToken);
 
         //Assert
-        results.Select(r => r.Name).Should().HaveCount(3);
+        results.Select(r => r.Name).Should().HaveCount(4);
         results[0].Name.Should().Contain("codebrix-webgpu is ours");
         results[1].Name.Should().Contain("codebrix-webgpu-graphics is ours");
         results[2].Name.Should().Contain("codebrix-webgpu-animation is ours");
+        results[3].Name.Should().Be(WebSysFeaturesCheck.Name);
     }
 
     [Fact]

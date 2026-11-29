@@ -56,6 +56,10 @@ public sealed class CrateSnapshot
         return new CrateSnapshot(string.Join(" + ", snapshots.Select(s => s.Source)), crates);
     }
 
+    /// <summary>A snapshot that holds no crate (a vendor folder that does not exist yet).</summary>
+    /// <param name="source">Where the snapshot would have been read from.</param>
+    public static CrateSnapshot Empty(string source) => new CrateSnapshot(source ?? string.Empty, Array.Empty<SnapshotCrate>());
+
     /// <summary>
     /// Reads a vendor folder on disk. Folders whose names start with a dot are left out.
     /// </summary>

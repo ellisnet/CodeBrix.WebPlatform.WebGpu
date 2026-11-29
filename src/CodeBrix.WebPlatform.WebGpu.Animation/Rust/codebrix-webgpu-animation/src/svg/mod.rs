@@ -11,7 +11,11 @@
 //! usvg with the fonts the application supplies ([`DrawingSvgOptions::fonts`]) and drawn as the
 //! paths usvg makes of it.
 //!
-//! What is drawn, approximated, ignored and reported: [`DrawingSvg::report`].
+//! What is drawn, approximated, ignored and reported: [`DrawingSvg::report`]. The document's box
+//! and what it draws: [`DrawingSvg::declares_size`], [`DrawingSvg::drawn_bounds`] and
+//! [`DrawingSvg::natural_source`] (a size-less document shown by its drawing, the .NET
+//! GameEngine's rule), fitted with [`DrawingSvgShape::source`] and clipped as a browser clips with
+//! [`DrawingSvgShape::clip_to_document`].
 
 pub(crate) mod animation;
 mod drawing_svg;
@@ -24,6 +28,7 @@ mod drawing_svg_warning;
 mod scene_builder;
 mod scene_walker;
 mod svg_draw_command;
+mod svg_drawn_bounds;
 mod svg_encode;
 mod svg_group_node;
 mod svg_leaf_nodes;
@@ -40,6 +45,8 @@ mod tests_smil;
 mod tests_css;
 #[cfg(test)]
 mod tests_draw;
+#[cfg(test)]
+mod tests_bounds;
 
 pub use animation::SvgAnimations;
 pub use drawing_svg::{DrawingSvg, SYNTHETIC_ID_PREFIX};

@@ -22,8 +22,9 @@ crate bundle to a CodeBrix.WebPlatform frontend:
     PackageId:  CodeBrix.WebPlatform.WebGpu.ApacheLicenseForever
     Project:    src/CodeBrix.WebPlatform.WebGpu/
                 CodeBrix.WebPlatform.WebGpu.csproj
-    Carries:    the vendored crates (wgpu, glam, png and zune-jpeg and their
-                resolution) and the first-party crate codebrix-webgpu, in
+    Carries:    the vendored crates (wgpu, glam, png, zune-jpeg, harfrust and
+                ab_glyph_rasterizer and their resolution) and the
+                first-party crate codebrix-webgpu, in
                 one archive, and the generated notices of the vendored
                 crates; WebGpuCrates.Register() registers them.
 
@@ -43,9 +44,10 @@ crate bundle to a CodeBrix.WebPlatform frontend:
     Project:    src/CodeBrix.WebPlatform.WebGpu.Animation/
                 CodeBrix.WebPlatform.WebGpu.Animation.csproj
     Carries:    the first-party crate codebrix-webgpu-animation and the
-                third-party crates ONLY it needs (kurbo, peniko, harfrust,
-                i_overlay, usvg, velato and what they bring beyond the
-                platform's and the WebGpu package's crates) in its own archive, and their notices (a
+                third-party crates ONLY it needs (kurbo, peniko, i_overlay,
+                usvg, velato and what they bring beyond the platform's and
+                the WebGpu package's crates; harfrust, with read-fonts and
+                font-types, is the WebGpu package's) in its own archive, and their notices (a
                 hand-written header and a generated part);
                 AnimationCrates.Register() registers the WebGpu package's
                 bundle first, then its own.
@@ -65,7 +67,8 @@ first and add only their own bundles (codebrix-webgpu-graphics and
 codebrix-webgpu-animation, each with the third-party crates only it needs -
 never a crate the WebGpu package or the platform carries). Everything both
 of them need (the context, the canvas host, layers, the clock, the maths, PNG
-and JPEG decoding) is in codebrix-webgpu; only the APPLICATION puts their
+and JPEG decoding, text: fonts, shaping, rasterising, the glyph atlas) is in
+codebrix-webgpu; only the APPLICATION puts their
 renderers together.
 
 THE FAMILY RULE (the owner's): the three packages (WebGpu, Graphics,
@@ -153,12 +156,15 @@ REPOSITORY LAYOUT
         .targets                  copies webgpu-crates/ into a consuming
                                   project's output folder
         Rust/webgpu-crates/       THE CRATE SET: Cargo.toml (names wgpu,
-                                  glam, png and zune-jpeg and their
+                                  glam, png, zune-jpeg, harfrust and
+                                  ab_glyph_rasterizer and their
                                   features; never built into anything) and
                                   Cargo.lock (the pins)
         Rust/vendor/              the vendored crates, one name-version
-                                  folder per crate, exactly as crates.io
-                                  published them
+                                  folder per crate: the platform's crates
+                                  byte for byte the platform's copies
+                                  (their masters), the others exactly as
+                                  crates.io published them
         Rust/codebrix-webgpu/     THE FIRST-PARTY CRATE (Cargo.toml, src/,
                                   the JPEG test files under fixtures/):
                                   ours, carried in the archive in vendored
@@ -167,7 +173,8 @@ REPOSITORY LAYOUT
                                   the archive writer (an inline MSBuild task;
                                   never packed)
         Rust/vendoring/wgpu/, Rust/vendoring/glam/, Rust/vendoring/png/,
-        Rust/vendoring/zune-jpeg/
+        Rust/vendoring/zune-jpeg/, Rust/vendoring/harfrust/,
+        Rust/vendoring/ab_glyph_rasterizer/
                                   UPGRADE-README.txt: what is particular to
                                   upgrading each library chosen by name
         Rust/notices/             notices-header-WebGpuCrates.txt (hand-
@@ -220,7 +227,9 @@ REPOSITORY LAYOUT
                                   WGSL under src/rendering/core/); see THE
                                   ANIMATION CRATE
         Rust/animation-crates/    THE ANIMATION CRATE SET: Cargo.toml (names
-                                  kurbo, peniko, harfrust, i_overlay, usvg, svgtypes and velato; never built into
+                                  kurbo, peniko, harfrust (taken from the
+                                  WebGpu package, its master), i_overlay,
+                                  usvg, svgtypes and velato; never built into
                                   anything) and Cargo.lock (resolved against
                                   the platform's and the WebGpu set's locks)
         Rust/vendor/              the third-party crates ONLY this package
@@ -228,8 +237,6 @@ REPOSITORY LAYOUT
                                   them (see VENDORED SNAPSHOTS)
         Rust/vendoring/kurbo-peniko/UPGRADE-README.txt
                                   what is particular to upgrading the set
-        Rust/vendoring/harfrust/UPGRADE-README.txt
-                                  what is particular to harfrust (text)
         Rust/vendoring/i_overlay/UPGRADE-README.txt
                                   what is particular to i_overlay (path
                                   combining)
@@ -249,7 +256,9 @@ REPOSITORY LAYOUT
     libs/CodeBrix.WebPlatform.WebGpu.LibraryChecker/
         The maintainer tool: the licence and vendoring gate. Not packable.
     tests/<project>.Tests/
-        One test project per project above.
+        One test project per project above. WebGpu.Tests and Animation.Tests
+        each hold the test fonts their crate's text tests read (Fonts/:
+        OFL fonts with their OFL.txt, never packed).
     tests/CodeBrix.WebPlatform.WebGpu.Tests.SampleBackend/
         The fixture backend the materialize tests read (never run).
     tests/CodeBrix.WebPlatform.WebGpu.Graphics.Tests.GltfReference/
@@ -425,7 +434,15 @@ collection (MaterializedFrontend); the tests then check:
     whole test frontend (Materialize/frontend-main.rs, which uses the public
     API of codebrix-webgpu: two layers, one clock, a named point, the maths,
     a layer's time scale, the tap count, a canvas that idles while paused, a
-    decorative canvas, the offscreen target, and in a marked block the
+    decorative canvas, the offscreen target, the key events' code, repeat
+    and modifiers, a layer claiming keys through a KeyClaims set it changes
+    at run time (one with the browser's shortcuts kept, one without), the
+    moves' browser movement under pointer lock, a cancelled pointer, the
+    frame's animation-frame timestamp, in a marked block the text facility - a font, its metrics and
+    character map, shaping, measuring, outlines, rasterising, a glyph atlas
+    laying text out into quads, its texture made and its dirty region
+    uploaded, a paragraph wrapped, aligned, limited and shrunk to fit and
+    its quads -, and in a marked block the
     shared timeline - a clock provider written against
     codebrix_webplatform::timeline registered through
     codebrix_webgpu::timeline, a controlling and a following clock, sound
@@ -436,7 +453,14 @@ collection (MaterializedFrontend); the tests then check:
     (what ships), resolved from that vendor folder, with a hand-written
     .cargo/config.toml whose [patch.crates-io] points
     codebrix-webplatform-types at the materialized frontend's copy (ONLY
-    that name: an unused patch line makes cargo warn). The Graphics and
+    that name: an unused patch line makes cargo warn), and with
+    CODEBRIX_WEBGPU_TEST_FONTS set to the test fonts beside the test
+    assembly (tests/CodeBrix.WebPlatform.WebGpu.Tests/Fonts: Roboto Regular
+    and Open Sans, unchanged from the owner's CodeBrix.Platform.Fonts.*
+    repositories, each with its OFL.txt); the test checks that the text
+    tests ran with them (without the variable those tests look for that
+    folder from the crate's place in the repository, and print "SKIPPED:
+    no test font" and pass when it is not there). The Graphics and
     Animation tests' host configs carry the same line (their crates reach it
     through codebrix-webgpu).
     The cargo tests are SKIPPED, with the reason, on a machine without cargo
@@ -539,7 +563,7 @@ read the same files.
 ANIMATION.TESTS has the same shape for the Animation package: the
 registration (both bundles, WebGpu's first, registering again changes
 nothing), the paths and messages (the notices name the vello and Skia
-material, the kurbo and peniko crates, harfrust, i_overlay, usvg and velato), the archive's shape (exactly the
+material, the kurbo and peniko crates, i_overlay, usvg and velato), the archive's shape (exactly the
 Animation library's Rust/vendor byte for byte plus
 codebrix-webgpu-animation-<version>/ in vendored form, a checksum file
 listing every other file with its sha256 and package null, path order, one
@@ -576,7 +600,8 @@ fixture because the bundle registry is process-wide:
     modes, the edge detail options, CSS-pixel strokes and the line look in
     them, the cull rectangle and the culled wipe, water that follows its
     layer, point reduction, per-stroke own weights, the GPU timing and a
-    live picture) with no warning from the crate or the frontend, and
+    live picture, and a size-less SVG symbol drawn once into a texture by
+    its natural source and clipped to its document box) with no warning from the crate or the frontend, and
     `cargo test --offline` runs the crate's unit tests on the host from the
     copy in the materialized vendor folder;
   - then with GraphicsCrates.Register() as well: the three bundles are
@@ -638,10 +663,20 @@ lossless, arithmetic, hierarchical, oversize, cut short in the header and in
 the data; decode_image's sniffing and named refusals - on small JPEG files
 in the crate's fixtures/jpeg/, made for the tests from synthetic pixels as
 the test file's `//!` says, and PNG files the tests encode themselves), the
-pointer events' buttons, button, kind and modifiers, the named points in time
+pointer events' buttons, button, kind and modifiers, CLAIMED KEYS (input.rs:
+KeyClaims by physical code - claim, release, replace, clear -, the browser's
+shortcuts kept by default - Ctrl or Meta held, F5, F11, F12 - and counted when
+switched off, "Unidentified" never claimed, a press kept from the page when
+the canvas keeps it or a layer claims it; renderer.rs: the trait's default
+claims nothing; canvas.rs: a key is claimed when any layer claims it, never by
+a busy layer), the animation-frame timestamp through a layer's own timeline,
+unscaled (layer_time.rs), the named points in time
 (reached, since, crossed across pause, speed and seeks), the layer list
 (order, add, move, remove) and when a layer is prepared or resized, the
-surface size from the displayed size and pixel ratio, the drag deltas (each
+surface size from the displayed size and pixel ratio (beyond the device's
+largest texture both sides made smaller by one factor, the aspect kept; the
+factor and the CSS size in FrameInfo, and FrameInfo::surface_ratio), the
+canvas's own keys not kept with Alt, Ctrl or Meta held, the drag deltas (each
 pointer id on its own), the wheel units, the keys the canvas keeps, the
 renderer handle, the messages, the maths order (glam applies the right-hand
 matrix first; the camera module projects into depth 0..1), and the queues
@@ -650,7 +685,29 @@ taking from one leaves the others', a late subscriber sees only later
 errors, a dropped subscription ends, the capacity and its count, the shared
 lost reason). The installation itself (once per device, through a registry
 of the page's devices) needs a device and is proved in the browser (the
-"Sprites" scene's check). Whatever
+"Sprites" scene's check). THE TEXT FACILITY (src/text/tests.rs with the
+test fonts; src/text/tests_atlas.rs with none): reading a font and its
+refusals, the metrics (Roboto's line), the character map and the missing
+characters without shaping, shaping - kerning on and off with Roboto's
+values (the ones the Animation crate's tests hold too), a ligature as one
+cluster, UTF-8 byte offsets, letter spacing, the .notdef glyph and its
+advance, a right-to-left line in drawing order -, measuring several lines,
+outlines in font units, a real glyph rasterised, and laying text out
+through the atlas (whole-pixel quads, one glyph per size and subpixel step,
+.notdef drawn when it has ink and reported either way, baselines of several
+lines); PARAGRAPHS (src/text/tests_paragraph.rs, the test fonts; expected
+widths from shape_text of the same font): the wrap points, a word wider
+than the box broken inside itself, the spaces at a break, \n and \r\n,
+each alignment's offsets, alignment without a width, break-anywhere, the
+line and height limits and what they cut, shrink to fit (the largest size,
+1/64 pixel more does not fit, the bounds), an empty text, a width of zero or
+NaN, a right-to-left line and missing characters, and that the exact glyph
+positions and the atlas quads describe the same layout; without a font: the shelf packer, coverage of outlines made in the
+test (a square, a hole, overlapping contours, an open contour, a half-pixel
+offset), the three texel formats, dirty regions, growth that moves nothing,
+the refusals and their messages, the size key. The upload helpers need a
+device: they are compiled by the materialize test's wasm32 check and run by
+the GraphicsDemo "Text" scene in a browser. Whatever
 needs a browser cannot run on the host: there is no canvas surface outside a
 browser build (the crate compiles for the host with a stub that says so),
 no requestAnimationFrame, no adapter. Those parts are proved by the
@@ -749,18 +806,26 @@ finds the repository root by the .slnx and the allowlist. Its check groups:
 
     no-node    nothing of ours uses Node.js
     vendor     Rust/vendor holds exactly the crates the crate set derives,
-               every file as crates.io published it; the Graphics and the
-               Animation library's Rust/vendor each hold exactly their crate
-               set's OWN crates (its lock minus what the WebGpu package or the
-               platform carries), every file as published; git ignores no
-               file of the three vendor trees; no GitHub workflow files
-               outside them
+               every file as its checksum file records it, and THE
+               MASTER-COPY RULE: every crate IDENTICAL TO ITS MASTER where an
+               upstream package (the platform) provides its name - the same
+               version and the same .cargo-checksum.json as the platform's
+               copy, also where that copy differs from what crates.io
+               published (a patched crate) - and AS CRATES.IO PUBLISHED IT
+               only where none does (its checksum file records the package
+               checksum the lock records); the Graphics and the Animation
+               library's Rust/vendor each hold exactly their crate set's OWN
+               crates (its lock minus what the WebGpu package or the
+               platform carries), every one as crates.io published it; git
+               ignores no file of the three vendor trees; no GitHub workflow
+               files outside them
     platform   THE STRICT RULE against the platform's archive (from the
                FrontendBuilder package at the Core pin's version); and for
                the Graphics and the Animation crate sets: every crate one
-               shares is at the WebGpu package's or the platform's version
-               with the same checksum, and every crate it vendors is a name
-               neither of them carries in any version; and the two bundles
+               shares is at its MASTER's version with its master's checksum
+               (the platform's copy where the platform provides the name,
+               else the WebGpu package's), and every crate it vendors is a
+               name neither of them carries in any version; and the two bundles
                side by side (an application may register both): no crate is
                vendored by both packages in another version or with other
                content (the same crate in both is listed as a note)
@@ -779,7 +844,16 @@ finds the repository root by the .slnx and the allowlist. Its check groups:
                codebrix-webplatform, at EXACTLY the version their manifests
                have in the referenced FrontendBuilder - never by path); they are
                exempt from the licence audit and absent from the generated
-               third-party notices (that is what "ours" means)
+               third-party notices (that is what "ours" means); and THE
+               WEB-SYS FEATURES (WebSysFeaturesCheck): a report, per
+               first-party crate and per vendored crate that names web-sys
+               features, of which of its features carry declarations the
+               platform's patched web-sys releases (the referenced
+               FrontendBuilder's PlatformCrates.ReleasedWebSysFeatures),
+               failing only where one of our crates or crate sets USES the
+               --cfg=web_sys_unstable_apis switch (a cfg in Rust, rustflags in
+               a manifest or cargo configuration; a comment naming it is not
+               a use)
     dependency-rule
                Graphics and Animation, as projects and as crates, both depend
                on WebGpu (the project reference; codebrix-webgpu in the
@@ -801,8 +875,13 @@ finds the repository root by the .slnx and the allowlist. Its check groups:
                and the .hdr decoder's source) and the glTF crates' part, and
                the Graphics project packs the file; the Animation header has
                the vello and Skia entries (Skia's licence
-               text verbatim) and harfrust's Unicode data (the Unicode
-               License V3 text verbatim) and the Animation project packs the file.
+               text verbatim) and points at the WebGpu package's notices
+               for the text crates, and the Animation project packs the
+               file; the WebGpu header has the text crates' entries
+               (harfrust's Unicode data with the Unicode License V3 text
+               verbatim, HarfBuzz, read-fonts' Adobe Glyph List kept off,
+               ab_glyph_rasterizer's font-rs and stb_truetype sources:
+               WebGpuNoticesCheck).
                The GraphicsDemo sample's notices name every model,
                panorama and font pack (Models/, Environments/ and Fonts/ of
                GraphicsDemo.Assets; a font's licence file is its original
@@ -816,7 +895,77 @@ finds the repository root by the .slnx and the allowlist. Its check groups:
                as notes. Add a pack there only on the owner's word
 
 Run it before every commit that touches the crate set, the vendor tree, the
-first-party crate, the notices or the Core pin.
+first-party crate, the notices or the Core pin:
+
+    dotnet run --project libs/CodeBrix.WebPlatform.WebGpu.LibraryChecker
+    dotnet run --project libs/CodeBrix.WebPlatform.WebGpu.LibraryChecker -- <group>
+    dotnet run --project libs/CodeBrix.WebPlatform.WebGpu.LibraryChecker -- notices --write
+    dotnet run --project libs/CodeBrix.WebPlatform.WebGpu.LibraryChecker -- revendor --plan [webgpu|graphics|animation]
+    dotnet run --project libs/CodeBrix.WebPlatform.WebGpu.LibraryChecker -- revendor [webgpu|graphics|animation] [--update]
+
+The checks run cargo offline (they build nothing). Exit code 0 when every
+check passes, 1 when one fails, 2 for a usage error.
+
+`revendor` re-takes the vendored crates under THE MASTER-COPY RULE (the
+owner's, for every CodeBrix.WebPlatform.* repository; VENDORED SNAPSHOTS): a
+crate an upstream package provides is taken from THAT package's crates - its
+MASTER copy, the copy of the furthest-upstream package that provides the
+name - and NEVER from crates.io; only crates no upstream package provides
+are fetched from crates.io. The chain here: the WebGpu package depends on
+the platform, so its masters are the platform's crates (the archive the
+referenced FrontendBuilder copies beside the tool, frontend-crates/
+platform-crates.zip, the release the Core pin names); the Graphics and the
+Animation packages depend on the WebGpu package, so their masters are the
+platform's crates first and then the WebGpu package's (its vendor folder,
+src/CodeBrix.WebPlatform.WebGpu/Rust/vendor, which its archive is written
+from). `revendor webgpu`, `revendor graphics` or `revendor animation` takes
+one set; `revendor` with no name takes all three in that order, so that
+Graphics and Animation take the WebGpu package's crates as just re-vendored.
+The WebGpu vendor folder keeps private, byte-for-byte copies of the
+platform's crates (the repository is self-contained); the Graphics and the
+Animation vendor folders hold only the crates no master provides. cargo
+alone cannot do that (`cargo vendor` downloads every crate of a lock), so
+each set is re-vendored in scratch folders outside the repository, with a
+cargo home folder of its own:
+  1. the masters are unpacked; a copy of the crate set's Cargo.toml and src/
+     gets, in its cargo configuration, a [patch.crates-io] table that names
+     every master crate by path, and as its lock the set's current Cargo.lock
+     without the master crates' entries;
+  2. `cargo update --workspace` resolves (from the crates.io index only: no
+     crate is downloaded). A crate of a name an upstream package provides
+     that cargo would still take from crates.io (a requirement the master's
+     version does not meet) STOPS the run here, before anything is
+     downloaded, naming the crate, what needs it and what the master
+     carries;
+  3. `cargo vendor --locked --versioned-dirs` downloads the crates no master
+     provides, and only those (the scratch cargo home's download cache is
+     checked);
+  4. a second copy of the set, whose cargo configuration replaces crates.io
+     with one directory source (the masters and the downloaded crates),
+     resolves OFFLINE the lock that is kept (every crate a crates.io entry,
+     with the checksum its checksum file records); it must hold exactly the
+     crates of step 2;
+  5. the vendor folder is brought in step: every crate folder already
+     identical to its source (the master's folder, byte for byte, or the
+     downloaded one) is left untouched, any other is replaced, folders no
+     longer needed are removed - in the Graphics and Animation folders also
+     a crate that an upstream package now provides (A CRATE THAT MOVES
+     UPSTREAM leaves the downstream vendor folder and is taken from its
+     master); the set's Cargo.lock is rewritten only when it differs.
+It prints, per set, where each crate came from, what was downloaded and what
+changed; a run that changes nothing leaves git status clean. By default the
+crates no master provides keep their locked versions while they still meet
+the requirements; `--update` lets them move to their newest compatible
+versions (then compare the new lock with the old one: only the intended
+entries may differ). The master crates are always the masters' versions.
+`revendor --plan` prints, from the current locks and without running cargo
+or changing anything, which crates would come from which master and which
+from crates.io - run it before a revendor (for Graphics and Animation it
+reads the WebGpu vendor folder as it is: run it again after re-vendoring the
+WebGpu set). WHEN AN UPSTREAM PACKAGE CARRIES A CHANGED CRATE (a new
+platform release moved one, or the platform carries a patched copy whose
+checksum differs from crates.io's): the next revendor copies it from the
+master, and the gate accepts it because it is identical to its master.
 
 
 PACKAGING AND PUBLISHING
@@ -871,71 +1020,114 @@ Jeremy publishes.
 
 VENDORED SNAPSHOTS
 ==================
-Rust/vendor holds point-in-time snapshots of crates, exactly as crates.io
-published them (`cargo vendor --versioned-dirs` form, each folder with its
-.cargo-checksum.json). They are never edited:
+Rust/vendor holds point-in-time snapshots of crates (`cargo vendor
+--versioned-dirs` form, each folder with its .cargo-checksum.json): every
+crate the platform provides as a byte-for-byte copy of the platform's (its
+MASTER copy), every other crate exactly as crates.io published it. They are
+never edited:
   - cargo records a checksum for every file and refuses to build from a
     crate whose files no longer match;
   - the gate's vendor check reports any modified, missing or added file.
+ONE MASTER DIFFERS FROM crates.io: the platform's web-sys, which the platform
+patches by rule (lines `#[cfg(web_sys_unstable_apis)]` removed in front of
+the declarations that only add; its MAINTAINER-README, THE ONE PATCHED
+PLATFORM CRATE), and every file the patch changed begins with the
+platform's notice of the change (Apache-2.0 section 4(b); the licence elected
+for web-sys is Apache-2.0, whose text, LICENSE-APACHE, stays in the crate).
+Here it is a master like any other - taken by the revendor, never edited,
+notices included, checked identical to the platform's copy - and the WebGpu
+package's notices header says it is modified and that the notices and the
+licence text travel with it. A crate of ours that needs a
+released declaration names its web-sys feature; none ever sets the switch
+(the first-party group's web-sys report). After a platform release changes
+web-sys's content under the same version, delete web-sys's compiled files
+from any Rust target/ folder you build in by hand (`cargo clean -p web-sys`):
+cargo does not recompile a vendored crate whose content changed under its
+version (the platform's Materialize does that for frontends).
 Do not put notes or patches inside a vendored crate folder. What we know
 about wgpu lives in Rust/vendoring/wgpu/UPGRADE-README.txt instead; read it
 before changing the crate set.
 
-THE CRATE SET decides the crates: Rust/webgpu-crates/Cargo.toml names wgpu,
-at an exact version, with default features off and the features a
-WebGPU-only browser build needs; its Cargo.lock fixes the versions, seeded
-from the platform's lock so that every shared crate is at the platform's
-version. EVERY crate the lock names is vendored (what
-`cargo vendor --locked --versioned-dirs` writes for it): more than a browser
-build compiles, because a consumer's frontend resolves its own lock offline
-for every target and fails when one of them is missing. The UPGRADE-README
-says exactly how the set is derived and why; the generated notices say which
-crates are compiled into an application and which are only carried. Adding a
-crate or a
-feature is a new crate set: the owner approves it first, and the licence
+THE MASTER-COPY RULE (the owner's, for every CodeBrix.WebPlatform.*
+repository): if package C depends on package B, B's crates are the master
+copies of those crates for C; if B depends on package A, A's copy of a crate
+A provides is the master for B and for C. Here: the platform's crates are
+the masters of all three packages; the WebGpu package's crates are the
+masters of the Graphics and the Animation packages (for every crate the
+platform does not provide). A crate an upstream package provides is NEVER
+taken from crates.io, by a revendor or by hand, and the gate checks it
+against its master, not against crates.io (THE MAINTAINER TOOL). Keeping
+private copies of the masters in a vendor folder is fine (the WebGpu package
+does, so that the repository is self-contained); the Graphics and Animation
+packages keep none (their bundles hold only what they add). A package of the
+family that builds on these treats their crates as its masters in the same
+way, taking each from that package's crate archive.
+
+THE CRATE SET decides the crates: Rust/webgpu-crates/Cargo.toml names wgpu, at
+an exact version, with default features off and the features a WebGPU-only
+browser build needs; its Cargo.lock fixes the versions, resolved against the
+platform's crates (its masters) so that every shared crate is the platform's,
+at the platform's version. EVERY crate the lock names is vendored (what `cargo
+vendor --locked --versioned-dirs` writes for it): more than a browser build
+compiles, because a consumer's frontend resolves its own lock offline for
+every target and fails when one of them is missing. The UPGRADE-README says
+exactly how the set is derived and why; the generated notices say which crates
+are compiled into an application and which are only carried. Adding a crate or
+a feature is a new crate set: the owner approves it first, and the licence
 files inside every new crate are READ before it comes in.
 
 ALL the crates of the set are vendored here, also those the platform
-carries: this repository is self-contained, and the gate keeps the shared
-ones identical to the platform's. In an application's vendor folder cargo
-keeps one copy of each.
+carries: this repository is self-contained, and those are byte-for-byte
+copies of the platform's (their masters; a revendor takes them from the
+platform's archive, and the gate keeps them identical to it). In an
+application's vendor folder cargo keeps one copy of each.
 
 THE CRATES CHOSEN BY NAME: wgpu (its features in the crate set's comment),
 glam (the maths of codebrix-webgpu; default features plus bytemuck, its
 other optional dependencies off and not vendored), png (PNG files for
-codebrix-webgpu's decode_png, with its tree; zlib-rs carried but not
-compiled, the test PDF it carries) and zune-jpeg (JPEG files for
-decode_jpeg; DEFAULT FEATURES OFF, `std` on; it brings zune-core). Each has
-an UPGRADE-README.txt under Rust/vendoring/.
+codebrix-webgpu's decode_png, with its tree - flate2, both miniz_oxide
+versions, crc32fast, adler2, simd-adler32 and zlib-rs are the platform's
+crates (their master is the platform's copy), png and fdeflate this set's
+own; zlib-rs carried but not compiled, the test PDF it carries) and zune-jpeg (JPEG files for
+decode_jpeg; DEFAULT FEATURES OFF, `std` on; it brings zune-core), harfrust
+(fonts and text shaping for codebrix-webgpu's text facility - and the
+Animation crate's text -, default features, with read-fonts and font-types;
+moved here from the Animation package's set by the owner's ruling that fonts
+and text live in the WebGpu core package; its Unicode data needs the Unicode
+License V3 text in the notices header) and ab_glyph_rasterizer (the glyph
+rasteriser of the text facility, default features, its optional `libm`
+OFF). Each has an UPGRADE-README.txt under Rust/vendoring/.
 
 THE SECOND CRATE SET: THE ANIMATION PACKAGE'S. src/CodeBrix.WebPlatform.WebGpu
-.Animation/Rust/animation-crates/Cargo.toml names kurbo, peniko, harfrust, i_overlay, usvg,
-svgtypes and velato
-(exact versions, default features); its Cargo.lock is resolved against the
-platform's lock AND the WebGpu crate set's, so that every crate it shares
-with them is at their exact version. Its vendor folder
+.Animation/Rust/animation-crates/Cargo.toml names kurbo, peniko, harfrust,
+i_overlay, usvg, svgtypes and velato (exact versions, default features;
+harfrust - with read-fonts and font-types - is a crate the WebGpu package
+provides, so it is taken from there and is not in this set's vendor folder);
+its
+Cargo.lock is resolved against its masters - the platform's crates, then the
+WebGpu package's - so that every crate it shares with them is its master, at
+the master's exact version. Its vendor folder
 (src/CodeBrix.WebPlatform.WebGpu.Animation/Rust/vendor) holds ONLY THE CRATES
 THE PACKAGE ADDS - the lock's crates that neither the platform nor the WebGpu
 package carries - because the Graphics and Animation bundles hold only what
 they add (the owner's rule). That is the one difference from the WebGpu set
-(and the Graphics set below is built the same way):
-the folder cannot resolve the set by itself, so the gate builds a merged
-source for cargo (MAINTAINER TOOL, licenses), as an application's vendor
-folder is after Materialize. The same rules otherwise: exactly as crates.io
-published them, never edited, every new crate's licence files read before it
-comes in, the owner approves every new crate.
-Rust/vendoring/kurbo-peniko/UPGRADE-README.txt says how the set is derived
-and re-derived; Rust/vendoring/harfrust/UPGRADE-README.txt what is particular
-to harfrust (its Unicode data, read-fonts' Adobe Glyph List, the .wasm cost);
-Rust/vendoring/i_overlay/UPGRADE-README.txt what is particular to i_overlay
-(two crates without a licence file, libm compiled in, how the crate uses it).
-The set also names usvg (default features off, its `text` feature on) and
-svgtypes at the version usvg brings; Rust/vendoring/usvg/UPGRADE-README.txt
-says what is particular to them (the public-domain test font fontdb carries,
-the ids usvg clears inside <use>d content, how the crate uses usvg). And it
-names velato (DEFAULT FEATURES OFF); Rust/vendoring/velato/UPGRADE-README.txt
-says what is particular to it (default features off, its panics and the
-crate's pass in front of them).
+(and the Graphics set below is built the same way): the folder cannot resolve
+the set by itself, so the gate builds a merged source for cargo (MAINTAINER
+TOOL, licenses), as an application's vendor folder is after Materialize. The
+same rules otherwise: exactly as crates.io published them, never edited, every
+new crate's licence files read before it comes in, the owner approves every
+new crate. Rust/vendoring/kurbo-peniko/UPGRADE-README.txt says how the set is
+derived and re-derived (harfrust's notes are the WebGpu package's,
+src/CodeBrix.WebPlatform.WebGpu/Rust/vendoring/harfrust/UPGRADE-README.txt);
+Rust/vendoring/i_overlay/UPGRADE-README.txt what is particular to
+i_overlay (two crates without a licence file, libm compiled in, how the crate
+uses it). The set also names usvg (default features off, its `text` feature
+on) and svgtypes at the version usvg brings;
+Rust/vendoring/usvg/UPGRADE-README.txt says what is particular to them (the
+public-domain test font fontdb carries, the ids usvg clears inside <use>d
+content, how the crate uses usvg). And it names velato (DEFAULT FEATURES OFF);
+Rust/vendoring/velato/UPGRADE-README.txt says what is particular to it
+(default features off, its panics and the crate's pass in front of them).
 
 THE THIRD CRATE SET: THE GRAPHICS PACKAGE'S. src/CodeBrix.WebPlatform.WebGpu
 .Graphics/Rust/graphics-crates/Cargo.toml names gltf (approved by the owner
@@ -943,8 +1135,8 @@ by name; DEFAULT FEATURES OFF - its `import` feature reads files and decodes
 images through the `image` crate, and is never turned on - with the
 features the crate's glTF loader reads, listed in that file's comment, and
 the same line in the Graphics crate's Cargo.toml). It is resolved and
-vendored exactly as the Animation set: its lock against the platform's and
-the WebGpu set's locks, its vendor folder
+vendored exactly as the Animation set: its lock against its masters (the
+platform's crates, then the WebGpu package's), its vendor folder
 (src/CodeBrix.WebPlatform.WebGpu.Graphics/Rust/vendor) holding ONLY the
 crates the package adds (gltf, gltf-json, gltf-derive, lazy_static,
 inflections); everything else gltf uses (serde, serde_json - whose
@@ -969,19 +1161,19 @@ library):
      comment true.
   3. Change the exact version (`=x.y.z`) in the crate set's Cargo.toml and
      in every first-party crate that names the library.
-  4. Re-resolve AGAINST THE PLATFORM'S LOCK (Rust/vendoring/wgpu/
+  4. Re-vendor AGAINST THE MASTERS: `LibraryChecker revendor --plan`, then
+     `LibraryChecker revendor` (THE MAINTAINER TOOL; Rust/vendoring/wgpu/
      UPGRADE-README.txt, THE LOCK IS RESOLVED AGAINST THE PLATFORM'S LOCK,
-     has the steps; the Graphics and Animation sets also against the WebGpu
-     set's lock). `LibraryChecker revendor` does it for the WebGpu set from
-     the platform's lock ALONE, which lets cargo move every crate the
-     platform does not carry to its newest compatible version: when one
-     crate is meant to change, seed the scratch resolve with the set's
-     current Cargo.lock instead, and compare the new lock with the old one
-     (only the intended entries may differ).
-  5. `cargo vendor --locked --versioned-dirs` into a fresh folder and
-     replace the package's Rust/vendor (the Graphics and Animation folders:
-     only the crates the package adds) and the set's Cargo.lock. Never edit
-     a vendored file.
+     and the gltf and kurbo-peniko notes, THE LOCK IS RESOLVED AGAINST ITS
+     MASTERS, have the steps). It seeds the resolve with the set's current
+     Cargo.lock, so only the intended entries move; compare the new lock
+     with the old one. After a change of the WebGpu set, re-vendor the
+     Graphics and Animation sets too (`revendor` with no package name does
+     all three in order).
+  5. Nothing else: the revendor replaces only the crate folders that
+     changed in the package's Rust/vendor (the Graphics and Animation
+     folders: only the crates no upstream package provides) and the set's
+     Cargo.lock. Never edit a vendored file.
   6. READ THE LICENCE FILES inside every crate new to the lock, not only its
      declared licence; a licence that is not approved goes to the owner.
   7. Bump the version of every first-party crate whose dependency moved
@@ -1009,20 +1201,32 @@ re-exported under its own names, and PNG and JPEG decoding (src/images/:
 decode_png through png, decode_jpeg through zune-jpeg, decode_image picking
 one by the first bytes - separate functions, so that an application carries
 only the decoder it calls; the PNG code moved here unchanged from the
-Animation crate). Graphics and Animation build on it. The consumer's view of
+Animation crate), and TEXT (src/text/, not in C#: Font from bytes - never a
+system font, no fallback font -, shape_text through harfrust, measure_text,
+glyph_outline, rasterize_glyph / rasterize_outline through
+ab_glyph_rasterizer, GlyphAtlas with layout_text - strings as quads with
+their metrics, the subpixel policy and the size key in src/text/mod.rs -,
+the paragraph layout in src/text/paragraph.rs (layout_paragraph: word wrap
+measured by reshaping each candidate line, alignment, line and height
+limits; fit_paragraph by halving to 1/64 pixel; GlyphAtlas::paragraph_quads;
+TextAlign and LineEnd are #[non_exhaustive] so that Justify can come
+without breaking callers), and two optional wgpu upload helpers in src/text/atlas_upload.rs; separate
+functions and files, so that unused parts are dropped; nothing but the
+upload helpers needs a GPU). Graphics and Animation build on it. The consumer's view of
 it is in AGENT-README.txt.
 
   - NOT ON crates.io. It travels only inside webgpu-crates.zip, in vendored
     form (THE CRATES ARCHIVE above), and reaches a frontend through
-    Materialize; the frontend names it like any crate. A frontend in
-    CrateMode.ApplicationAddsCrates cannot reach it (a stated limit).
+    Materialize; the frontend names it like any crate. In
+    CrateMode.ApplicationAddsCrates it reaches a frontend the same way (the
+    platform unpacks the bundles in both modes).
   - OURS: Apache-2.0 under the repository's LICENSE, publish = false. It is
     not third-party: no notices entry, no licence audit (the gate's
     first-party group checks the manifest instead).
   - EVERY DEPENDENCY AT AN EXACT VERSION that the vendored or the platform's
     crates carry (the gate checks it): dioxus, web-sys and wasm-bindgen are
-    the PLATFORM's (dioxus is its =0.7.10 line today), wgpu, glam, png and
-    zune-jpeg the crate set's.
+    the PLATFORM's (dioxus is its =0.7.10 line today), wgpu, glam, png,
+    zune-jpeg, harfrust and ab_glyph_rasterizer the crate set's.
   - THE PLATFORM'S TYPES CRATE. codebrix-webgpu names
     codebrix-webplatform-types (the browser-free part of the platform's
     shared crate; its `timeline` module holds the clock and sound provider
@@ -1039,6 +1243,35 @@ it is in AGENT-README.txt.
     codebrix_webgpu::timeline (and AnalysisRequest, AudioAnalysis at the
     root). The crate NEVER names a sound library or any package that
     implements the providers: it only looks them up.
+  - THE INPUT (src/input.rs, src/canvas.rs): the canvas host reads Dioxus's
+    events and hands every layer a CanvasInput. What Dioxus's event data has
+    no accessor for is read from the browser's own event, downcast from it
+    (event.data().downcast::<web_sys::PointerEvent>(): movementX and
+    movementY - web-sys features MouseEvent and PointerEvent), and the lock
+    from the document (pointerLockElement). A pointercancel is a PointerUp
+    with `cancelled: true`, NOT a variant of its own: an added variant breaks
+    every match that names the variants without a `_` arm (the guide tells
+    consumers to match every variant with `..`, so such matches exist), an
+    added field breaks only code that names every field of PointerUp or
+    builds one. KEY CLAIMS: the keydown handler asks every layer's
+    CanvasRenderer::claims_key (default false) before it hands the press on,
+    and prevents the default action when one claims it or the key is one the
+    canvas always keeps (arrows, space - not with Alt, Ctrl or Meta held, so
+    that Alt+Left stays the browser's Back; Shift does not count); KeyClaims is the browser-free set a
+    layer answers from, with the browser-shortcut rule (Ctrl / Meta held,
+    F5, F11, F12). FrameInfo::timestamp_ms is the frame loop's
+    requestAnimationFrame argument as it is (also through a layer's time
+    scale). THE SURFACE'S SIZE (src/sizing.rs): a surface beyond the device's
+    max_texture_dimension_2d is made smaller by ONE factor on both sides
+    (never each side cut on its own, which distorted the aspect for every
+    layer); FrameInfo carries the factor (surface_scale) and the CSS size the
+    host read (css_width, css_height), so that no layer has to read the
+    canvas element or work the factor out again. THE RULE FOR ALL OF IT: additive - a field added to CanvasInput
+    or FrameInfo is a MINOR version of the crate (NEW FIELDS COME WITHOUT A
+    MAJOR VERSION in AGENT-README, whose list names them), its value for an
+    application that does not use it changes nothing, and the code in this
+    repository that builds or names every field (the Graphics crate's input
+    tests, the test frontends, the sample) is updated in the same change.
   - THE CLOCK AND THE SHARED TIMELINE (src/clock.rs). With nothing
     registered the clock's arithmetic is exactly the frame-time clock's
     (a unit test compares it, bit for bit, with a copy of the old
@@ -1215,6 +1448,17 @@ not run cargo in its folder). In addition:
     grow are replaced at once: dropping a wgpu object in the browser does not
     destroy it (the web backend's Drop does nothing), so work already
     recorded in the frame stays valid.
+  - THE BLEND PRESETS (src/pipelines/presets.rs) come in a straight form
+    (AlphaBlend, Additive, Multiply) and a PREMULTIPLIED form
+    (PremultipliedAlpha, PremultipliedAdditive, PremultipliedMultiply) for a
+    source whose colour is already multiplied by its alpha - a render
+    target's texels. Additive is `src * a + dst`, which takes a
+    premultiplied texel down by alpha a second time; Multiply is
+    `src * dst`, which turns the pixel under a transparent premultiplied
+    texel black. The premultiplied presets are additive variants (the enum
+    is not marked non-exhaustive: a caller's match without a wildcard arm
+    would have to add them); their arithmetic is tested on the host against
+    the straight presets (no GPU).
   - MODELS (src/models/): the model-data READER (ModelDataSet::read), the
     model types, Model (an Rc handle), ModelInstance and ModelRenderer - a
     port of the C# library's Model, ModelInstance, ModelRenderer and
@@ -1479,9 +1723,11 @@ tests; do not run cargo in its folder). In addition:
   - DEPENDENCIES: codebrix-webgpu at its own exact version (and through it
     wgpu, glam, dioxus, web-sys, and the PNG and JPEG decoders behind
     ImageSource::from_png and from_jpeg - decode_png / decode_jpeg; png and
-    zune-jpeg are the WebGpu package's crates, not this crate's), kurbo,
-    peniko, harfrust, i_overlay, usvg, svgtypes and velato at the Animation
-    crate set's exact versions (THE SECOND CRATE SET above), and serde_json
+    zune-jpeg are the WebGpu package's crates, not this crate's), harfrust
+    at the WebGpu crate set's exact version (the WebGpu package's crate,
+    which its text facility uses too), kurbo, peniko, i_overlay, usvg,
+    svgtypes and velato at the Animation crate set's exact versions (THE
+    SECOND CRATE SET above), and serde_json
     at the platform's (velato's JSON reader, which the Lottie module also
     uses). The `color` crate (the Oklab / Oklch mixing of painting/) is
     reached through peniko's re-export (peniko::color), not named. NEVER
@@ -1673,9 +1919,26 @@ numbers.
     the application supplied pixels. Text is usvg's: laid out by usvg and
     drawn as the paths of its flattened glyph outlines (the crate's own text
     engine is not used for SVG text, so SVG's layout rules - anchors, tspans,
-    textPath, spacing - are usvg's). Host tests: svg/tests_scene.rs,
-    tests_smil.rs, tests_css.rs, tests_draw.rs (the draw tests' text test
-    reads the test project's Roboto).
+    textPath, spacing - are usvg's). THE DOCUMENT'S BOX (not in C#, additive:
+    nothing changes for a shape that sets neither field): DrawingSvg records
+    at load whether the root declares its size, by usvg's own sizing rule (a
+    viewBox, or a width and a height that are not percentages; otherwise usvg
+    takes the box from the drawing, from (0, 0) to its bottom-right corner);
+    svg_drawn_bounds.rs measures what a draw list draws (stroke outlines
+    through kurbo's stroker, clips and mask regions by their boxes, a blur's
+    three-sigma reach, mask content left out), kept once per document in a
+    OnceLock; natural_source() is the .NET GameEngine's SvgResource rule for
+    size-less documents (the drawn bounds joined with the origin);
+    DrawingSvgShape::source is the document rectangle fitted into the
+    destination (content_transform = fit(source) x translate(-source's
+    corner); with None the old arithmetic, untouched) and clip_to_document
+    pushes the fitted box as a clip for Meet, Stretch and None (default off:
+    a browser would clip, but an existing application's drawing must not
+    change). Host tests: svg/tests_scene.rs, tests_smil.rs, tests_css.rs,
+    tests_draw.rs (the draw tests' text test reads the test project's
+    Roboto), tests_bounds.rs (the size rule, the drawn bounds, the four
+    documents of the .NET SvgResourceTests, sources in every fit mode, the
+    clip, a session drawing it).
 
 TEXT, IN A PAGE. src/text and src/shapes/text_shape.rs.
   - FONTS FROM BYTES ONLY. FontRegistry::register_font takes the bytes of a
@@ -2248,9 +2511,10 @@ NOTICES
 =======
 THE ROOT THIRD-PARTY-NOTICES.txt is packed into every package, so it is short
 and written by hand: what the LICENSE covers, an entry for each set of
-vendored crates a package carries (wgpu, glam, png and zune-jpeg in the
-WebGpu package; the gltf crates in the Graphics package; kurbo and peniko,
-harfrust, i_overlay, usvg and velato in the Animation package) with a
+vendored crates a package carries (wgpu, glam, png, zune-jpeg, harfrust and
+ab_glyph_rasterizer in the WebGpu package; the gltf crates in the Graphics
+package; kurbo and peniko, i_overlay, usvg and velato in the Animation
+package) with a
 pointer to the GENERATED notices that travel with them, an
 entry for each outside source of a first-party crate (vello and Skia in the
 Animation crate's renderer; the tone-mapping curves and the .hdr decoder in
@@ -2273,7 +2537,11 @@ file when glam is upgraded. codebrix-webgpu is named in the header as
 first-party and is not listed. The same header carries the paragraphs PNG
 FILES (png and its tree, png's public-domain Paeth predictor, zlib-rs carried
 but not compiled and the test PDF it carries) and JPEG FILES (zune-jpeg and
-zune-core, and the stb_image material zune-jpeg names).
+zune-core, and the stb_image material zune-jpeg names) and TEXT (harfrust,
+read-fonts and font-types with the HarfBuzz credit and read-fonts' Adobe
+Glyph List kept off; ab_glyph_rasterizer with the font-rs and stb_truetype
+code it names; and the Unicode License V3 text verbatim for the Unicode
+data in harfrust's tables - the gate demands these, WebGpuNoticesCheck).
 
 THE ANIMATION PACKAGE'S NOTICES,
 src/CodeBrix.WebPlatform.WebGpu.Animation/Rust/notices/
@@ -2281,11 +2549,10 @@ THIRD-PARTY-NOTICES-WebGpuAnimationCrates.txt, are GENERATED like the WebGpu
 package's: the hand-written header notices-header-WebGpuAnimationCrates.txt
 (the crate is ours; the code its renderer takes from vello, used under
 Apache-2.0, and the ten lines inside it that vello marks as Skia's, with
-Skia's BSD-3-Clause text verbatim; a credit for kurbo's cu2qu port; credits
-for HarfBuzz and the note on read-fonts' Adobe Glyph List, compiled only with
-a feature kept off; part D, the Unicode License V3 text verbatim for the
-Unicode data in harfrust's tables - the gate demands both licence texts; and
-parts E to G on path combining (i_overlay and its crates, the licence texts
+Skia's BSD-3-Clause text verbatim - the gate demands it; a credit for
+kurbo's cu2qu port; part D, a pointer to the WebGpu package's notices for
+harfrust, read-fonts and font-types (that package's crates, whose header
+carries their entries and the Unicode licence); and parts E to G on path combining (i_overlay and its crates, the licence texts
 of the two that publish no licence file, libm's source notices), SVG
 documents (usvg and its tree) and Lottie documents (velato and serde_repr))
 plus
@@ -2352,9 +2619,18 @@ build output).
 
 THE PLATFORM'S PACKAGES
 =======================
-The CodeBrix.WebPlatform packages are PUBLISHED and come from nuget.org, like
-every other package; this repository never builds against unpublished
-platform code. Their version is set in:
+The CodeBrix.WebPlatform packages are PACKAGES, never projects or source:
+this repository never builds against the platform's source tree. Normally
+they are published and come from nuget.org, like every other package. Ahead
+of a publish (the owner's ruling: temporary, unpublished builds of the
+CodeBrix.WebPlatform and CodeBrix.WebPlatform.* packages may be used for a
+while) they are the packages of ONE platform build in a package folder
+OUTSIDE the repository, named on the command line:
+    dotnet build CodeBrix.WebPlatform.WebGpu.slnx -p:RestoreAdditionalProjectSources=<folder>
+(the same argument on restore, test and run) - never a nuget.config or a
+feed folder in the repository, and never two different builds under one
+version. Publish nothing of this repository that pins a platform version
+nuget.org does not serve. Their version is set in:
   - the Core pin of the three library projects (exact: Version="[...]");
   - every FrontendBuilder reference: the maintainer tool's project and the
     test projects that reference it;
@@ -2364,7 +2640,8 @@ platform code. Their version is set in:
 All of them name the ONE version the platform's packages were published at.
 
 WHEN THE PLATFORM IS REPUBLISHED: set the new version in all of those,
-re-resolve the crate set against the new platform lock, set
+re-vendor the three crate sets from the new release's crates (`LibraryChecker
+revendor --plan`, then `LibraryChecker revendor`, THE MAINTAINER TOOL), set
 codebrix-webplatform-types in codebrix-webgpu's Cargo.toml to the version
 the new FrontendBuilder carries (the gate's first-party group says so),
 run the gate, and rebuild; then publish this repository's three packages again (their Core
@@ -2375,8 +2652,11 @@ PACKAGES, below).
 THE SAMPLE'S PACKAGES
 =====================
 samples/GraphicsDemo takes this repository's three packages, like the
-platform's, as PUBLISHED packages from nuget.org. There is no local package
-feed: no nuget.config and no temp-packages/, here or in the sample. Their
+platform's, as PACKAGES - published ones from nuget.org, or, ahead of a
+publish, unpublished builds in a package folder outside the repository named
+with -p:RestoreAdditionalProjectSources=<folder> (THE PLATFORM'S PACKAGES).
+There is no local package feed in the repository: no nuget.config and no
+temp-packages/, here or in the sample. Their
 ONE version is set in WebGpuPackageVersion in
 samples/GraphicsDemo/build/GraphicsDemo.BuildFrontend/GraphicsDemo
 .BuildFrontend.csproj and in
@@ -2384,10 +2664,12 @@ samples/GraphicsDemo/backend/GraphicsDemo.Assets/GraphicsDemo.Assets.csproj
 (the two must name the same version).
 
 WHEN A LIBRARY OF THIS REPOSITORY CHANGES, the sample does not see it until
-the three packages are published again: publish them from ONE build
-(PACKAGING AND PUBLISHING), wait until nuget.org serves all three, then set
-the new version in both of the sample's project files, and build and test
-the sample. If a crate's version changed, the sample's next build brings
+the three packages are built again: publish them from ONE build
+(PACKAGING AND PUBLISHING) and wait until nuget.org serves all three - or,
+ahead of a publish, put that build's three .nupkg files in the package folder
+outside the repository (THE PLATFORM'S PACKAGES) - then set the new version
+in both of the sample's project files, and build and test the sample with
+that folder named. If a crate's version changed, the sample's next build brings
 its two marked Cargo.lock files in step by itself and says so (THE
 FIRST-PARTY CRATE, ITS VERSION); check that line in the build's output.
 A crate published AGAIN under the SAME crate version (its content changed
@@ -2413,7 +2695,7 @@ shipped in the Graphics package's archive, and in
 src/CodeBrix.WebPlatform.WebGpu.Animation/Rust/vendor, shipped in the
 Animation package's archive, each recorded in its package's generated
 notices (NOTICES above). The test material that is never packed - the
-fonts of the Animation tests and the glTF sample models of the reference
+fonts of the WebGpu and Animation tests and the glTF sample models of the reference
 converter, each with its licence file - is listed in the root
 THIRD-PARTY-NOTICES.txt. codebrix-webgpu-animation, shipped in the
 Animation archive, is first-party; the code its renderer takes from vello

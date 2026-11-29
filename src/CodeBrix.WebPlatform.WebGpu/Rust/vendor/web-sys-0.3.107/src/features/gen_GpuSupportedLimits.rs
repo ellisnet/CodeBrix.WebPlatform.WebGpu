@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -20,7 +29,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type GpuSupportedLimits;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -36,7 +44,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_texture_dimension_1d(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -52,7 +59,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_texture_dimension_2d(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -68,7 +74,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_texture_dimension_3d(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -84,7 +89,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_texture_array_layers(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -100,7 +104,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_bind_groups(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -116,7 +119,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_bind_groups_plus_vertex_buffers(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -132,7 +134,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_immediate_size(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -148,7 +149,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_bindings_per_bind_group(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -164,7 +164,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_dynamic_uniform_buffers_per_pipeline_layout(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -180,7 +179,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_dynamic_storage_buffers_per_pipeline_layout(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -196,7 +194,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_sampled_textures_per_shader_stage(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -212,7 +209,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_samplers_per_shader_stage(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -228,7 +224,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_storage_buffers_per_shader_stage(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -244,7 +239,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_storage_buffers_in_vertex_stage(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -260,7 +254,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_storage_buffers_in_fragment_stage(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -276,7 +269,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_storage_textures_per_shader_stage(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -292,7 +284,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_storage_textures_in_vertex_stage(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -308,7 +299,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_storage_textures_in_fragment_stage(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -324,7 +314,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_uniform_buffers_per_shader_stage(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -340,7 +329,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_uniform_buffer_binding_size(this: &GpuSupportedLimits) -> f64;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -356,7 +344,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_storage_buffer_binding_size(this: &GpuSupportedLimits) -> f64;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -372,7 +359,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn min_uniform_buffer_offset_alignment(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -388,7 +374,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn min_storage_buffer_offset_alignment(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -404,7 +389,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_vertex_buffers(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -420,7 +404,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_buffer_size(this: &GpuSupportedLimits) -> f64;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -436,7 +419,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_vertex_attributes(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -452,7 +434,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_vertex_buffer_array_stride(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -468,7 +449,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_inter_stage_shader_variables(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -484,7 +464,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_color_attachments(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -500,7 +479,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_color_attachment_bytes_per_sample(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -516,7 +494,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_compute_workgroup_storage_size(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -532,7 +509,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_compute_invocations_per_workgroup(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -548,7 +524,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_compute_workgroup_size_x(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -564,7 +539,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_compute_workgroup_size_y(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -580,7 +554,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn max_compute_workgroup_size_z(this: &GpuSupportedLimits) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,

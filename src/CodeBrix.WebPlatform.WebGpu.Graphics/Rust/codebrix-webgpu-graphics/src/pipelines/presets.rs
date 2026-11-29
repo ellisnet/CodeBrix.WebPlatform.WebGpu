@@ -16,6 +16,16 @@ pub enum BlendPreset {
     Additive,
     /// Multiply: `src * dst`.
     Multiply,
+    /// Additive for a PREMULTIPLIED source (a render target's texels, a premultiplied tint):
+    /// `src + dst` (alpha too). [`Additive`](BlendPreset::Additive) multiplies the colour by alpha a second
+    /// time, which takes a half-covered texel of a premultiplied picture down to a quarter.
+    PremultipliedAdditive,
+    /// Multiply for a PREMULTIPLIED source: `src * dst + dst * (1 - a)`. Where the source is
+    /// opaque this is [`Multiply`](BlendPreset::Multiply); where it is transparent the pixel below
+    /// is left as it is (a plain `Multiply` of a transparent premultiplied texel - all zeros -
+    /// would turn it black). The alpha below is kept (a multiply darkens; it does not change what
+    /// is covered).
+    PremultipliedMultiply,
 }
 
 impl BlendPreset {
@@ -29,6 +39,8 @@ impl BlendPreset {
             BlendPreset::PremultipliedAlpha => state(C { src_factor: F::One, dst_factor: F::OneMinusSrcAlpha, operation: O::Add }, C { src_factor: F::One, dst_factor: F::OneMinusSrcAlpha, operation: O::Add }),
             BlendPreset::Additive => state(C { src_factor: F::SrcAlpha, dst_factor: F::One, operation: O::Add }, C { src_factor: F::One, dst_factor: F::One, operation: O::Add }),
             BlendPreset::Multiply => state(C { src_factor: F::Dst, dst_factor: F::Zero, operation: O::Add }, C { src_factor: F::DstAlpha, dst_factor: F::Zero, operation: O::Add }),
+            BlendPreset::PremultipliedAdditive => state(C { src_factor: F::One, dst_factor: F::One, operation: O::Add }, C { src_factor: F::One, dst_factor: F::One, operation: O::Add }),
+            BlendPreset::PremultipliedMultiply => state(C { src_factor: F::Dst, dst_factor: F::OneMinusSrcAlpha, operation: O::Add }, C { src_factor: F::Zero, dst_factor: F::One, operation: O::Add }),
         }
     }
 }
@@ -92,6 +104,55 @@ mod tests {
     fn premultiplied_alpha_is_wgpus_premultiplied_blending() {
         assert_eq!(BlendPreset::PremultipliedAlpha.to_wgpu(), Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING));
         assert_eq!(BlendPreset::Opaque.to_wgpu(), None);
+    }
+
+    /// The blend equation of a preset on one colour channel and alpha (no GPU): `src` and `dst`
+    /// are `[colour, alpha]`.
+    fn blended(preset: BlendPreset, src: [f32; 2], dst: [f32; 2]) -> [f32; 2] {
+        let factor = |f: wgpu::BlendFactor| match f {
+            wgpu::BlendFactor::Zero => [0.0, 0.0],
+            wgpu::BlendFactor::One => [1.0, 1.0],
+            wgpu::BlendFactor::SrcAlpha => [src[1], src[1]],
+            wgpu::BlendFactor::OneMinusSrcAlpha => [1.0 - src[1], 1.0 - src[1]],
+            wgpu::BlendFactor::Dst => dst,
+            wgpu::BlendFactor::DstAlpha => [dst[1], dst[1]],
+            other => panic!("not used by a preset: {other:?}"),
+        };
+        let state = preset.to_wgpu().expect("a blending preset");
+        let c = |b: wgpu::BlendComponent, i: usize| {
+            assert_eq!(b.operation, wgpu::BlendOperation::Add);
+            src[i] * factor(b.src_factor)[i] + dst[i] * factor(b.dst_factor)[i]
+        };
+        [c(state.color, 0), c(state.alpha, 1)]
+    }
+
+    #[test]
+    fn premultiplied_additive_adds_a_premultiplied_texel_once() {
+        // A half-covered white texel, premultiplied: (0.5, a 0.5), over 0.2.
+        let src = [0.5, 0.5];
+        let dst = [0.2, 1.0];
+        let once = blended(BlendPreset::PremultipliedAdditive, src, dst);
+        assert!((once[0] - 0.7).abs() < 1e-6, "{once:?}");
+        let twice = blended(BlendPreset::Additive, src, dst);
+        assert!((twice[0] - 0.45).abs() < 1e-6, "the straight preset multiplies by alpha again: {twice:?}");
+        // A straight source under Additive is what PremultipliedAdditive gives for its premultiplied form.
+        let straight = blended(BlendPreset::Additive, [1.0, 0.5], dst);
+        assert!((straight[0] - once[0]).abs() < 1e-6);
+    }
+
+    #[test]
+    fn premultiplied_multiply_keeps_the_pixel_under_a_transparent_texel() {
+        let dst = [0.8, 1.0];
+        // Opaque: the same as Multiply.
+        let opaque = blended(BlendPreset::PremultipliedMultiply, [0.5, 1.0], dst);
+        assert!((opaque[0] - blended(BlendPreset::Multiply, [0.5, 1.0], dst)[0]).abs() < 1e-6 && (opaque[0] - 0.4).abs() < 1e-6, "{opaque:?}");
+        // Transparent (premultiplied zeros): the pixel stays; Multiply would make it black.
+        let clear = blended(BlendPreset::PremultipliedMultiply, [0.0, 0.0], dst);
+        assert!((clear[0] - 0.8).abs() < 1e-6 && (clear[1] - 1.0).abs() < 1e-6, "{clear:?}");
+        assert_eq!(blended(BlendPreset::Multiply, [0.0, 0.0], dst)[0], 0.0);
+        // Half-covered black: half as bright.
+        let half = blended(BlendPreset::PremultipliedMultiply, [0.0, 0.5], dst);
+        assert!((half[0] - 0.4).abs() < 1e-6, "{half:?}");
     }
 
     #[test]

@@ -25,7 +25,8 @@
 //!   points in time, [`TimePoints`]; it follows the platform's shared [`timeline`] when a clock
 //!   provider is registered there, one clock may control it, and named points can start sounds
 //!   through a registered sound provider). It hands pointer, wheel and key input to the layers
-//!   ([`CanvasInput`]). The surface's format, alpha mode and colour encoding are decided by the
+//!   ([`CanvasInput`]), and keeps from the page the keys a layer claims ([`KeyClaims`],
+//!   [`CanvasRenderer::claims_key`]). The surface's format, alpha mode and colour encoding are decided by the
 //!   host alone ([`CanvasTarget`], which also states the blending convention).
 //! - [`math`] is the `glam` crate under its own names (`Vec3`, `Mat4`, `Quat`, ...).
 //! - [`decode_png`], [`decode_jpeg`] and [`decode_image`] turn the bytes of a PNG or JPEG file
@@ -33,6 +34,11 @@
 //!   bottom, the values as stored (the caller says sRGB colour or linear data) - the one pixel
 //!   form the Graphics and Animation crates take. They are separate functions so that an
 //!   application carries only the decoders it calls.
+//! - [`text`] is the shared text facility: fonts from bytes ([`text::Font`]; never a system font,
+//!   no fallback font), shaping ([`text::shape_text`]), measuring ([`text::measure_text`]), glyph
+//!   outlines, coverage rasterising and a glyph atlas whose [`text::GlyphAtlas::layout_text`] turns
+//!   a string at a size into textured quads and metrics - separate functions, so that an
+//!   application carries only the parts it calls.
 //!
 //! LOW-LEVEL `wgpu` STAYS AVAILABLE: the context hands out the device and queue, every frame
 //! hands the renderer the surface and its texture, and the crate re-exports [`wgpu`] and
@@ -97,6 +103,7 @@ mod renderer;
 mod sizing;
 mod sound_cues;
 mod taps;
+pub mod text;
 mod time_points;
 mod unavailable;
 
@@ -107,7 +114,7 @@ pub use context::{GpuContext, GpuUnavailable};
 pub use errors::{GpuError, GpuErrorKind, GpuErrorSubscription};
 pub use frame_loop::FrameLoop;
 pub use images::{decode_image, decode_jpeg, decode_png, DecodedImage, MAX_IMAGE_DIMENSION};
-pub use input::{CanvasInput, ModifierKeys, PointerButton, PointerButtons, PointerKind};
+pub use input::{CanvasInput, KeyClaims, ModifierKeys, PointerButton, PointerButtons, PointerKind};
 pub use layers::CanvasLayers;
 pub use renderer::{CanvasFrame, CanvasRenderer, CanvasTarget, FrameInfo, RendererHandle, SurfaceFailure};
 pub use taps::TapOptions;

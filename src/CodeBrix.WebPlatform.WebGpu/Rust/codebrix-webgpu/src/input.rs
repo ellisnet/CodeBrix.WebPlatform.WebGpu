@@ -3,7 +3,11 @@
 //! carries the browser's pointer id, so that a renderer can follow several fingers at once (a
 //! pinch), and says which buttons are down ([`PointerButton`], [`PointerButtons`]), what kind of
 //! pointer it is ([`PointerKind`]) and which modifier keys are held ([`ModifierKeys`]), so that a
-//! renderer can tell a right-button or a Shift drag from a plain one.
+//! renderer can tell a right-button or a Shift drag from a plain one. Key events carry the
+//! modifier keys too, a move carries the browser's own movement values (which keep counting under
+//! pointer lock), a release says whether the browser cancelled the pointer, and a layer can CLAIM
+//! keys by their physical code ([`KeyClaims`], `CanvasRenderer::claims_key`) so that the canvas
+//! keeps them from the page.
 
 use dioxus::html::geometry::WheelDelta;
 use dioxus::html::input_data::{MouseButton, MouseButtonSet};
@@ -13,8 +17,11 @@ use dioxus::html::Modifiers;
 const PIXELS_PER_LINE: f64 = 16.0;
 const PIXELS_PER_PAGE: f64 = 400.0;
 
-/// One input event on the canvas. Match the pointer events with `..`: they gain fields as the
-/// crate grows.
+/// One input event on the canvas. Match every variant with `..` (`CanvasInput::KeyDown { key, ..
+/// }`): the events gain fields as the crate grows (the key events gained `code`, `repeat` and
+/// `modifiers`, `PointerMove` gained `movement_x`, `movement_y` and `pointer_locked`, `PointerUp`
+/// gained `cancelled`). A cancelled pointer is a `PointerUp` with `cancelled: true`, not a variant
+/// of its own, so that a match that names every variant keeps compiling.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CanvasInput {
     /// A pointer (mouse button, pen or finger) went down on the canvas. The canvas captures the
@@ -66,8 +73,23 @@ pub enum CanvasInput {
         kind: PointerKind,
         /// The modifier keys held now. Not in C#.
         modifiers: ModifierKeys,
+        /// The browser's own movement since this pointer's previous move event (its `movementX`),
+        /// whether or not a button is down. Unlike `dx`, which comes from the positions, it keeps
+        /// counting under POINTER LOCK, where the position stands still - the value for relative
+        /// mouse look. In the browser's units: CSS pixels in most browsers, device pixels in some
+        /// (Chrome on a screen scaled by the system). 0 where the browser gives none. Not in C#.
+        movement_x: f64,
+        /// The browser's own movement down since this pointer's previous move event (its
+        /// `movementY`; see `movement_x`). Not in C#.
+        movement_y: f64,
+        /// True while the page's pointer is locked (the Pointer Lock API: the page called
+        /// `requestPointerLock` and the browser hides the pointer and keeps it in place). The
+        /// canvas receives the moves under a lock only when the CANVAS is the locked element. Not in
+        /// C#.
+        pointer_locked: bool,
     },
-    /// A pointer went up, or the browser cancelled it.
+    /// A pointer went up, or the browser cancelled it (`cancelled`: a touch taken over by a
+    /// gesture of the browser's, a pen that left its range, the page losing the pointer).
     PointerUp {
         /// Position from the canvas's left edge.
         x: f64,
@@ -84,6 +106,10 @@ pub enum CanvasInput {
         kind: PointerKind,
         /// The modifier keys held. Not in C#.
         modifiers: ModifierKeys,
+        /// True when the browser CANCELLED the pointer (its `pointercancel`) instead of the pointer
+        /// going up: the press ended without a release, so it is no click, tap or drop - end the
+        /// drag and act on nothing. `button` is then [`PointerButton::Other`]. Not in C#.
+        cancelled: bool,
     },
     /// The wheel turned over the canvas (the page does not scroll): positive `delta_y` is
     /// towards the visitor ("scroll down"), in CSS pixels.
@@ -93,15 +119,35 @@ pub enum CanvasInput {
         /// Vertical distance.
         delta_y: f64,
     },
-    /// A key went down while the canvas has the focus (it takes the focus when clicked).
+    /// A key went down while the canvas has the focus (it takes the focus when clicked) - also
+    /// again and again while it is held, with `repeat` true.
     KeyDown {
-        /// The key's value, as the browser names it ("ArrowLeft", "a", "+", " ").
+        /// The key's value, as the browser names it ("ArrowLeft", "a", "A", "+", " "): what the
+        /// key MEANS on the visitor's keyboard layout, with Shift applied - for showing a key and
+        /// for typed text.
         key: String,
+        /// The PHYSICAL key position, as the browser names it ("KeyW", "KeyA", "ArrowLeft",
+        /// "Space", "ShiftLeft", "Digit1"): the same key on every layout and with any modifier -
+        /// for bindings such as W-A-S-D, which then sit under the same fingers on an AZERTY or a
+        /// Dvorak keyboard. "Unidentified" when the browser does not name it. Not in C#.
+        code: String,
+        /// True when the browser sent this press because the key is HELD (its auto-repeat),
+        /// false for the first press. Not in C#.
+        repeat: bool,
+        /// The modifier keys held, as the browser reports them with the press (a modifier key's
+        /// own press includes itself: "ShiftLeft" going down has `shift` true). Not in C#.
+        modifiers: ModifierKeys,
     },
     /// A key went up while the canvas has the focus.
     KeyUp {
         /// The key's value, as the browser names it.
         key: String,
+        /// The physical key position, as the browser names it (as on [`CanvasInput::KeyDown`]).
+        /// Not in C#.
+        code: String,
+        /// The modifier keys held, as the browser reports them with the release (a modifier key's
+        /// own release no longer includes itself). Not in C#.
+        modifiers: ModifierKeys,
     },
 }
 
@@ -285,9 +331,128 @@ pub(crate) fn is_canvas_key(key: &str) -> bool {
     matches!(key, "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | " ")
 }
 
+/// Whether the canvas keeps a key press from the page (prevents the browser's default action):
+/// one of the keys it always keeps ([`is_canvas_key`], by `key`) while neither Alt, Ctrl nor Meta
+/// is held (those combinations keep the browser's meaning: Alt+Left is Back; Shift does not
+/// count), or a key a layer claims (the layer's [`KeyClaims`] applies its own shortcut rule).
+pub(crate) fn keeps_from_page(key: &str, modifiers: ModifierKeys, claimed: bool) -> bool {
+    claimed || (is_canvas_key(key) && !(modifiers.alt || modifiers.ctrl || modifiers.meta))
+}
+
+/// The keys the browser keeps for itself while [`KeyClaims::keeps_browser_shortcuts`] is on, by
+/// physical code: reload, fullscreen and the developer tools.
+const BROWSER_KEYS: [&str; 3] = ["F5", "F11", "F12"];
+
+/// A set of CLAIMED KEYS, by PHYSICAL code ("KeyW", "Tab", "PageDown", "Slash"): the key presses a
+/// layer wants kept from the page, so that they do not scroll it, move the focus or open the
+/// browser's find bar. Not in C#.
+///
+/// The canvas asks each layer about every key press through
+/// [`CanvasRenderer::claims_key`](crate::CanvasRenderer::claims_key); a layer that keeps a
+/// `KeyClaims` answers with [`KeyClaims::claims`]. It may change the set at any time (a menu that
+/// claims Tab only while it is open): the next press is judged by the set as it is then.
+///
+/// BROWSER SHORTCUTS ARE KEPT by default: with Ctrl or Meta (Command) held, and for F5, F11 and
+/// F12, no claim applies, so that copy, paste, reload, find, close and the developer tools keep
+/// working whatever the layer claims. `set_keep_browser_shortcuts(false)` makes every claimed press
+/// count (some shortcuts - closing a tab or the window - the browser never lets a page take).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct KeyClaims {
+    codes: std::collections::BTreeSet<String>,
+    keep_browser_shortcuts: bool,
+}
+
+impl Default for KeyClaims {
+    fn default() -> Self {
+        KeyClaims::new()
+    }
+}
+
+impl KeyClaims {
+    /// No claimed key; browser shortcuts kept.
+    pub fn new() -> KeyClaims {
+        KeyClaims { codes: std::collections::BTreeSet::new(), keep_browser_shortcuts: true }
+    }
+
+    /// These physical codes claimed; browser shortcuts kept.
+    pub fn of<I, S>(codes: I) -> KeyClaims
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        let mut claims = KeyClaims::new();
+        claims.set_codes(codes);
+        claims
+    }
+
+    /// Claims one physical code (claiming it again changes nothing).
+    pub fn claim(&mut self, code: impl Into<String>) {
+        self.codes.insert(code.into());
+    }
+
+    /// Gives one code back; false when it was not claimed.
+    pub fn release(&mut self, code: &str) -> bool {
+        self.codes.remove(code)
+    }
+
+    /// Replaces the claimed codes with these.
+    pub fn set_codes<I, S>(&mut self, codes: I)
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.codes = codes.into_iter().map(Into::into).collect();
+    }
+
+    /// Gives every code back.
+    pub fn clear(&mut self) {
+        self.codes.clear();
+    }
+
+    /// True when the code is claimed (whatever the modifiers).
+    pub fn contains(&self, code: &str) -> bool {
+        self.codes.contains(code)
+    }
+
+    /// The claimed codes, in sorted order.
+    pub fn codes(&self) -> impl Iterator<Item = &str> {
+        self.codes.iter().map(String::as_str)
+    }
+
+    /// The number of claimed codes.
+    pub fn len(&self) -> usize {
+        self.codes.len()
+    }
+
+    /// True when no code is claimed.
+    pub fn is_empty(&self) -> bool {
+        self.codes.is_empty()
+    }
+
+    /// Whether browser shortcuts are kept (see the type's documentation); true by default.
+    pub fn keeps_browser_shortcuts(&self) -> bool {
+        self.keep_browser_shortcuts
+    }
+
+    /// Keeps browser shortcuts (true, the default) or lets every claimed press count (false).
+    pub fn set_keep_browser_shortcuts(&mut self, keep: bool) {
+        self.keep_browser_shortcuts = keep;
+    }
+
+    /// Whether a press of `code` with these modifiers is claimed: the code is in the set and, while
+    /// browser shortcuts are kept, neither Ctrl nor Meta is held and the code is not F5, F11 or
+    /// F12. "Unidentified" (a key the browser does not name) is never claimed.
+    pub fn claims(&self, code: &str, modifiers: ModifierKeys) -> bool {
+        if code == "Unidentified" || !self.codes.contains(code) {
+            return false;
+        }
+        !(self.keep_browser_shortcuts && (modifiers.ctrl || modifiers.meta || BROWSER_KEYS.contains(&code)))
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{is_canvas_key, modifier_keys, pointer_button, pointer_buttons, pointer_kind, wheel_in_pixels, ModifierKeys, PointerButton, PointerButtons, PointerKind};
+    use super::{is_canvas_key, keeps_from_page, modifier_keys, pointer_button, pointer_buttons, pointer_kind, wheel_in_pixels, KeyClaims, ModifierKeys, PointerButton, PointerButtons, PointerKind};
     use dioxus::html::geometry::WheelDelta;
     use dioxus::html::input_data::{decode_mouse_button_set, MouseButton};
     use dioxus::html::Modifiers;
@@ -311,6 +476,87 @@ mod tests {
         for key in ["a", "Tab", "Enter", "+", "Escape"] {
             assert!(!is_canvas_key(key), "{key}");
         }
+    }
+
+    #[test]
+    fn a_key_is_kept_from_the_page_when_the_canvas_keeps_it_or_a_layer_claims_it() {
+        let none = ModifierKeys::NONE;
+        assert!(keeps_from_page("ArrowUp", none, false), "the canvas's own keys, as before");
+        assert!(keeps_from_page(" ", none, false));
+        assert!(!keeps_from_page("Tab", none, false), "nothing changes while nobody claims");
+        assert!(keeps_from_page("Tab", none, true));
+    }
+
+    #[test]
+    fn the_canvas_keys_with_alt_ctrl_or_meta_keep_the_browser_meaning() {
+        //Arrange
+        let shift = ModifierKeys { shift: true, ..ModifierKeys::NONE };
+        let alt = ModifierKeys { alt: true, ..ModifierKeys::NONE };
+        let ctrl = ModifierKeys { ctrl: true, ..ModifierKeys::NONE };
+        let meta = ModifierKeys { meta: true, ..ModifierKeys::NONE };
+        //Act + Assert
+        assert!(keeps_from_page("ArrowLeft", shift, false), "Shift with an arrow is still the canvas's");
+        assert!(keeps_from_page(" ", shift, false));
+        for (held, name) in [(alt, "Alt"), (ctrl, "Ctrl"), (meta, "Meta")] {
+            for key in ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "] {
+                assert!(!keeps_from_page(key, held, false), "{name}+{key:?} is the browser's (Alt+Left is Back)");
+            }
+        }
+        assert!(keeps_from_page("ArrowLeft", alt, true), "a layer's claim still counts: its KeyClaims decides");
+    }
+
+    #[test]
+    fn claimed_codes_are_judged_by_the_physical_code() {
+        //Arrange
+        let mut claims = KeyClaims::of(["KeyW", "Tab"]);
+        //Act
+        claims.claim("PageDown");
+        claims.claim("Tab");
+        let released = claims.release("KeyW");
+        let released_again = claims.release("KeyW");
+        //Assert
+        assert!(released && !released_again);
+        assert_eq!(claims.codes().collect::<Vec<_>>(), vec!["PageDown", "Tab"]);
+        assert_eq!(claims.len(), 2);
+        assert!(claims.claims("Tab", ModifierKeys::NONE) && claims.claims("PageDown", ModifierKeys::NONE));
+        assert!(!claims.claims("KeyW", ModifierKeys::NONE), "given back");
+        assert!(!claims.claims("tab", ModifierKeys::NONE), "codes are exact");
+        assert!(claims.claims("Tab", ModifierKeys { shift: true, ..ModifierKeys::NONE }), "Shift+Tab is the claimed key too");
+        assert!(claims.claims("Tab", ModifierKeys { alt: true, ..ModifierKeys::NONE }));
+    }
+
+    #[test]
+    fn browser_shortcuts_stay_the_browsers_unless_switched_off() {
+        //Arrange
+        let mut claims = KeyClaims::of(["KeyS", "KeyF", "F5", "F11", "F12", "Unidentified"]);
+        let ctrl = ModifierKeys { ctrl: true, ..ModifierKeys::NONE };
+        let meta = ModifierKeys { meta: true, ..ModifierKeys::NONE };
+        //Act + Assert: kept (the default)
+        assert!(claims.keeps_browser_shortcuts());
+        assert!(claims.claims("KeyS", ModifierKeys::NONE));
+        assert!(!claims.claims("KeyS", ctrl), "Ctrl+S stays the browser's");
+        assert!(!claims.claims("KeyF", meta), "Command+F stays the browser's");
+        for code in ["F5", "F11", "F12"] {
+            assert!(!claims.claims(code, ModifierKeys::NONE), "{code}");
+        }
+        assert!(!claims.claims("Unidentified", ModifierKeys::NONE), "a key the browser does not name");
+        //Act + Assert: switched off
+        claims.set_keep_browser_shortcuts(false);
+        assert!(claims.claims("KeyS", ctrl) && claims.claims("F5", ModifierKeys::NONE));
+        assert!(!claims.claims("Unidentified", ModifierKeys::NONE));
+    }
+
+    #[test]
+    fn a_new_set_claims_nothing_and_can_be_replaced_or_cleared() {
+        let mut claims = KeyClaims::default();
+        assert!(claims.is_empty() && claims == KeyClaims::new());
+        assert!(!claims.claims("Space", ModifierKeys::NONE));
+        claims.set_codes(vec!["Space".to_string(), "Enter".to_string()]);
+        assert!(claims.contains("Space") && claims.contains("Enter"));
+        claims.set_codes(["Escape"]);
+        assert!(!claims.contains("Space") && claims.contains("Escape"));
+        claims.clear();
+        assert!(claims.is_empty());
     }
 
     #[test]

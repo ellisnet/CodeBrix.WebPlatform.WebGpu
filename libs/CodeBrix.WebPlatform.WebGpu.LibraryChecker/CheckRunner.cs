@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CodeBrix.WebPlatform.WebGpu.LibraryChecker.Checks;
+using CodeBrix.WebPlatform.WebGpu.LibraryChecker.Maintenance;
 using CodeBrix.WebPlatform.WebGpu.LibraryChecker.Platform;
 
 namespace CodeBrix.WebPlatform.WebGpu.LibraryChecker;
@@ -56,7 +57,7 @@ public static class CheckRunner
         if (Wanted("vendor"))
         {
             set = VendoredSet.Derive(layout);
-            results.Add(VendorCheck.Crates(layout, set));
+            results.Add(VendorCheck.Crates(layout, set, VendorCommand.PlatformMasters()));
 
             results.Add(VendorCheck.GitVisibility(layout));
             results.Add(GitHubWorkflowCheck.Run(layout));
@@ -72,8 +73,9 @@ public static class CheckRunner
 
         if (Wanted("vendor"))
         {
-            results.Add(VendorCheck.GraphicsCrates(layout, graphics.Vendored));
-            results.Add(VendorCheck.AnimationCrates(layout, animation.Vendored));
+            var bundleMasters = VendorCommand.BundleMasters(layout);
+            results.Add(VendorCheck.GraphicsCrates(layout, graphics.Vendored, bundleMasters));
+            results.Add(VendorCheck.AnimationCrates(layout, animation.Vendored, bundleMasters));
         }
 
         if (Wanted("platform"))
@@ -89,6 +91,7 @@ public static class CheckRunner
         if (Wanted("first-party"))
         {
             results.AddRange(FirstPartyCrateCheck.Run(layout));
+            results.Add(WebSysFeaturesCheck.Run(layout));
         }
 
         if (Wanted("dependency-rule"))
@@ -118,6 +121,7 @@ public static class CheckRunner
                     results.Add(NoticesCheck.Check(layout, audits));
                 }
 
+                results.Add(WebGpuNoticesCheck.Run(layout));
                 results.Add(SampleNoticesCheck.Run(layout));
             }
 

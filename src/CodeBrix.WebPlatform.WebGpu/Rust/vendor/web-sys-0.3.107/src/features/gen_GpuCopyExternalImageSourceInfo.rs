@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -17,7 +26,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type GpuCopyExternalImageSourceInfo;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `flipY` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuCopyExternalImageSourceInfo`*"]
@@ -26,7 +34,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "flipY")]
     pub fn get_flip_y(this: &GpuCopyExternalImageSourceInfo) -> Option<bool>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `flipY` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuCopyExternalImageSourceInfo`*"]
@@ -35,7 +42,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "flipY")]
     pub fn set_flip_y(this: &GpuCopyExternalImageSourceInfo, val: bool);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `origin` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuCopyExternalImageSourceInfo`*"]
@@ -44,7 +50,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "origin")]
     pub fn get_origin(this: &GpuCopyExternalImageSourceInfo) -> ::wasm_bindgen::JsValue;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `origin` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuCopyExternalImageSourceInfo`*"]
@@ -53,7 +58,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "origin")]
     pub fn set_origin(this: &GpuCopyExternalImageSourceInfo, val: &[::js_sys::Number]);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuOrigin2dDict")]
     #[doc = "Change the `origin` field of this object."]
     #[doc = ""]
@@ -66,7 +70,6 @@ extern "C" {
         this: &GpuCopyExternalImageSourceInfo,
         val: &GpuOrigin2dDict,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "ImageBitmap")]
     #[doc = "Get the `source` field of this object."]
     #[doc = ""]
@@ -76,7 +79,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "source")]
     pub fn get_source(this: &GpuCopyExternalImageSourceInfo) -> ::js_sys::Object;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "ImageBitmap")]
     #[doc = "Change the `source` field of this object."]
     #[doc = ""]
@@ -86,7 +88,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "source")]
     pub fn set_source(this: &GpuCopyExternalImageSourceInfo, val: &ImageBitmap);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "ImageData")]
     #[doc = "Change the `source` field of this object."]
     #[doc = ""]
@@ -96,7 +97,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "source")]
     pub fn set_source_image_data(this: &GpuCopyExternalImageSourceInfo, val: &ImageData);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "HtmlImageElement")]
     #[doc = "Change the `source` field of this object."]
     #[doc = ""]
@@ -109,7 +109,6 @@ extern "C" {
         this: &GpuCopyExternalImageSourceInfo,
         val: &HtmlImageElement,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "HtmlVideoElement")]
     #[doc = "Change the `source` field of this object."]
     #[doc = ""]
@@ -122,7 +121,6 @@ extern "C" {
         this: &GpuCopyExternalImageSourceInfo,
         val: &HtmlVideoElement,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "VideoFrame")]
     #[doc = "Change the `source` field of this object."]
     #[doc = ""]
@@ -132,7 +130,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "source")]
     pub fn set_source_video_frame(this: &GpuCopyExternalImageSourceInfo, val: &VideoFrame);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "HtmlCanvasElement")]
     #[doc = "Change the `source` field of this object."]
     #[doc = ""]
@@ -145,7 +142,6 @@ extern "C" {
         this: &GpuCopyExternalImageSourceInfo,
         val: &HtmlCanvasElement,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "OffscreenCanvas")]
     #[doc = "Change the `source` field of this object."]
     #[doc = ""]
@@ -159,7 +155,6 @@ extern "C" {
         val: &OffscreenCanvas,
     );
 }
-#[cfg(web_sys_unstable_apis)]
 impl GpuCopyExternalImageSourceInfo {
     #[cfg(feature = "ImageBitmap")]
     #[doc = "Construct a new `GpuCopyExternalImageSourceInfo`."]
@@ -252,19 +247,16 @@ impl GpuCopyExternalImageSourceInfo {
         ret.set_source_offscreen_canvas(source);
         ret
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_flip_y()` instead."]
     pub fn flip_y(&mut self, val: bool) -> &mut Self {
         self.set_flip_y(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_origin()` instead."]
     pub fn origin(&mut self, val: &[::js_sys::Number]) -> &mut Self {
         self.set_origin(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "ImageBitmap")]
     #[deprecated = "Use `set_source()` instead."]
     pub fn source(&mut self, val: &ImageBitmap) -> &mut Self {

@@ -62,45 +62,61 @@ with identical content (.cargo-checksum.json), and the bundle must not carry
 any version of a crate that the platform carries in a different version. A
 consumer's frontend build otherwise stops with a FrontendBuildException.
 
-So the lock is never resolved fresh. It is seeded with the platform's lock:
-
- 1. In a scratch folder outside the repository, put a copy of
-    ../../webgpu-crates/Cargo.toml, its src/lib.rs, and a copy of the
-    platform's Cargo.lock (the one of the platform version that the package's
-    exact CodeBrix.WebPlatform.Core pin names; in the CodeBrix.WebPlatform
-    repository it is
-    src/CodeBrix.WebPlatform.FrontendBuilder/Rust/platform-crates/Cargo.lock)
-    as that folder's Cargo.lock. Do not copy the .cargo folder: this step
-    needs crates.io.
- 2. Let cargo resolve there (`cargo metadata --format-version 1`, or any
-    command that resolves). Cargo keeps every locked version that still
-    satisfies the requirements, adds only what is missing, and drops the
-    platform's packages the crate set does not use.
- 3. `cargo vendor --locked --versioned-dirs <empty folder>` there, and
-    replace ../../vendor and ../../webgpu-crates/Cargo.lock with the result.
- 4. Compare with the platform: every vendored crate whose name the
-    platform's vendor folder holds must be there at the same version with an
-    identical .cargo-checksum.json, and no vendored crate may be at a version
-    of a name the platform holds in other versions only. The maintainer tool
-    checks this (`LibraryChecker`, check group `platform`).
- 5. Check that the lock resolves offline from the vendored folder: in
+So every crate the platform provides is the PLATFORM'S - its MASTER copy (the
+master-copy rule, the MAINTAINER-README.txt at the repository root, VENDORED
+SNAPSHOTS) - and is never taken from crates.io. `LibraryChecker revendor
+webgpu` (MAINTAINER-README.txt, THE MAINTAINER TOOL, has every step) does it:
+ 1. `LibraryChecker revendor --plan webgpu`: from the current lock, which
+    crates come from the platform (the archive of the FrontendBuilder package
+    of the platform version the package's exact CodeBrix.WebPlatform.Core
+    pin names, which the tool references) and which from crates.io (wgpu,
+    glam, png, zune-jpeg and what they bring that the platform does not
+    carry). It runs and changes nothing.
+ 2. `LibraryChecker revendor webgpu`: in scratch folders outside the
+    repository the platform's crates are unpacked and patched into a copy of
+    ../../webgpu-crates by path, seeded with the set's current Cargo.lock
+    (`--update` resolves the crates the platform does not carry fresh, each
+    to its newest compatible version); cargo resolves against the crates.io
+    index - and stops, before anything is downloaded, if a requirement would
+    need a version of a platform crate the platform does not carry; `cargo
+    vendor` downloads only the crates the platform does not provide; a
+    second, offline resolve from the platform's crates and the downloaded
+    ones writes the lock (cargo keeps every locked version that still
+    satisfies the requirements, adds only what is missing, and drops what
+    the set does not use). ../../vendor is brought in step (every crate of
+    the lock: the platform's as byte-for-byte copies of the platform's
+    folders; a folder already identical is left untouched) and
+    ../../webgpu-crates/Cargo.lock is rewritten only when it changed.
+ 3. Run the gate (`LibraryChecker`): the vendor check compares every
+    vendored crate the platform provides with the platform's copy (the same
+    version and .cargo-checksum.json - also when the platform's copy is a
+    patched one) and every other with what crates.io published; the platform
+    check applies the strict rule.
+ 4. Check that the lock resolves offline from the vendored folder: in
     ../../webgpu-crates, `cargo metadata --offline --locked --format-version 1`
     and `cargo check --offline --locked --target wasm32-unknown-unknown`
     (with CARGO_TARGET_DIR outside the repository).
+ 5. Re-vendor the Graphics and Animation sets after it (`LibraryChecker
+    revendor` with no package name does all three in that order): this
+    package's crates are their masters.
 
-If step 4 fails, a requirement of the new wgpu cannot be met by the version
+If step 2 stops, a requirement of the new wgpu cannot be met by the version
 the platform carries. Do not vendor: the wgpu upgrade has to wait for a
 platform release whose crates satisfy it, or the owner decides otherwise.
+(Before 2026-11-28 the set was taken with a resolve seeded with the
+platform's lock and `cargo vendor` from crates.io; the master-copy revendor
+then re-took it from the platform 1.0.332.623 archive and left every folder
+byte for byte as it was.)
 
 WHAT MUST MOVE TOGETHER
 -----------------------
   - THE PLATFORM. The package pins one exact CodeBrix.WebPlatform.Core
     version, and the crate set's lock is resolved against that platform
     version's lock. EVERY republish of the platform means: move the Core pin,
-    re-resolve from the new platform lock (above), re-vendor, run the gate,
-    republish. A shared crate the platform moved (wasm-bindgen, web-sys,
-    js-sys, hashbrown, ...) otherwise breaks the strict rule in every
-    consumer's build.
+    re-vendor from the new release's crates (`LibraryChecker revendor`,
+    above), run the gate, republish. A shared crate the platform moved
+    (wasm-bindgen, web-sys, js-sys, hashbrown, ...) otherwise breaks the
+    strict rule in every consumer's build.
   - The wgpu project's own crates are released together at one version
     (wgpu, wgpu-types, wgpu-core, wgpu-hal, naga, naga-types and their
     helpers). Let cargo resolve them; never pin one of them separately.

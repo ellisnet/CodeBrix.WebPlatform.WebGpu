@@ -24,15 +24,22 @@ This file documents every package of this repository. They target .NET 10
     CodeBrix.WebPlatform.WebGpu
         Carries, as one archive with their generated third-party notices:
           * the Rust `wgpu` crate for WebGPU in the browser and the `glam`
-            maths crate, the `png` crate for PNG files and the `zune-jpeg`
-            crate for JPEG files, and every crate they need, exactly as
-            crates.io published them;
+            maths crate, the `png` crate for PNG files, the `zune-jpeg`
+            crate for JPEG files, the `harfrust` crate (with `read-fonts`
+            and `font-types`) for fonts and text shaping and the
+            `ab_glyph_rasterizer` crate for glyph rasterising, and every
+            crate they need, exactly as crates.io published them - except
+            the crates the platform also carries, which are the platform's
+            copies byte for byte, among them its patched web-sys (see
+            the platform's AGENT-README, WEB-SYS: THE RELEASED DECLARATIONS);
           * the crate `codebrix-webgpu` of this repository (see THE
             codebrix-webgpu CRATE): the WebGPU context, ONE canvas host
             component with its frame loop, layers and clock, the input, the
             "WebGPU is not available" result and message, the maths types,
-            and the decoding of PNG and JPEG files into pixels. It is not on
-            crates.io; it travels only in this archive.
+            the decoding of PNG and JPEG files into pixels, and TEXT (fonts
+            from bytes, shaping, measuring, glyph outlines and rasterising,
+            a glyph atlas that lays strings out as textured quads). It is
+            not on crates.io; it travels only in this archive.
         Its ONE call, WebGpuCrates.Register(), registers them with the
         platform's frontend build; the build then writes them into the
         frontend beside the platform's own crates, so that the frontend
@@ -66,9 +73,9 @@ This file documents every package of this repository. They target .NET 10
         Carries the Rust crate `codebrix-webgpu-animation` of this repository
         (see THE codebrix-webgpu-animation CRATE) and the third-party crates
         only it needs (`kurbo` for curves and strokes, `peniko` for brushes
-        and blend modes, `harfrust` for text shaping and glyph outlines,
-        `i_overlay` for path combining, `usvg` for SVG
-        documents, `velato` for Lottie animations, and what they bring), as
+        and blend modes, `i_overlay` for path combining, `usvg` for SVG
+        documents, `velato` for Lottie animations, and what they bring; its
+        text is shaped by `harfrust`, which the WebGpu package carries), as
         one archive with their notices: REAL-TIME 2D animation that the user
         sees in the browser window, through WebGPU (no offline rendering of
         frames), with the names and concepts of the animation toolkit of the
@@ -209,12 +216,19 @@ In the frontend's Rust:
                           CanvasTarget, GpuContext, PageGpuOptions,
                           RendererHandle, WebGpuBoundary, WebGpuCanvas,
                           WebGpuUnavailable};
+    use codebrix_webgpu::{CanvasInput, KeyClaims, ModifierKeys,
+                          PointerButton, PointerButtons, PointerKind};
+                                                  // input, and claimed keys
     use codebrix_webgpu::wgpu;                    // the whole wgpu API
     use codebrix_webgpu::{timeline, AnalysisRequest, AudioAnalysis,
                           FrameTimeline};         // the shared timeline
     use codebrix_webgpu::math::{Mat4, Quat, Vec3};// glam's types
     use codebrix_webgpu::{decode_png, decode_jpeg, decode_image,
                           DecodedImage};          // image files to pixels
+    use codebrix_webgpu::text::{Font, GlyphAtlas, GlyphAtlasOptions,
+        ShapingOptions, TextQuads, measure_text, shape_text};
+                                                  // text: fonts, shaping,
+                                                  // the glyph atlas
     use codebrix_webgpu_graphics::{GraphicsContext, Color4, BindingEntry,
         BindingLayoutEntry, BlendPreset, ColorTargetOptions, DrawOptions,
         RgbaTextureOptions, SamplerDescription};  // the graphics crate
@@ -328,7 +342,7 @@ WebGpu crates they build on. The same shape as WebGpuCrates:
         public static void Register();
             // calls WebGpuCrates.Register() FIRST, then registers the bundle
             // "webgpu-animation" (codebrix-webgpu-animation, kurbo, peniko,
-            // harfrust, i_overlay, usvg, velato and the crates they
+            // i_overlay, usvg, velato and the crates they
             // bring that neither the platform nor the WebGpu package
             // carries; the wgpu crates and codebrix-webgpu come from the
             // WebGpu bundle). Calling it again changes nothing; calling
@@ -461,13 +475,41 @@ In the default crate mode (CrateMode.PlatformCratesOnly) the crates are
 unpacked into the frontend's vendor folder beside the platform's, and the
 frontend builds offline.
 
-A LIMIT OF CrateMode.ApplicationAddsCrates: in that mode nothing is unpacked
-and cargo fetches every crate from crates.io. `wgpu` and `glam` are there
-(pin them to the versions this package carries, with exact requirements or
-a committed Cargo.lock), but `codebrix-webgpu` is NOT: it is not published on
-crates.io and exists only in this package's archive. So an application in
-CrateMode.ApplicationAddsCrates cannot use `codebrix-webgpu`, nor any crate
-built on it. Stay in the default mode to use it.
+IN CrateMode.ApplicationAddsCrates `codebrix-webgpu` works as in the default
+mode: the package's crates are unpacked into the vendor folder and used as
+they are, and the crates the application adds from crates.io sit beside them
+(the platform works out what the frontend adds, fetches it into the same
+folder, and cargo builds offline). A crate the application adds that asks
+for another version of a crate this package or the platform provides (wgpu,
+glam, harfrust, web-sys ...) is refused with an explanation naming the
+crates and both versions - when the frontend build would COMPILE that second
+copy (for the browser, or a build script's or proc macro's on the build
+machine); one that only other platforms reach is vendored and accepted, so
+the answer can differ between build machines. A git dependency, or one on a
+registry other than crates.io, is refused too (the platform's AGENT-README,
+THE PLATFORM'S CRATES, has both rules). `codebrix-webgpu`, `wgpu`, `glam` and every crate of the WebGpu
+packages come from this package's archive in both modes (no need to pin them
+in Cargo.toml); crates built on codebrix-webgpu work too. The build program
+needs no extra step after a crate is added (materialize, build and serve work
+the crates out again; a running serve does it when Cargo.toml is saved, and
+dx's next rebuild uses the crate); only plain cargo and editor tooling report
+"no matching package" for a crate added since the build program last ran,
+until it runs again (the platform's AGENT-README, AFTER CHANGING THE
+FRONTEND'S CRATES).
+
+WEB-SYS IS THE PLATFORM'S. The web-sys this package carries is the platform's
+copy byte for byte, with every declaration that only adds released from the
+--cfg=web_sys_unstable_apis switch (the platform's AGENT-README, WEB-SYS: THE
+RELEASED DECLARATIONS). A crate of yours that needs such a declaration (a
+browser interface WebGPU code often wants beside wgpu) names its web-sys
+cargo feature, at the platform's web-sys version; never set the switch and
+never declare bindings of your own. PlatformCrates.ReleasedWebSysFeatures
+lists the features that carry released declarations. Each web-sys file the
+platform changed begins with a notice of the change (plain comments, as the
+Apache License 2.0 asks); they travel with the crate in this package's
+archive. flate2 (DEFLATE / zlib / gzip), which this package's PNG decoder
+uses, is the platform's crate too: name it at the platform's version (the
+platform's AGENT-README, DEFLATE, ZLIB AND GZIP).
 
 The platform's strict rule for crate bundles holds: a crate that the
 platform, or another registered bundle, carries in a different version stops
@@ -605,12 +647,18 @@ THE CANVAS HOST.
         wheel and key input. It carries NO styling and no CSS class of its
         own: size it with `class` (the application's own CSS; the surface
         follows the DISPLAYED size times devicePixelRatio, so a canvas needs
-        a size from its CSS). `style` sets the inline style attribute, which
+        a size from its CSS; a surface that would be larger than the
+        device's largest texture is made smaller by ONE factor on both
+        sides, keeping the aspect - THE SURFACE'S SIZE below). `style`
+        sets the inline style attribute, which
         a strict Content-Security-Policy refuses: prefer `class`. The host
         sets `touch-action: none` on the element through its style object
         (allowed under a strict policy), so a touch drag reaches the layers.
         The canvas takes the focus when pressed; while it has it, the arrow
-        keys, the space bar and the wheel do not scroll the page. Pressing
+        keys, the space bar and the wheel do not scroll the page (an arrow
+        or the space bar with Alt, Ctrl or Meta held keeps the browser's
+        meaning - Alt+Left is Back; with Shift it is still the canvas's),
+        and neither do the keys a layer CLAIMS (CLAIMING KEYS below). Pressing
         the middle button on the canvas starts no browser autoscroll, and
         with `suppress_context_menu` (default true) a right-click opens no
         browser context menu over it, so that middle- and right-button
@@ -653,6 +701,9 @@ THE CANVAS HOST.
         fn resize(&mut self, context: &GpuContext, width: u32, height: u32) {}
         fn render(&mut self, frame: &mut CanvasFrame<'_>);   // required
         fn input(&mut self, input: &CanvasInput) {}
+        fn claims_key(&mut self, code: &str, modifiers: ModifierKeys) -> bool { false }
+            // (not in C#) asked for every key press before `input`: true keeps
+            // the press from the page (CLAIMING KEYS below)
         fn surface_failed(&mut self, failure: &SurfaceFailure) {}
             // default: the reason, which says what to do, on the console
     RendererHandle::new(renderer) wraps one; two handles are equal when they
@@ -672,18 +723,46 @@ THE CANVAS HOST.
                          passes into it; the host submits it once, after the
                          last layer, then presents
         frame.info       FrameInfo { number, time, delta, previous_time,
-                         width, height, pixel_ratio } from the ONE clock
+                         width, height, pixel_ratio, css_width, css_height,
+                         surface_scale, timestamp_ms } from the ONE clock;
+                         width and height are the surface's pixels;
+                         css_width, css_height and surface_scale (not in C#)
+                         say how it relates to the canvas (THE SURFACE'S SIZE
+                         below); timestamp_ms (not in C#) is the browser's
+                         requestAnimationFrame timestamp (THE ANIMATION-FRAME
+                         TIMESTAMP below)
         frame.points     the clock's named points (and the helpers below)
         frame.timeline   Option<FrameTimeline> (not in C#; see THE SHARED
                          TIMELINE)
     Read what you need from `frame` before a render pass borrows
     `frame.encoder`.
 
+    THE SURFACE'S SIZE (not in C#). The surface is the canvas's displayed
+    size (frame.info.css_width x css_height, CSS pixels, as the host read
+    it for the frame) times frame.info.pixel_ratio, rounded. A device has a
+    largest texture (its max_texture_dimension_2d, often 8192): a canvas
+    whose surface would be larger - a 5120 x 2880 canvas at ratio 2 - gets
+    one made smaller by ONE factor on BOTH sides, so the surface keeps the
+    canvas's aspect (here 8192 x 4608), and the browser stretches it over
+    the canvas. frame.info.surface_scale is that factor: 1 normally, below 1
+    for such a canvas. frame.info.surface_ratio() is surface pixels per CSS
+    pixel, the same on both axes (pixel_ratio x surface_scale): draw in CSS
+    pixels with it, and map a pointer position (CSS pixels) onto the
+    surface with it:
+        let r = frame.info.surface_ratio() as f32;   // not pixel_ratio
+        Affine2::from_scale(Vec2::splat(r))           // CSS pixels -> surface
+    With surface_scale 1 (every canvas within the limit) it is exactly
+    pixel_ratio, so a layer that uses pixel_ratio is right there; only on a
+    canvas beyond the limit does pixel_ratio overstate the surface.
+
     CanvasInput: PointerDown { x, y, pointer_id, button, buttons, kind,
     modifiers }, PointerMove { x, y, dx, dy, pressed, pointer_id, buttons,
-    kind, modifiers }, PointerUp { x, y, pointer_id, button, buttons, kind,
-    modifiers }, Wheel { delta_x, delta_y } (CSS pixels, positive y towards
-    the visitor), KeyDown { key }, KeyUp { key } (the browser's key names).
+    kind, modifiers, movement_x, movement_y, pointer_locked }, PointerUp { x,
+    y, pointer_id, button, buttons, kind, modifiers, cancelled }, Wheel {
+    delta_x, delta_y } (CSS pixels, positive y towards the visitor), KeyDown {
+    key, code, repeat, modifiers }, KeyUp { key, code, modifiers } (not in
+    C#: code, repeat and the keys' modifiers; movement_x, movement_y and
+    pointer_locked; cancelled).
     PointerDown also has tap_count (not in C#): 1 for a single press, 2 for
     the second press of a double-click or a double tap, 3 for a triple. A
     press continues the previous press's series when it follows within
@@ -704,7 +783,7 @@ THE CANVAS HOST.
                    pen's tip), Secondary (right button, a pen's side
                    button), Middle (the wheel pressed), Back, Forward,
                    Other (none, a cancelled pointer - which arrives as
-                   PointerUp - or a pen's eraser)
+                   PointerUp with `cancelled: true` - or a pen's eraser)
         buttons    PointerButtons, the browser's `buttons` bits: NONE,
                    PRIMARY, SECONDARY, MIDDLE, BACK, FORWARD; contains(b),
                    primary(), secondary(), middle(), is_empty(), bits(),
@@ -715,10 +794,123 @@ THE CANVAS HOST.
         modifiers  ModifierKeys { shift, ctrl, alt, meta } (meta: the
                    Windows key, Command on a Mac); ModifierKeys::NONE,
                    is_empty()
+    THE KEYS. `key` is what the key MEANS on the visitor's layout, Shift
+    applied ("a", "A", "ArrowLeft", " ", "Enter") - for showing a key and
+    for typed text; `code` is the PHYSICAL key position, the same on every
+    layout and with any modifier ("KeyW", "KeyA", "ArrowLeft", "Space",
+    "ShiftLeft", "Digit1"; "Unidentified" when the browser does not name it)
+    - for bindings, so that W-A-S-D sits under the same fingers on an AZERTY
+    or a Dvorak keyboard; `repeat` is true for the presses the browser sends
+    again while a key is HELD (its auto-repeat), false for the first:
+        CanvasInput::KeyDown { code, repeat: false, .. } if code == "KeyW" => // first press
+        CanvasInput::KeyUp { code, .. } if code == "KeyW" =>                  // released
+    `modifiers` on both key events is ModifierKeys, as on the pointer events:
+    what the browser reports with the press or the release (a modifier key's
+    own press includes itself - "ShiftLeft" going down has shift true - and
+    its release no longer does):
+        CanvasInput::KeyDown { code, modifiers, .. } if code == "KeyZ" && modifiers.ctrl => // undo
+    Match EVERY variant with `..` (`CanvasInput::KeyDown { key, .. }`): the
+    events gain fields as the crate grows. The canvas keeps the arrow keys
+    and the space bar from scrolling the page while it has the focus
+    (decided by `key`; not when Alt, Ctrl or Meta is held - Alt+Left is the
+    browser's Back, so those presses keep the browser's meaning; Shift does
+    not count), and every key a layer claims.
     A SECOND mouse button pressed (or released) while another is down
     arrives as a PointerMove whose `buttons` changed: the browser sends no
-    second PointerDown for the same pointer. Wheel and key events carry no
+    second PointerDown for the same pointer. Wheel events carry no
     modifiers.
+
+    CLAIMING KEYS (not in C#). A layer that uses keys the page would
+    otherwise act on (Tab moves the focus, Page Down and the space bar
+    scroll, / and ' open Firefox's find bar) CLAIMS
+    them by PHYSICAL code, and the canvas then prevents the browser's
+    default action of those presses:
+        struct Game { claims: KeyClaims, .. }
+        impl CanvasRenderer for Game {
+            fn claims_key(&mut self, code: &str, modifiers: ModifierKeys) -> bool {
+                self.claims.claims(code, modifiers)
+            }
+            ..
+        }
+        let mut claims = KeyClaims::of(["KeyW", "KeyA", "KeyS", "KeyD", "Tab"]);
+        claims.claim("Slash"); claims.release("Tab"); claims.set_codes([..]);
+        claims.clear(); claims.contains("KeyW"); claims.codes(); len(); is_empty()
+    THE RULES: the host asks the layers, bottom first, as each key goes down
+    on the focused canvas - BEFORE the press reaches any layer's `input` -
+    and the press is kept from the page when one of them claims it (a busy
+    layer, one drawing at that moment, claims nothing). Every layer still
+    gets the KeyDown exactly as before: a claim decides only what the
+    BROWSER does with the press. Several layers may claim keys; each is
+    asked anew for every press (auto-repeats included), so a claim can
+    change at any time (a menu that claims Tab only while it is open). The
+    trait's default claims nothing, and while nothing claims a key the
+    canvas keeps only its own (the arrow keys and the space bar, without
+    Alt, Ctrl or Meta) - an application that claims nothing sees no change.
+    A layer that claims an arrow key or Space itself decides for its
+    claimed presses: KeyClaims lets Ctrl and Meta presses through, but not
+    Alt ones, so a layer that claims ArrowLeft and wants Alt+Left (Back) to
+    stay the browser's answers false for it with modifiers.alt. Key releases are never
+    kept from the page (the browser acts on presses).
+    KeyClaims KEEPS THE BROWSER'S SHORTCUTS by default: with Ctrl or Meta
+    (Command) held, and for F5, F11 and F12, no claim applies - so copy,
+    paste, find, reload, fullscreen and the developer tools keep working
+    whatever a game claims; set_keep_browser_shortcuts(false) lets every
+    claimed press count (some shortcuts, such as closing the tab, the browser
+    never gives a page). "Unidentified" is never claimed. A layer that
+    answers claims_key itself decides all of this alone. Claims work only
+    while the CANVAS has the focus (it takes it when pressed): a key pressed
+    elsewhere on the page never reaches the canvas.
+
+    POINTER LOCK AND RELATIVE MOVEMENT (not in C#). Every PointerMove
+    carries the browser's OWN movement since that pointer's previous move
+    (movement_x, movement_y: its movementX and movementY), whatever the
+    buttons, and pointer_locked (true while the page's pointer is locked -
+    the Pointer Lock API). dx and dy are worked out from the positions and
+    only while a button is down (unchanged); under a lock the position
+    stands still, so dx and dy stay 0 while movement_x and movement_y go on
+    counting - the values for mouse look:
+        CanvasInput::PointerMove { movement_x, movement_y, pointer_locked: true, .. } =>
+            look.turn(movement_x, movement_y)
+    The canvas receives the moves under a lock only when the CANVAS ITSELF
+    is the locked element: lock it with canvas.request_pointer_lock() (web-sys
+    Element, from a click or key handler - a user action); Esc lets go. The
+    units are the browser's: CSS pixels in most browsers, device pixels in
+    some (Chrome on a screen the system scales); a mouse-look sensitivity
+    setting covers the difference. Where the browser gives no movement the
+    values are 0.
+
+    A CANCELLED POINTER (not in C#). When the browser CANCELS a pointer
+    (its pointercancel: a touch taken over by a browser gesture, a pen
+    leaving its range, the page losing the pointer) the layers get a
+    PointerUp with `cancelled: true` (and button Other) instead of a
+    release. The press ended WITHOUT a release: end the drag, but treat it
+    as no click, tap, drop or button press:
+        CanvasInput::PointerUp { cancelled: true, .. } => self.drag = None,  // no tap
+        CanvasInput::PointerUp { pointer_id, .. } => self.release(*pointer_id),
+    WHY A FLAG AND NOT A VARIANT: a code that ends drags on PointerUp (every
+    layer written before the flag existed) goes on ending them on a cancel,
+    and a `match` that names every variant with `..` and no `_` arm keeps
+    compiling - a new variant would have broken it. Only code that NAMES
+    PointerUp's fields without `..`, or builds a PointerUp, needs the field.
+
+    THE ANIMATION-FRAME TIMESTAMP (not in C#). frame.info.timestamp_ms is the
+    argument of the requestAnimationFrame callback that drew the frame: the
+    page's own time in milliseconds, on the performance.now() scale - never
+    paused, scaled or moved by the clock, the same for every layer (whatever
+    its time scale) and every canvas in one animation frame. Hand it to what
+    needs a per-frame call with the frame's timestamp, so that the page runs
+    ONE animation-frame loop instead of two - for example the Audio
+    package's AudioEngine:
+        fn render(&mut self, frame: &mut CanvasFrame<'_>) {
+            self.audio.update(frame.info.timestamp_ms);   // instead of its run_frame_loop()
+            ..
+        }
+    Draw from frame.info.time, never from the timestamp (THE CLOCK). The
+    timestamp reaches a layer only in a frame the host draws: a canvas that
+    idles while paused (idle_when_paused), has no displayed size, or whose
+    surface gave no texture calls no layer's render in that animation frame
+    - keep a per-frame duty on a canvas that draws every frame (the
+    default), or keep the second loop there.
 
 LAYERS AND THE CLOCK.
     The application puts renderers together on one canvas - for example a
@@ -937,7 +1129,7 @@ LAYERS AND THE CLOCK.
             (the timeline's time at this frame - the time sound plays and is
             analysed on), state (TimelineState: NotStarted, Running,
             Stopped), following (the clock's time came from the timeline),
-            controlling }. FrameInfo is unchanged.
+            controlling }. FrameInfo is unchanged by it.
       SEVERAL CANVASES sharing one clock: it still advances once per
         animation frame, and everything below happens once per frame.
       PROVIDERS MAY CALL BACK: the clock never holds its own state while it
@@ -1106,6 +1298,263 @@ IMAGES: PNG AND JPEG FILES TO PIXELS (not in C#).
     functions. A Radiance .hdr panorama is not an image file in this sense:
     the graphics crate decodes it itself (create_environment_from_bytes).
 
+TEXT: FONTS FROM BYTES, SHAPING, MEASURING AND A GLYPH ATLAS (not in C#).
+    codebrix_webgpu::text is the text facility every crate of these packages
+    shares, as the image decoders are: a renderer that draws text as
+    textured quads (a sprite batch, a game engine's text) needs nothing
+    else. FONTS ARE BYTES THE APPLICATION HANDS OVER - fetched from its
+    backend with a generated `<name>_bytes` call, or packed into the
+    frontend with include_bytes! - never a path, never a system font, and
+    there is NO FALLBACK FONT: a character the font lacks is drawn as that
+    font's own `.notdef` glyph (glyph 0; a box in many fonts, nothing in
+    some) and REPORTED, never looked up in another font.
+    THE FUNCTIONS ARE SEPARATE ON PURPOSE (unused code is dropped when the
+    application is built): reading a font needs no shaping; shaping brings
+    the shaping tables (about 300 KB with gzip in the .wasm, the same tables
+    the Animation crate's text uses - one copy); rasterising and the atlas
+    need no shaping of their own. Nothing here needs a GPU except the two
+    upload helpers, so the facility is tested on the host.
+
+    UNITS. Sizes are the em size in PIXELS - the pixels you draw in: on a
+    canvas, CSS pixels times frame.info.pixel_ratio for crisp text.
+    Positions are pixels, x right, y DOWN, from the text's ORIGIN: the start
+    of the first line's pen, ON ITS BASELINE. Outlines are font units, y UP.
+    Text offsets (text_index) are UTF-8 BYTE offsets into the Rust string.
+
+    THE FONT
+        Font::from_bytes(bytes: Vec<u8>) -> Result<Font, String>
+        Font::from_collection(bytes, index: u32) -> Result<Font, String>
+            // a .ttf / .otf file (a .ttc: its first face, or face `index`);
+            // empty bytes, not a font, no glyphs: Err saying what to pass.
+            // A variable font is used at its default instance.
+        font.clone()                  // a SHARED HANDLE: the same font
+        font.id() -> u64              // unique in the program (atlas key)
+        font.family_name() -> &str    // from the name table
+        font.units_per_em() -> f32 / font.glyph_count() -> u32
+        font.metrics(size) -> FontMetrics { size, ascent, descent, line_gap,
+            line_height, cap_height, x_height }   // pixels, all >= 0;
+            // line_height = ascent + descent + line_gap
+        font.glyph_for_char(c) -> Option<u32> / font.has_char(c) -> bool
+        font.glyph_advance(glyph_id, size) -> f32   // no kerning
+        font.missing_characters(text) -> Vec<MissingCharacter>
+            // without shaping: MissingCharacter { text_index, character }
+            // (control and default-ignorable characters never count)
+
+    SHAPING AND MEASURING
+        shape_text(&font, text, size, &ShapingOptions) -> ShapedText
+            // ONE line through harfrust: kerning, ligatures, contextual
+            // forms, marks, in the direction and script of the first strong
+            // character (a right-to-left line comes out right; mixed
+            // directions are NOT reordered: no bidirectional algorithm)
+        ShapingOptions { kerning: true, letter_spacing: 0.0 }   // Default;
+            // letter_spacing: pixels after every cluster (a ligature is one)
+        ShapedText { size, glyphs: Vec<ShapedGlyph>, width, right_to_left,
+            missing: Vec<MissingCharacter> }
+        ShapedGlyph { glyph_id, x, y, advance, text_index, is_missing }
+            // drawing order, left to right; x from the line's start, y DOWN
+            // from the baseline (marks above a letter are negative)
+        measure_text(&font, text, size, &ShapingOptions) -> TextMetrics
+        TextMetrics { size, width, height, ascent, descent, line_gap,
+            line_height, line_count, line_widths: Vec<f32> }
+            // lines break at \n only (a \r before it is dropped); width =
+            // the widest line's ADVANCE (a trailing space counts, ink that
+            // overhangs does not); height = ascent + descent +
+            // (line_count - 1) * line_height
+        A character the font lacks is glyph 0 with a sensible advance (the
+        .notdef glyph's own, else the space's, else half an em) and is in
+        `missing`, in text order.
+
+    OUTLINES AND RASTERISING
+        glyph_outline(&font, glyph_id) -> GlyphOutline { commands, bounds }
+            // font units, y up, unhinted; OutlineCommand::MoveTo { x, y },
+            // LineTo { x, y }, QuadTo { cx, cy, x, y }, CurveTo { c0x, c0y,
+            // c1x, c1y, x, y }, Close; bounds: Option<OutlineBounds { min_x,
+            // min_y, max_x, max_y }> (None: no ink, a space)
+        GlyphOutline::from_commands(commands) / GlyphOutline::bounds_of(&c)
+        rasterize_glyph(&font, glyph_id, size, offset_x) -> GlyphBitmap
+        rasterize_outline(&outline, units_per_em, size, offset_x) -> GlyphBitmap
+            // coverage, one byte a pixel (0 nothing .. 255 inside), exact
+            // area coverage, non-zero winding; offset_x moves the pen by a
+            // fraction of a pixel. Empty for no ink, a size that is not a
+            // positive number, or one above MAX_RASTER_SIZE (2048 pixels)
+        GlyphBitmap { width, height, left, top, coverage: Vec<u8> }
+            // its top-left corner is `left` pixels right of the pen and
+            // `top` pixels DOWN from the baseline (negative above it); one
+            // empty pixel round the ink, so a filtered quad fades to nothing
+
+    THE GLYPH ATLAS: STRINGS AS QUADS
+        let mut atlas = GlyphAtlas::new(GlyphAtlasOptions::default());
+        GlyphAtlasOptions { width: 512, height: 512, max_width: 2048,
+            max_height: 2048, padding: 1, format: AtlasPixelFormat::Rgba8,
+            subpixel_positions: 1 }        // the defaults; write literals
+                                           // with ..GlyphAtlasOptions::default()
+        AtlasPixelFormat::Rgba8            // white, STRAIGHT alpha = coverage
+                                           // (empty texels white at alpha 0:
+                                           // no dark fringe when filtered) -
+                                           // for a sprite batch's AlphaBlend
+                                           // and a tint
+                         ::Rgba8Premultiplied   // coverage in all four
+                         ::Alpha8          // one byte (an R8 texture)
+        let quads = atlas.layout_text(&font, "Score: 1200", 24.0 * ratio,
+                                      &ShapingOptions::default())?;
+            // Result<TextQuads, AtlasError>: every line shaped, every glyph
+            // with ink rasterised and packed the FIRST time it is asked
+            // for, then taken from the atlas
+        TextQuads { size, quads: Vec<GlyphQuad>, lines: Vec<TextLine>,
+            metrics: TextMetrics, missing: Vec<MissingCharacter> }
+            quads.ink_bounds() -> Option<(left, top, right, bottom)>
+            quads.has_missing_characters()
+        GlyphQuad { source: AtlasRect, x, y, width, height, glyph_id,
+            text_index, line, is_missing }
+            // source: texels of the atlas; x, y: the top-left corner to draw
+            // at, pixels from the origin (whole numbers); width, height =
+            // the source's size (draw 1:1 for crisp text). A glyph without
+            // ink (a space) has no quad.
+        TextLine { text_start, text_end, width, baseline, first_quad,
+            quad_count, right_to_left }
+            // baseline: pixels DOWN from the first line's (whole numbers)
+        AtlasRect { x, y, width, height }: uv(atlas_w, atlas_h) -> (u0, v0,
+            u1, v1), union(&r), is_empty(), AtlasRect::new(..)
+        atlas.glyph(&font, glyph_id, size) / glyph_at_step(.., step)
+            -> Result<AtlasGlyph { rect, left, top }, AtlasError>  // one glyph
+        atlas.clear()                      // forget every glyph (lay out again)
+        atlas.width() / height() / size() / format() / pixels() /
+            glyph_count() / revision() / options()
+        AtlasError::InvalidSize { size } | GlyphTooLarge { .. } | Full { .. }
+            // Display says what to do; Full: clear() it and lay out again,
+            // or allow a larger atlas
+    WHAT THE CALLER DOES (the facility draws nothing): the place (add the
+    origin to every quad), the alignment (per line: shift its quads by
+    -width / 2 to centre, by -width to right-align), the colour and alpha
+    (the tint), the rotation (turn each quad's (x, y) about the origin and
+    turn the quad by the same angle) and the scale (multiply x, y, width and
+    height; the glyphs are then filtered).
+    THE SUBPIXEL POLICY. Baselines are rounded to whole pixels, and so are
+    pen positions (subpixel_positions 1, the default) - or rounded to the
+    nearest of 2, 3 or 4 horizontal steps, each step a glyph of its own in
+    the atlas (sharper spacing in small text, more entries). Vertical
+    positions are never subpixel. Text is crisp when its ORIGIN is on a
+    whole pixel and it is drawn at the size it was laid out at, unscaled and
+    unrotated: lay out at the size you draw at.
+    SIZE-KEYED CACHING. The atlas keeps each glyph once per (font, glyph,
+    size, subpixel step); sizes are taken to the nearest 1/64 pixel. Every
+    new size adds a full set of glyphs: draw text that grows or shrinks over
+    time at one size and scale its quads, rather than laying it out at every
+    size. Laying out is shaping plus a lookup per glyph: keep the TextQuads
+    while the string and size stay the same instead of laying out every
+    frame.
+    THE UPLOAD (the atlas never needs a GPU; YOU upload its pixels). Keep
+    one texture of the atlas's size. After laying text out:
+        atlas.take_dirty() -> Option<AtlasRect>     // None: nothing changed
+        atlas.region_pixels(rect) -> Vec<u8>        // that region's texels
+        atlas.dirty_region() / mark_all_dirty()
+    When the atlas has GROWN (atlas.size() is not the texture's size), make
+    the texture again from atlas.pixels() (the dirty region is then all of
+    it). Placed glyphs never move, so quads laid out earlier stay right.
+    The two helpers do it with wgpu:
+        let texture = atlas.create_texture(device, queue, Some("glyphs"));
+            // texture_format(): Rgba8Unorm (R8Unorm for Alpha8), one mip
+            // level, TEXTURE_BINDING | COPY_DST, every texel written
+        atlas.upload_to(queue, &texture) -> Result<bool, String>
+            // writes and takes the dirty region (Ok(false): nothing to do);
+            // Err, nothing written, when the texture's size or format does
+            // not fit (after a growth: make it again)
+    WITH THE GRAPHICS CRATE'S SPRITE BATCH (the samples/GraphicsDemo
+    graphics application's "Text" scene, text_layer.rs, does exactly this):
+        let tex = ctx.create_texture_from_rgba(atlas.width(), atlas.height(),
+            atlas.pixels(), RgbaTextureOptions { mipmaps: false, srgb: false,
+            label: None })?;               // and atlas.take_dirty()
+        atlas.upload_to(ctx.queue(), tex.handle())?;   // each frame after
+                                                       // a layout
+        // after a growth: batch.forget(&old); make `tex` again
+        for q in &quads.quads {
+            batch.draw_region(&tex, RectangleF::new(origin.x + q.x,
+                origin.y + q.y, q.width, q.height), RectangleF::new(
+                q.source.x as f32, q.source.y as f32, q.source.width as f32,
+                q.source.height as f32), colour);
+        }
+        // the batch in DEVICE pixels (identity transform) when the text was
+        // laid out at size * pixel_ratio; mipmaps OFF (only level 0 is
+        // written); AlphaBlend with the Rgba8 form
+    PARAGRAPHS: TEXT WRAPPED IN A BOX, ALIGNED, LIMITED, SHRUNK TO FIT
+    (browser-free, GPU-free; separate functions, so unused code is dropped):
+        let options = ParagraphOptions { width: 300.0 * ratio,
+            align: TextAlign::Center, ..ParagraphOptions::default() };
+        let paragraph = layout_paragraph(&font, text, 18.0 * ratio, &options);
+        ParagraphOptions { width: f32::INFINITY, align: TextAlign::Left,
+            break_anywhere: false, max_lines: None, max_height: None,
+            shaping: ShapingOptions::default() }   // the defaults; write
+                                   // literals with ..ParagraphOptions::default()
+            // width: the box's width in pixels; INFINITY (the default) wraps
+            // nothing; 0, a negative width or NaN is taken as 0 (one cluster
+            // a line). break_anywhere: a break may also fall between any two
+            // clusters (for scripts written without spaces). max_lines /
+            // max_height: at most that many lines / that height from the
+            // box's top (ascent above the first baseline) to the last line's
+            // descent; the rest is CUT (NaN or a negative height: 0)
+        TextAlign::Left | Right | Center   // #[non_exhaustive]: a later
+            // release may add Justify, so a match needs a `_` arm. Each line
+            // moves right by 0, the space left over, or half of it (never
+            // negative); with no width, within the widest line
+        WRAPPING: lines break at \n and wrap AFTER A RUN OF SPACES so that
+        none is wider than the box, measured with the font's REAL shaping
+        (each line is shaped on its own: kerning and ligatures included, and
+        its width is that shaping's). The spaces at a line's end never count
+        towards its width or its alignment, and a wrapped line's next line
+        starts after them. A word wider than the box alone is BROKEN INSIDE
+        ITSELF as a last resort (LineEnd::WordBroken; every line holds at
+        least one cluster - a character, or what a ligature or a mark joins).
+        No hyphenation. A no-break space (U+00A0) never wraps.
+        Paragraph { size, box_width, align, glyphs: Vec<ParagraphGlyph>,
+            lines: Vec<ParagraphLine>, content_width, height, ascent,
+            descent, line_height, truncated, text_end,
+            missing: Vec<MissingCharacter> }
+            paragraph.fits()        // nothing cut, no word broken, no line
+                                    // wider than the box
+            paragraph.line_glyphs(line) -> &[ParagraphGlyph]
+            paragraph.has_missing_characters()
+            // ORIGIN as everywhere here: x from the box's LEFT EDGE, y DOWN
+            // from the FIRST BASELINE; the box's top is `ascent` above it
+            // (box top-left at (left, top): draw at (left, top + ascent));
+            // height = ascent + descent + (lines - 1) * line_height (0 with
+            // no line); truncated: text was cut by max_lines / max_height,
+            // text_end: one past the last byte laid out (where an ellipsis
+            // would go); an empty text is one empty line
+        ParagraphLine { text_start, text_end, next_start, width, x, baseline,
+            first_glyph, glyph_count, right_to_left, end: LineEnd }
+            // text_end excludes the spaces at the line's end and the \n;
+            // x: the alignment's shift; baseline = line * line_height
+        LineEnd::TextEnd | LineBreak | Wrapped | WordBroken   // #[non_exhaustive]
+        ParagraphGlyph { glyph_id, x, y, advance, text_index, line,
+            is_missing }
+            // the EXACT, UNROUNDED pen position (alignment included; y the
+            // line's baseline plus the glyph's own offset). FOR OUTLINES:
+            // glyph_outline(&font, g.glyph_id), each point (px, py) in font
+            // units drawn at (g.x + px * s, g.y - py * s), s = size /
+            // units_per_em - what is drawn is exactly what was measured
+        atlas.paragraph_quads(&font, &paragraph) -> Result<TextQuads, AtlasError>
+            // THE SAME LAYOUT as atlas quads, by THE SUBPIXEL POLICY (each
+            // baseline and pen snapped as layout_text snaps them), from the
+            // same origin, alignment included; one TextLine per line (width,
+            // rounded baseline); the same glyphs in the same order
+        fit_paragraph(&font, text, min_size, max_size, &options) -> ParagraphFit
+        ParagraphFit { size, fits, paragraph }
+            // SHRINK TO FIT: the largest size (a multiple of 1/64 pixel)
+            // between the two at which the whole text fits the box (its
+            // width and max_lines / max_height): `fits` false, laid out at
+            // min_size, when it does not fit even there
+        Right-to-left: a line is shaped as shape_text shapes it (its glyphs
+        in drawing order); MIXED-DIRECTION TEXT ON ONE LINE IS NOT REORDERED.
+        A character the font lacks is its .notdef glyph and is in `missing`.
+        Lay out once while the text, size and box stay the same.
+    WHAT IS NOT HERE: hyphenation and justified text (paragraphs wrap and
+    align left, right or centred; layout_text and measure_text break only
+    at \n), the Unicode bidirectional algorithm, vertical text, hinting,
+    colour and bitmap glyphs (emoji), font variations (the default
+    instance), and any drawing. The Animation crate's text (TEXT: FONTS FROM BYTES, NEVER FROM
+    THE SYSTEM) is separate: it draws glyphs as vector paths in a drawing
+    session; both read fonts the same way and shape with the same crate.
+
 THE MATHS: codebrix_webgpu::math is `glam` under its OWN names. There are no
 aliases for System.Numerics names, because the multiplication order differs.
 PORTING FROM System.Numerics:
@@ -1204,7 +1653,11 @@ for line, by these rules:
       ModelMaterial::new(index, name) and set fields), ModelInstance and
       OrbitController (made by their constructors, so only code that names
       every field is touched), and codebrix-webgpu's CanvasInput pointer
-      events (button, buttons, kind, modifiers; PointerDown's tap_count).
+      events (button, buttons, kind, modifiers; PointerDown's tap_count;
+      PointerMove's movement_x, movement_y and pointer_locked; PointerUp's
+      cancelled) and key events (code and modifiers on both, repeat on
+      KeyDown), and its FrameInfo (timestamp_ms; css_width, css_height and
+      surface_scale).
     * C# PROPERTIES WITH A SETTER: a pub field on a plain value (Camera,
       SceneLighting, OrbitCamera's target and yaw), or a getter and a
       `set_*` method where C# clamps or tracks changes (OrbitCamera's pitch and
@@ -1516,13 +1969,22 @@ SPRITES AND SHAPES (SpriteBatch; C#: Drawing2D).
     / context.create_sprite_batch()?
         Pipelines are built when first needed (one per target format and
         blend). Coordinates are PIXELS of the pass's target, origin top
-        left, y down; on a canvas that is device pixels, so pass
-        Affine2::from_scale(Vec2::splat(frame.info.pixel_ratio as f32)) as
-        the initial transform to draw in CSS pixels.
+        left, y down; on a canvas that is surface pixels, so pass
+        Affine2::from_scale(Vec2::splat(frame.info.surface_ratio() as f32))
+        as the initial transform to draw in CSS pixels (THE SURFACE'S SIZE).
     batch.begin(&pass, SpriteBatchBeginOptions { transform, blend })?
         C#'s defaults: identity, BlendPreset::AlphaBlend (straight alpha -
         right for colours and textures whose alpha is not premultiplied; it
         writes the premultiplied result the canvas convention asks for).
+        A PREMULTIPLIED source (a render target's texels - what a renderer
+        writes -, with a premultiplied tint) takes the premultiplied presets:
+        PremultipliedAlpha (over), PremultipliedAdditive (`src + dst`: the
+        straight Additive, `src * a + dst`, multiplies by alpha a second time,
+        so a half-covered texel adds a quarter) and PremultipliedMultiply
+        (`src * dst + dst * (1 - a)`: Multiply where the texel is opaque,
+        nothing where it is transparent - a plain Multiply of a transparent
+        premultiplied texel turns the pixel below black). A `match` over
+        BlendPreset needs a wildcard arm (presets are added in time).
     batch.draw(&texture, destination, tint)                whole texture
     batch.draw_region(&texture, destination, source, tint) an atlas cell
     batch.draw_rotated(&texture, position, source, tint, rotation, origin, scale)
@@ -1545,8 +2007,13 @@ SPRITES AND SHAPES (SpriteBatch; C#: Drawing2D).
     to read its target and end takes THE SAME pass again to record into it
     (C#'s End() keeps the pass); and the drawing calls return nothing - a
     call outside begin/end is ignored and reported by the next end() as an
-    Err that counts them (C# throws at the call). No text: the graphics crate
-    draws none (the Animation crate's text layer will).
+    Err that counts them (C# throws at the call).
+    TEXT through the batch: the graphics crate has no font code of its own;
+    lay a string out with codebrix-webgpu's GlyphAtlas and draw its quads
+    with draw_region from the atlas's texture (TEXT: FONTS FROM BYTES,
+    SHAPING, MEASURING AND A GLYPH ATLAS in the codebrix-webgpu part, which
+    shows the loop) - or put an Animation layer over the graphics for text
+    drawn as vector paths.
 
 LIT MESHES, CAMERAS AND THE ORBIT CONTROLS (C#: Drawing3D).
     MeshShapes::cube(size, color) / box_shape(Vec3 size, color) /
@@ -1705,8 +2172,7 @@ CAMERA CONTROL: PANNING AND FRAMING (not in C#).
     target's depth follows the pointer exactly at any zoom - for that the
     controller needs the camera and the canvas's CSS height every frame:
         controller.update(frame.info.time);
-        controller.set_viewport(&camera,
-            frame.info.height as f32 / frame.info.pixel_ratio as f32);
+        controller.set_viewport(&camera, frame.info.css_height as f32);
         controller.apply(&mut camera);
     Until set_viewport is called it assumes Camera::default() on a canvas
     OrbitController::ASSUMED_CANVAS_HEIGHT (600) CSS pixels high. Only the
@@ -1754,8 +2220,8 @@ PICKING AND LABELS (not in C#).
         (negative behind; sort or scale labels by it); in_view = in front,
         between the near and far planes and inside the canvas. There is NO
         occlusion test: a label of a thing behind a wall still shows.
-        Pass the canvas size in CSS pixels (frame.info.width as f32 /
-        frame.info.pixel_ratio as f32, the same for the height). To place
+        Pass the canvas size in CSS pixels (frame.info.css_width as f32 and
+        frame.info.css_height as f32). To place
         an HTML label: absolutely positioned in a box laid over the canvas,
         `left: x px; top: y px`.
     camera.canvas_to_ray(x, y, css_w, css_h) -> Ray
@@ -3332,8 +3798,12 @@ WHAT A DEVELOPER PORTING C# CODE WILL NOT FIND, AND WHAT TO USE INSTEAD.
       adapter_limits(), adapter_has_feature(), adapter_info(): wgpu's own
       types), GpuBuffer.GetMappedRange / MappedMode / MappedOffset (read_mapped,
       write_mapped, or handle().get_mapped_range for wgpu's view).
-    * TEXT: the graphics crate draws none. Use: an Animation layer over the
-      graphics (the Animation package draws text in fonts given as bytes).
+    * TEXT: the graphics crate has no font code of its own. Use:
+      codebrix-webgpu's text facility (a GlyphAtlas laying strings out as
+      quads, drawn by the SpriteBatch; TEXT: FONTS FROM BYTES, SHAPING,
+      MEASURING AND A GLYPH ATLAS), or an Animation layer over the graphics
+      (the Animation package draws text as vector paths in fonts given as
+      bytes).
 
 
 THE codebrix-webgpu-animation CRATE
@@ -3557,8 +4027,9 @@ TEXT: FONTS FROM BYTES, NEVER FROM THE SYSTEM
   to every session through DrawingSessionOptions::fonts, register when the bytes arrive, and
   everything that draws text afterwards finds the font. Until a font is registered, making text
   fails with C#'s message ("No font is registered: ..."); the DebugOverlay draws nothing instead.
-  Shaping is harfrust's (kerning, ligatures, contextual forms, marks); outlines are unhinted and read
-  once per glyph; the renderer keeps each glyph's flattened geometry and draws it with a transform,
+  Shaping is harfrust's (kerning, ligatures, contextual forms, marks; the crate the WebGpu package
+  carries, which codebrix-webgpu's text facility shapes with too - one copy in the application);
+  outlines are unhinted and read once per glyph; the renderer keeps each glyph's flattened geometry and draws it with a transform,
   so a line of text costs no flattening from frame to frame. TEXT ADDS about 300 KB (gzip) to the
   application's .wasm: the shaping tables for every script come with harfrust.
 
@@ -3956,7 +4427,7 @@ PATHS: DRAW-ON, MOTION ALONG A PATH, MORPH
   width in CSS pixels of the page, width x pixel_ratio device pixels whatever the calibration, the
   camera and the element's scaling: a hairline of 1 stays one CSS pixel on a 2x screen. Dashes are
   in CSS pixels too. Pass the ratio each frame: SessionRenderOptions { pixel_ratio:
-  frame.info.pixel_ratio, ..Default::default() } (default 1; a value that is not a positive number
+  frame.info.surface_ratio(), ..Default::default() } (default 1; a value that is not a positive number
   counts as 1). Path shapes and text blocks' outlines honour it, and so does the line look: a
   LinePaint whose stroke is in CSS pixels draws one CSS-pixel line weight over the whole drawing,
   whatever its zoom. is_fixed_width() is true for it as for Fixed (it means "not
@@ -4265,12 +4736,47 @@ SVG DOCUMENTS: PARTS, AND THE DOCUMENT'S OWN ANIMATION (SMIL, CSS)
   DrawingSvgAspect Meet / Slice / Stretch / None      the same
   (no C# equivalent: the document's own animation)    plays by itself; shape.play_document_animations (default true),
                                                           shape.document_time_offset; svg.evaluate_animations(t)
+  (no C# equivalent: the box and what is drawn)       svg.declares_size() / svg.drawn_bounds() / svg.natural_source() /
+                                                          svg.natural_bounds(); shape.source (default None),
+                                                          shape.clip_to_document (default false); list.drawn_bounds()
   PICTURES IN A DOCUMENT: <image> is never decoded or fetched by the crate. shape.image_requests()
   lists what the document wants (SvgImageSource::Href(href) / Encoded { format, bytes }); hand over
   a picture with shape.set_image(&source, ImageSource) or set_image_href(href, ImageSource) - any
   ImageSource: decoded pixels (the picture-pixels form from the backend) or a PNG or JPEG file's
   bytes read with ImageSource::from_png / from_jpeg (see PICTURES AND SPRITES) - stretched over the
   image's box as the document places it. Without a picture it is not drawn (reported).
+  THE DOCUMENT'S BOX AND WHAT IS DRAWN (no C# equivalent; nothing changes unless you set them):
+    - svg.bounds() is the document's box, (0, 0) and its size. svg.declares_size() says whether the
+      document fixes that box itself (a viewBox, or a width and a height that are not percentages).
+      When it does not, the box is taken from the drawing: from (0, 0) to the bottom-right corner of
+      what is drawn (or a default size when that corner is not below and right of the origin) - so a
+      symbol drawn centred on (0, 0) shows only its bottom-right quarter, and one drawn at negative
+      coordinates shows nothing, here as in a browser.
+    - svg.drawn_bounds() is the box of what the document draws as loaded (without its own
+      animations or part overrides), in document coordinates: fills by their geometry, strokes by
+      their outline (width, caps, joins, dashes), images by their box, kept inside clips and mask
+      regions, grown by a blur's reach, mask content left out; None when nothing is drawn. It is
+      worked out once. SvgDrawList::drawn_bounds() measures any walked list the same way (a frame of
+      an animated document, in the walk's coordinates).
+    - svg.natural_source() is the rectangle to show a document that does NOT declare its size: the
+      drawn bounds joined with the origin (0, 0) - the .NET GameEngine's rule for such files. A
+      drawing at negative coordinates is pulled whole into view, one around the origin is kept
+      whole, one offset to the positive side stays where the document puts it. None when the
+      document declares its size (its own box is the one to show) or draws nothing.
+      svg.natural_bounds() is natural_source() or else bounds(): the aspect for a texture.
+    - shape.source (default None: the document's box) is the document rectangle fitted into the
+      destination, in every fit mode; content_bounds, get_bounds, map_to_calibrated and the clip
+      follow it. A rectangle without a positive size counts as None.
+    - shape.clip_to_document (default false) clips the drawing to the fitted box (the source's, or
+      the document's) with Meet, Stretch and None, as a browser clips an SVG to its viewport.
+      Without it, art that bleeds past its document box is drawn past it - into the destination's
+      margins, or beyond the destination. Slice always clips to the destination.
+    Drawing a size-less symbol into a texture of its own, once (DRAWING WITHOUT A CANVAS):
+      let b = svg.natural_bounds();                     // the texture's aspect: b.width / b.height
+      let mut shape = DrawingSvgShape::new(svg.clone(), RectangleF::new(0.0, 0.0, w, h), DrawingSvgAspect::Stretch);
+      shape.source = svg.natural_source();
+      shape.clip_to_document = true;
+      session.draw_svg_shape(shape);                    // then session.render(..) and OffscreenRenderer::render(..)
   SVG TEXT is laid out by usvg (anchors, tspans, textPath, letter and word spacing, decorations) in
   the fonts DrawingSvgOptions::fonts supplies and drawn as the paths usvg makes of the glyph outlines
   (unhinted). A family the fonts lack is drawn in DrawingSvgOptions::font_family (default: the first
@@ -5596,8 +6102,15 @@ COMMON PITFALLS TO AVOID
     * Calling Register() AFTER MaterializeAsync. The bundle is then not part
       of that build, and the frontend's dependencies are "no matching
       package". Register first.
-    * Using CrateMode.ApplicationAddsCrates with `codebrix-webgpu`. It is not
-      on crates.io; cargo cannot find it in that mode.
+    * In CrateMode.ApplicationAddsCrates, "The frontend ... asks, through its
+      own crates, for versions of crates that the platform or a registered
+      crate bundle provides in other versions": a crate the application
+      added needs another version of a crate this package or the platform
+      provides (wgpu, glam, harfrust, web-sys ...) in a copy the frontend
+      build would compile. Fix: a release of that crate that accepts the
+      provided version. "... names crates that come from neither crates.io
+      nor a path crate of its own" is a git dependency or another registry:
+      use a release on crates.io, or a path crate of the application's own.
     * A canvas that stands still once a clock provider is registered. Its
       clock FOLLOWS the shared timeline by default, and a timeline that has
       not started (sound in a browser starts only after a click, tap or key)
@@ -5619,6 +6132,12 @@ COMMON PITFALLS TO AVOID
       component cannot read it, only its children can).
     * Putting the content that needs WebGPU beside a WebGpuBoundary instead
       of inside it. Only the children are left out where WebGPU is missing.
+    * Drawing an SVG symbol that has no width, height or viewBox and is drawn
+      around (0, 0) by its document box. Only the part below and right of the
+      origin shows (all of it is outside when it sits at negative
+      coordinates), as in a browser. Set shape.source =
+      svg.natural_source() (SVG DOCUMENTS, THE DOCUMENT'S BOX AND WHAT IS
+      DRAWN); svg.declares_size() tells the two kinds of document apart.
     * Calling set_page_gpu_options() inside a component below the first
       WebGpuBoundary, or after it has appeared. The page has asked by then;
       call it at the top of the root component (use_hook).
@@ -5631,12 +6150,34 @@ COMMON PITFALLS TO AVOID
       premultiplied. The view encodes; the convention is premultiplied.
     * Reading each layer's own time. Use frame.info (the one clock) and the
       clock's named points, so that pausing and speed apply to every layer.
+      frame.info.timestamp_ms is the browser's, never paused or scaled: for
+      a per-frame call that wants it (an audio engine's update), never to
+      draw from.
+    * Stopping key presses with a keydown handler on an element AROUND the
+      canvas. Claim them from a layer instead (claims_key, KeyClaims): the
+      canvas prevents the browser's default action itself, and only while it
+      has the focus.
+    * Treating every PointerUp as a release. A cancelled pointer arrives as
+      a PointerUp with `cancelled: true`: end the drag, but count no click
+      or tap.
+    * Reading dx and dy for mouse look under pointer lock. They come from
+      the positions, which stand still under a lock; read movement_x and
+      movement_y - and lock the CANVAS (canvas.request_pointer_lock()), or
+      its moves never arrive.
+    * Scaling by frame.info.pixel_ratio on a canvas that can be larger than
+      the device's largest texture (a full-window canvas on a 5K screen).
+      Its surface was made smaller (surface_scale below 1); use
+      frame.info.surface_ratio(), which is pixel_ratio everywhere else.
+    * Building CanvasInput or FrameInfo values with struct literals (in
+      tests) or naming every field of an event without `..`. They gain
+      fields as the crate grows; such code then stops compiling.
     * Asking for a WebGL fallback. There is none; show the "WebGPU is not
       available in this browser" message instead.
     * Naming kurbo, peniko or another crate the Animation package carries
-      (harfrust, i_overlay, usvg, velato ...) in the frontend's own
-      Cargo.toml at another version than the package carries - or one the
-      WebGpu package carries (png, zune-jpeg) or the Graphics package (gltf).
+      (i_overlay, usvg, velato ...) in the frontend's own Cargo.toml at
+      another version than the package carries - or one the WebGpu package
+      carries (png, zune-jpeg, harfrust, ab_glyph_rasterizer) or the
+      Graphics package (gltf).
       The vendor folder holds only that version, and the platform's strict
       rule refuses another. Use the crates' re-exports
       (codebrix_webgpu_animation::kurbo, ::peniko) and their own API for the
@@ -5740,7 +6281,8 @@ COMMON PITFALLS TO AVOID
       with its square).
     * Sprites at the wrong size on a high-density screen. The batch works in
       the target's (device) pixels: begin with
-      Affine2::from_scale(Vec2::splat(pixel_ratio)) to draw in CSS pixels.
+      Affine2::from_scale(Vec2::splat(frame.info.surface_ratio())) to draw
+      in CSS pixels.
     * Expecting a factory to fail when WebGPU refuses its object. It returns
       the object; the error is queued (take_errors), or awaited with
       validate / build_checked / try_create_shader.
@@ -5809,6 +6351,21 @@ WHAT THIS PACKAGE DOES NOT DO
       application hands it. The only image file formats it decodes are PNG
       and JPEG (a JPEG's EXIF orientation is not applied); it never uses a
       system font. It ships no artwork and no brush styles.
+    * Wrapping text with layout_text or measure_text: they break only at
+      \n. For text in a box use layout_paragraph (and paragraph_quads to
+      draw it through the atlas); do not wrap by measuring words one by one
+      - a line shaped as a whole is kerned across its words.
+    * Treating a paragraph's origin as the box's top-left corner: it is the
+      FIRST BASELINE (the box's top is `ascent` above it), as for every text
+      of codebrix_webgpu::text.
+    * Matching TextAlign or LineEnd without a `_` arm: both are
+      #[non_exhaustive] (Justify may come).
+    * Expecting right-to-left and left-to-right runs on one paragraph line
+      to be reordered: there is no bidirectional algorithm; each line is one
+      run in the direction of its first strong character.
+    * Rounding a ParagraphGlyph's position before drawing outlines: it is
+      exact on purpose, so that the drawn outlines are what was measured;
+      the atlas quads (paragraph_quads) are the snapped form.
     * Water that comes from a simulation (an application's texture, such as
       the Graphics package's wave field) cannot be rewound: only the ripple
       field and pictures drawn from the time are exact under seeking.
@@ -5892,7 +6449,7 @@ QUICK REFERENCE CARD
                                               //   webgpu-crates.zip
 
   FRONTEND Cargo.toml
-    codebrix-webgpu = "..."                   // default crate mode only
+    codebrix-webgpu = "..."                   // in either crate mode
     codebrix-webgpu-graphics = "..."          // with the Graphics package
     codebrix-webgpu-animation = "..."         // with the Animation package
 
@@ -5918,6 +6475,20 @@ QUICK REFERENCE CARD
     codebrix_webgpu::wgpu, codebrix_webgpu::math::{Vec3, Mat4, Quat}
     decode_png(&b)? / decode_jpeg(&b)? / decode_image(&b)?   // -> DecodedImage
         // { width, height, rgba }: straight RGBA8, rows top down
+    text::Font::from_bytes(bytes)?            // never a system font, no fallback
+    text::measure_text(&font, s, size, &ShapingOptions::default())   // widths, metrics
+    atlas.layout_text(&font, s, size_px, &opts)?   // -> TextQuads { quads, lines, .. }
+    layout_paragraph(&font, s, size_px, &ParagraphOptions { width, align: TextAlign::Center, ..Default::default() })
+        // -> Paragraph { glyphs (exact pens, for outlines), lines, truncated, .. }
+    atlas.paragraph_quads(&font, &paragraph)?      // the same layout as atlas quads
+    fit_paragraph(&font, s, min_px, max_px, &options)   // -> ParagraphFit { size, fits, paragraph }
+    atlas.take_dirty() / atlas.upload_to(queue, &tex)?   // the caller uploads
+    CanvasInput::KeyDown { code, repeat, modifiers, .. }  // physical key, auto-repeat, Shift/Ctrl/Alt/Meta
+    fn claims_key(&mut self, code, modifiers) -> bool   // KeyClaims::of(["Tab"]).claims(code, modifiers)
+    CanvasInput::PointerMove { movement_x, movement_y, pointer_locked, .. }  // mouse look
+    CanvasInput::PointerUp { cancelled: true, .. }     // cancelled: no click, no tap
+    frame.info.timestamp_ms                    // the rAF timestamp: audio.update(ts)
+    frame.info.surface_ratio()                 // surface px per CSS px (css_width, surface_scale)
     CanvasInput::PointerMove { buttons, kind, modifiers, .. }  // match with ..
     WebGpuCanvas { suppress_context_menu: false, .. }  // keep the browser menu
     CanvasInput::PointerDown { tap_count: 2, .. }      // double-click / tap
@@ -6064,6 +6635,7 @@ QUICK REFERENCE CARD
     let svg = Arc::new(DrawingSvg::from_svg(&markup, &DrawingSvgOptions { fonts, ..Default::default() })?); svg.report()
     let id = session.draw_svg(&svg, dest, DrawingSvgAspect::Meet)   // plays the document's own SMIL / CSS at the session's time
     shape.bind_part("hand", AnimatedProperty::Rotation, track)?; session.draw_svg_shape(shape); shape.set_image_href(href, pixels)
+    shape.source = svg.natural_source(); shape.clip_to_document = true   // a size-less symbol shown whole, clipped as a browser clips
     let lottie = Arc::new(DrawingLottie::load(&json_bytes, &DrawingLottieOptions::default())?); lottie.report()   // dotLottie: unpack on the backend
     let id = session.draw_lottie(lottie, dest, DrawingLottieAspect::Meet, LottiePlayOptions { playback: LottiePlayback::PingPong, range: LottieRange::Marker("wave".into()), ..Default::default() })?
     for (name, t) in shape.marker_times() { clock.define_point(&name, t); }; shape.set_image("image_0", pixels)

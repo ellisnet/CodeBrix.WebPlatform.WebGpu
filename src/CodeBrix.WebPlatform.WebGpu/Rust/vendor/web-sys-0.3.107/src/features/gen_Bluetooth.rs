@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -21,7 +30,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type Bluetooth;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -37,7 +45,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onavailabilitychanged(this: &Bluetooth) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         setter,
@@ -53,7 +60,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onavailabilitychanged(this: &Bluetooth, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "BluetoothDevice")]
     #[wasm_bindgen(method, getter, js_class = "Bluetooth", js_name = "referringDevice")]
     #[doc = "Getter for the `referringDevice` field of this object."]
@@ -65,7 +71,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn referring_device(this: &Bluetooth) -> Option<BluetoothDevice>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -81,7 +86,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onadvertisementreceived(this: &Bluetooth) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         setter,
@@ -97,7 +101,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onadvertisementreceived(this: &Bluetooth, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -113,7 +116,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn ongattserverdisconnected(this: &Bluetooth) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         setter,
@@ -129,7 +131,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_ongattserverdisconnected(this: &Bluetooth, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -145,7 +146,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn oncharacteristicvaluechanged(this: &Bluetooth) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         setter,
@@ -161,7 +161,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_oncharacteristicvaluechanged(this: &Bluetooth, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "Bluetooth", js_name = "onserviceadded")]
     #[doc = "Getter for the `onserviceadded` field of this object."]
     #[doc = ""]
@@ -172,7 +171,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onserviceadded(this: &Bluetooth) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "Bluetooth", js_name = "onserviceadded")]
     #[doc = "Setter for the `onserviceadded` field of this object."]
     #[doc = ""]
@@ -183,7 +181,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onserviceadded(this: &Bluetooth, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "Bluetooth", js_name = "onservicechanged")]
     #[doc = "Getter for the `onservicechanged` field of this object."]
     #[doc = ""]
@@ -194,7 +191,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onservicechanged(this: &Bluetooth) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "Bluetooth", js_name = "onservicechanged")]
     #[doc = "Setter for the `onservicechanged` field of this object."]
     #[doc = ""]
@@ -205,7 +201,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onservicechanged(this: &Bluetooth, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "Bluetooth", js_name = "onserviceremoved")]
     #[doc = "Getter for the `onserviceremoved` field of this object."]
     #[doc = ""]
@@ -216,7 +211,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onserviceremoved(this: &Bluetooth) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "Bluetooth", js_name = "onserviceremoved")]
     #[doc = "Setter for the `onserviceremoved` field of this object."]
     #[doc = ""]
@@ -227,7 +221,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onserviceremoved(this: &Bluetooth, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "Bluetooth", js_name = "getAvailability")]
     #[doc = "The `getAvailability()` method."]
     #[doc = ""]
@@ -238,7 +231,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn get_availability(this: &Bluetooth) -> ::js_sys::Promise<::js_sys::Boolean>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "BluetoothDevice")]
     #[wasm_bindgen(method, js_class = "Bluetooth", js_name = "getDevices")]
     #[doc = "The `getDevices()` method."]
@@ -250,7 +242,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn get_devices(this: &Bluetooth) -> ::js_sys::Promise<::js_sys::Array<BluetoothDevice>>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "BluetoothDevice", feature = "RequestDeviceOptions",))]
     #[wasm_bindgen(method, js_class = "Bluetooth", js_name = "requestDevice")]
     #[doc = "The `requestDevice()` method."]

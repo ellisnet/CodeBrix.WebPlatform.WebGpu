@@ -13,11 +13,11 @@ use crate::context::GpuContext;
 use crate::drag::DragTracker;
 use crate::frame_loop::FrameLoop;
 use crate::idle::{IdleWatch, Shown};
-use crate::input::{is_canvas_key, modifier_keys, pointer_button, pointer_buttons, pointer_kind, wheel_in_pixels, CanvasInput, PointerButton};
+use crate::input::{keeps_from_page, modifier_keys, pointer_button, pointer_buttons, pointer_kind, wheel_in_pixels, CanvasInput, ModifierKeys, PointerButton};
 use crate::layers::{CanvasLayers, LayerState};
 use crate::page_compose::PageCompose;
 use crate::renderer::{CanvasFrame, CanvasTarget, FrameInfo, RendererHandle, SurfaceFailure};
-use crate::sizing::{pixel_ratio, surface_size};
+use crate::sizing::{pixel_ratio, surface_size, SurfaceSize};
 use crate::taps::{TapCounter, TapOptions};
 
 /// Draws a canvas's `layers` (bottom first) every animation frame, through `context`'s device,
@@ -45,17 +45,26 @@ use crate::taps::{TapCounter, TapOptions};
 /// The component carries no styling of its own: size and style the canvas with `class` (the
 /// application's CSS classes) or `style`. The surface follows the canvas's DISPLAYED size times
 /// the browser's device pixel ratio, so it stays sharp when the window or the zoom changes; a
-/// canvas without a displayed size draws nothing. When it is mounted the host sets the canvas's
+/// canvas without a displayed size draws nothing. A surface that would be larger than the
+/// device's largest texture is made smaller by ONE factor on both sides, so it keeps the canvas's
+/// aspect (the browser stretches it over the canvas); each frame says so
+/// ([`FrameInfo::surface_scale`], with the displayed size in `css_width` / `css_height`). When it is mounted the host sets the canvas's
 /// `touch-action` to `none` through the element's style object (a drag on a touch screen then
 /// reaches the layers instead of scrolling the page); that is not an inline style attribute, so
 /// a strict Content-Security-Policy allows it. The canvas takes the keyboard focus when it is
 /// pressed, so that key input reaches the layers, and while it has the focus the arrow keys and
-/// the space bar do not scroll the page; nor does the wheel over it. Pressing the middle button on
+/// the space bar do not scroll the page (alone or with Shift; with Alt, Ctrl or Meta held they
+/// keep the browser's meaning - Alt+Left is Back); nor does the wheel over it. A layer may CLAIM further keys
+/// by their physical code ([`CanvasRenderer::claims_key`](crate::CanvasRenderer::claims_key),
+/// [`KeyClaims`](crate::KeyClaims)): the canvas then keeps those presses from the page too. Pressing the middle button on
 /// the canvas starts no autoscroll (the press is the layers'), and with `suppress_context_menu`
 /// (the default) a right-click opens no browser menu over it, so that a right-button drag reaches
 /// the layers too. Every pointer event says which buttons are down, the kind of pointer and the
 /// modifier keys held ([`CanvasInput`]), and a press says its place in a series of quick presses
-/// (a double-click or a double tap: `tap_count`, with the window of `tap_options`).
+/// (a double-click or a double tap: `tap_count`, with the window of `tap_options`); a move carries
+/// the browser's own movement values (`movement_x`, `movement_y`, which keep counting under
+/// pointer lock) and whether the pointer is locked; a release says whether the browser cancelled
+/// the pointer (`cancelled`); key events carry the modifier keys as well.
 ///
 /// A DECORATIVE CANVAS (Not in C#): with `interactive: false` the canvas is not part of the
 /// page's interaction at all - it takes no focus (no `tabindex`), keeps the page's own
@@ -204,34 +213,34 @@ pub fn WebGpuCanvas(
                 let mut host = host.borrow_mut();
                 (host.drag.moved(id, point.x, point.y, pressed), host.input_layers(&layers))
             };
-            let input = CanvasInput::PointerMove { x: point.x, y: point.y, dx, dy, pressed, pointer_id: id, buttons, kind: pointer_kind(&event.pointer_type()), modifiers: modifier_keys(event.modifiers()) };
+            let (movement_x, movement_y) = browser_movement(&event);
+            let input = CanvasInput::PointerMove {
+                x: point.x,
+                y: point.y,
+                dx,
+                dy,
+                pressed,
+                pointer_id: id,
+                buttons,
+                kind: pointer_kind(&event.pointer_type()),
+                modifiers: modifier_keys(event.modifiers()),
+                movement_x,
+                movement_y,
+                pointer_locked: pointer_locked(),
+            };
             send(&layers, &input);
         }
     };
     let pointer_up = {
         let host = host.clone();
         let layers = layers.clone();
-        move |event: PointerEvent| {
-            let point = event.element_coordinates();
-            let id = event.pointer_id();
-            let layers = {
-                let mut host = host.borrow_mut();
-                host.drag.release(id);
-                host.input_layers(&layers)
-            };
-            let input = CanvasInput::PointerUp {
-                x: point.x,
-                y: point.y,
-                pointer_id: id,
-                button: pointer_button(event.trigger_button()),
-                buttons: pointer_buttons(event.held_buttons()),
-                kind: pointer_kind(&event.pointer_type()),
-                modifiers: modifier_keys(event.modifiers()),
-            };
-            send(&layers, &input);
-        }
+        move |event: PointerEvent| pointer_released(&host, &layers, &event, false)
     };
-    let pointer_cancel = pointer_up.clone();
+    let pointer_cancel = {
+        let host = host.clone();
+        let layers = layers.clone();
+        move |event: PointerEvent| pointer_released(&host, &layers, &event, true)
+    };
     // The middle button's press is the layers': no autoscroll starts over the canvas.
     let mouse_down = move |event: MouseEvent| {
         if pointer_button(event.trigger_button()) == PointerButton::Middle {
@@ -258,18 +267,21 @@ pub fn WebGpuCanvas(
         let host = host.clone();
         let layers = layers.clone();
         move |event: KeyboardEvent| {
-            let key = event.key().to_string();
-            if is_canvas_key(&key) {
+            let (key, code, repeat) = (event.key().to_string(), event.code().to_string(), event.is_auto_repeating());
+            let modifiers = modifier_keys(event.modifiers());
+            let layers = host.borrow().input_layers(&layers);
+            // Decided before any layer sees the press: the canvas's own keys, or a layer's claim.
+            if keeps_from_page(&key, modifiers, claimed(&layers, &code, modifiers)) {
                 event.prevent_default();
             }
-            let layers = host.borrow().input_layers(&layers);
-            send(&layers, &CanvasInput::KeyDown { key });
+            send(&layers, &CanvasInput::KeyDown { key, code, repeat, modifiers });
         }
     };
     let key_up = move |event: KeyboardEvent| {
-        let key = event.key().to_string();
+        let (key, code) = (event.key().to_string(), event.code().to_string());
+        let modifiers = modifier_keys(event.modifiers());
         let layers = host.borrow().input_layers(&layers);
-        send(&layers, &CanvasInput::KeyUp { key });
+        send(&layers, &CanvasInput::KeyUp { key, code, modifiers });
     };
 
     if !interactive {
@@ -312,6 +324,46 @@ fn send(layers: &CanvasLayers, input: &CanvasInput) {
         layer.with(|r| r.input(input));
     }
     layers.request_redraw();
+}
+
+/// True when a layer claims the key press ([`CanvasRenderer::claims_key`]), asked bottom first
+/// until one does; a layer that is busy (an event that arrives while it draws) claims nothing.
+fn claimed(layers: &CanvasLayers, code: &str, modifiers: ModifierKeys) -> bool {
+    layers.snapshot().iter().any(|layer| layer.with(|r| r.claims_key(code, modifiers)).unwrap_or(false))
+}
+
+/// A pointer went up (`cancelled` false) or the browser cancelled it (true): the drag ends and the
+/// layers get a `PointerUp` that says which.
+fn pointer_released(host: &Rc<RefCell<Host>>, given: &CanvasLayers, event: &PointerEvent, cancelled: bool) {
+    let point = event.element_coordinates();
+    let id = event.pointer_id();
+    let layers = {
+        let mut host = host.borrow_mut();
+        host.drag.release(id);
+        host.input_layers(given)
+    };
+    let input = CanvasInput::PointerUp {
+        x: point.x,
+        y: point.y,
+        pointer_id: id,
+        button: pointer_button(event.trigger_button()),
+        buttons: pointer_buttons(event.held_buttons()),
+        kind: pointer_kind(&event.pointer_type()),
+        modifiers: modifier_keys(event.modifiers()),
+        cancelled,
+    };
+    send(&layers, &input);
+}
+
+/// The browser's own movement of a pointer event (its `movementX` and `movementY`); (0, 0) where
+/// the event is not the browser's (Dioxus gives no such value of its own).
+fn browser_movement(event: &PointerEvent) -> (f64, f64) {
+    event.data().downcast::<web_sys::PointerEvent>().map_or((0.0, 0.0), |e| (f64::from(e.movement_x()), f64::from(e.movement_y())))
+}
+
+/// True while the page's pointer is locked (the document has a pointer-lock element).
+fn pointer_locked() -> bool {
+    web_sys::window().and_then(|w| w.document()).and_then(|d| d.pointer_lock_element()).is_some()
 }
 
 /// The time of an input event, in milliseconds (the tap count's clock: the page's wall clock,
@@ -434,13 +486,15 @@ struct Presenter {
 }
 
 impl Presenter {
-    /// The canvas's displayed size in device pixels and the pixel ratio; None while the canvas
+    /// The surface for the canvas's displayed size (within the device's largest texture, the
+    /// aspect kept), the pixel ratio and the displayed size in CSS pixels; None while the canvas
     /// is not laid out.
-    fn wanted_size(&self) -> Option<(u32, u32, f64)> {
+    fn wanted_size(&self) -> Option<(SurfaceSize, f64, (f64, f64))> {
         let ratio = pixel_ratio(web_sys::window().map(|w| w.device_pixel_ratio()));
         let limit = self.context.device().limits().max_texture_dimension_2d;
-        let (width, height) = surface_size(self.canvas.client_width(), self.canvas.client_height(), ratio, limit)?;
-        Some((width, height, ratio))
+        let (css_width, css_height) = (self.canvas.client_width(), self.canvas.client_height());
+        let surface = surface_size(css_width, css_height, ratio, limit)?;
+        Some((surface, ratio, (f64::from(css_width), f64::from(css_height))))
     }
 
     /// Configures the surface on the first frame and again whenever the wanted size changes (or
@@ -490,9 +544,10 @@ impl Presenter {
     }
 
     fn frame(&mut self, time_ms: f64) {
-        let Some((width, height, pixel_ratio)) = self.wanted_size() else {
+        let Some((surface, pixel_ratio, (css_width, css_height))) = self.wanted_size() else {
             return;
         };
+        let (width, height) = (surface.width, surface.height);
         // Read before the layers draw: a change they make while drawing asks for the next frame.
         let shown = Shown { width, height, pixel_ratio, layers: self.layers.changes(), clock: self.clock.changes() };
         if !self.watch.decide(self.idle_when_paused.get(), self.clock.is_paused(), shown, time_ms) {
@@ -563,7 +618,7 @@ impl Presenter {
         let tick = self.clock.tick(time_ms);
         let points = self.clock.points();
         let timeline = self.clock.timeline();
-        let info = FrameInfo { number: tick.number, time: tick.time, delta: tick.delta, previous_time: tick.previous, width, height, pixel_ratio };
+        let info = FrameInfo { number: tick.number, time: tick.time, delta: tick.delta, previous_time: tick.previous, width, height, pixel_ratio, css_width, css_height, surface_scale: surface.scale, timestamp_ms: time_ms };
         let mut frame = CanvasFrame {
             context: &self.context,
             surface: &self.surface,
@@ -594,7 +649,8 @@ impl Presenter {
 
 #[cfg(test)]
 mod tests {
-    use super::Host;
+    use super::{claimed, Host};
+    use crate::input::{KeyClaims, ModifierKeys};
     use crate::layers::CanvasLayers;
     use crate::renderer::{CanvasFrame, CanvasRenderer, RendererHandle};
 
@@ -620,6 +676,31 @@ mod tests {
         assert!(before_mount == passed_later, "nothing is drawn yet: the render's layers");
         assert!(mounted == drawn, "the drawn layers, not the later render's");
         assert!(stopped == passed_later);
+    }
+
+    struct ClaimsTab;
+
+    impl CanvasRenderer for ClaimsTab {
+        fn render(&mut self, _frame: &mut CanvasFrame<'_>) {}
+
+        fn claims_key(&mut self, code: &str, modifiers: ModifierKeys) -> bool {
+            KeyClaims::of(["Tab"]).claims(code, modifiers)
+        }
+    }
+
+    #[test]
+    fn a_key_is_claimed_when_any_layer_claims_it() {
+        //Arrange
+        let nobody = CanvasLayers::new(vec![RendererHandle::new(Nothing), RendererHandle::new(Nothing)]);
+        let one = CanvasLayers::new(vec![RendererHandle::new(Nothing), RendererHandle::new(ClaimsTab)]);
+        let busy = RendererHandle::new(ClaimsTab);
+        let with_busy = CanvasLayers::single(busy.clone());
+        //Act + Assert
+        assert!(!claimed(&nobody, "Tab", ModifierKeys::NONE), "nothing changes while nobody claims");
+        assert!(claimed(&one, "Tab", ModifierKeys::NONE), "the upper layer's claim counts");
+        assert!(!claimed(&one, "KeyA", ModifierKeys::NONE));
+        assert!(!claimed(&one, "Tab", ModifierKeys { ctrl: true, ..ModifierKeys::NONE }));
+        assert_eq!(busy.with(|_| claimed(&with_busy, "Tab", ModifierKeys::NONE)), Some(false), "a busy layer claims nothing");
     }
 
     #[test]

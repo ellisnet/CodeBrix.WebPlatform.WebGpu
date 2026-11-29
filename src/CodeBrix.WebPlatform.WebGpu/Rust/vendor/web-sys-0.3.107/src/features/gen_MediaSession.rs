@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -20,7 +29,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type MediaSession;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "MediaMetadata")]
     #[wasm_bindgen(method, getter, js_class = "MediaSession", js_name = "metadata")]
     #[doc = "Getter for the `metadata` field of this object."]
@@ -32,7 +40,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn metadata(this: &MediaSession) -> Option<MediaMetadata>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "MediaMetadata")]
     #[wasm_bindgen(method, setter, js_class = "MediaSession", js_name = "metadata")]
     #[doc = "Setter for the `metadata` field of this object."]
@@ -44,7 +51,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_metadata(this: &MediaSession, value: Option<&MediaMetadata>);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "MediaSessionPlaybackState")]
     #[wasm_bindgen(method, getter, js_class = "MediaSession", js_name = "playbackState")]
     #[doc = "Getter for the `playbackState` field of this object."]
@@ -56,7 +62,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn playback_state(this: &MediaSession) -> MediaSessionPlaybackState;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "MediaSessionPlaybackState")]
     #[wasm_bindgen(method, setter, js_class = "MediaSession", js_name = "playbackState")]
     #[doc = "Setter for the `playbackState` field of this object."]
@@ -68,7 +73,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_playback_state(this: &MediaSession, value: MediaSessionPlaybackState);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "MediaSessionAction", feature = "MediaSessionActionDetails",))]
     #[wasm_bindgen(method, js_class = "MediaSession", js_name = "setActionHandler")]
     #[doc = "The `setActionHandler()` method."]
@@ -84,7 +88,6 @@ extern "C" {
         action: MediaSessionAction,
         handler: Option<&::js_sys::Function<fn(MediaSessionActionDetails) -> ::js_sys::Undefined>>,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "MediaSession", js_name = "setCameraActive")]
     #[doc = "The `setCameraActive()` method."]
     #[doc = ""]
@@ -95,7 +98,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_camera_active(this: &MediaSession, active: bool);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "MediaSession", js_name = "setMicrophoneActive")]
     #[doc = "The `setMicrophoneActive()` method."]
     #[doc = ""]
@@ -106,7 +108,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_microphone_active(this: &MediaSession, active: bool);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "MediaSession", js_name = "setPositionState")]
     #[doc = "The `setPositionState()` method."]
     #[doc = ""]
@@ -117,7 +118,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_position_state(this: &MediaSession);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "MediaPositionState")]
     #[wasm_bindgen(method, js_class = "MediaSession", js_name = "setPositionState")]
     #[doc = "The `setPositionState()` method."]

@@ -1,3 +1,13 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
@@ -93,7 +103,6 @@ extern "C" {
     #[doc = "*This API requires the following crate features to be activated: `RtcRtpEncodingParameters`, `RtcRtxParameters`*"]
     #[wasm_bindgen(method, setter = "rtx")]
     pub fn set_rtx(this: &RtcRtpEncodingParameters, val: &RtcRtxParameters);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `scalabilityMode` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `RtcRtpEncodingParameters`*"]
@@ -103,7 +112,6 @@ extern "C" {
     #[wasm_bindgen(method, getter = "scalabilityMode")]
     pub fn get_scalability_mode(this: &RtcRtpEncodingParameters)
         -> Option<::alloc::string::String>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `scalabilityMode` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `RtcRtpEncodingParameters`*"]
@@ -181,7 +189,6 @@ impl RtcRtpEncodingParameters {
         self.set_rtx(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_scalability_mode()` instead."]
     pub fn scalability_mode(&mut self, val: &str) -> &mut Self {
         self.set_scalability_mode(val);

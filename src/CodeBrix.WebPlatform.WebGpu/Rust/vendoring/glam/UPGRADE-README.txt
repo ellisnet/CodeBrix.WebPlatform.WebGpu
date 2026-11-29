@@ -35,9 +35,10 @@ WHAT TO CHECK WHEN UPGRADING
     changes to the meaning of the multiplication order or the matrix layout
     (AGENT-README.txt has a porting table from System.Numerics that must
     stay true).
-  - Resolve with the crate set's lock as the seed: the only change in
-    Cargo.lock must be glam (and any crate the new glam needs, each a
-    proposal to the owner). Vendor it, run the gate, regenerate the notices.
+  - Re-vendor with `LibraryChecker revendor webgpu` (it seeds the resolve
+    with the crate set's lock): the only change in Cargo.lock must be glam
+    (and any crate the new glam needs, each a proposal to the owner). Run the
+    gate, regenerate the notices.
   - ATTRIBUTION.md. glam carries code ported from other libraries, named in
     its ATTRIBUTION.md (each with its notice). The notices generator does not
     read that file, so its notices are carried verbatim in

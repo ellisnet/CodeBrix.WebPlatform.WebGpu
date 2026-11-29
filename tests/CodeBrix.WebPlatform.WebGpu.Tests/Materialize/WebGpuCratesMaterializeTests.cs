@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -290,14 +291,20 @@ public class WebGpuCratesMaterializeTests
             + "\n[patch.crates-io]\n" + SharedRustCrate.TypesCrateName + " = { path = \""
             + Path.Combine(_frontend.FrontendDirectory, "platform", SharedRustCrate.CrateName, SharedRustCrate.TypesFolderName).Replace('\\', '/') + "\" }\n");
 
+        var fonts = new Dictionary<string, string> { ["CODEBRIX_WEBGPU_TEST_FONTS"] = Path.Combine(AppContext.BaseDirectory, "Fonts") };
+
         //Act
         var run = await Cargo.RunAsync(crate, Path.Combine(_frontend.Folder, "cargo-target-host"),
-            new[] { "test", "--offline" }, TestContext.Current.CancellationToken);
+            new[] { "test", "--offline" }, fonts, TestContext.Current.CancellationToken);
 
         //Assert
         run.ExitCode.Should().Be(0, run.Output + run.Errors);
         run.Output.Should().Contain("test result: ok.");
         run.Output.Should().NotContain("FAILED");
+        run.Output.Should().Contain("text::tests::kerning_is_applied_and_can_be_switched_off ... ok", "the text tests run with the test project's fonts");
+        run.Output.Should().Contain("text::tests::laying_out_puts_quads_on_whole_pixels_and_keeps_each_glyph_once_per_size ... ok", "the glyph atlas tests run with the test project's fonts");
+        run.Output.Should().Contain("text::tests_atlas::the_atlas_grows_taller_then_wider_and_keeps_every_texel_where_it_was ... ok", "the font-free atlas tests run");
+        (run.Output + run.Errors).Should().NotContain("SKIPPED: no test font", "the test fonts are beside the test assembly");
         run.Errors.Should().NotContain("warning: `codebrix-webgpu`", "the first-party crate's tests compile without a warning");
     }
 }

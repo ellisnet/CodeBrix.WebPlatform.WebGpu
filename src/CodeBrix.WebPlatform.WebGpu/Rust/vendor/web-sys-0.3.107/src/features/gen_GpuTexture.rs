@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -20,7 +29,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type GpuTexture;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "GPUTexture", js_name = "width")]
     #[doc = "Getter for the `width` field of this object."]
     #[doc = ""]
@@ -31,7 +39,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn width(this: &GpuTexture) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "GPUTexture", js_name = "height")]
     #[doc = "Getter for the `height` field of this object."]
     #[doc = ""]
@@ -42,7 +49,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn height(this: &GpuTexture) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -58,7 +64,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn depth_or_array_layers(this: &GpuTexture) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "GPUTexture", js_name = "mipLevelCount")]
     #[doc = "Getter for the `mipLevelCount` field of this object."]
     #[doc = ""]
@@ -69,7 +74,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn mip_level_count(this: &GpuTexture) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "GPUTexture", js_name = "sampleCount")]
     #[doc = "Getter for the `sampleCount` field of this object."]
     #[doc = ""]
@@ -80,7 +84,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn sample_count(this: &GpuTexture) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuTextureDimension")]
     #[wasm_bindgen(method, getter, js_class = "GPUTexture", js_name = "dimension")]
     #[doc = "Getter for the `dimension` field of this object."]
@@ -92,7 +95,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn dimension(this: &GpuTexture) -> GpuTextureDimension;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuTextureFormat")]
     #[wasm_bindgen(method, getter, js_class = "GPUTexture", js_name = "format")]
     #[doc = "Getter for the `format` field of this object."]
@@ -104,7 +106,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn format(this: &GpuTexture) -> GpuTextureFormat;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "GPUTexture", js_name = "usage")]
     #[doc = "Getter for the `usage` field of this object."]
     #[doc = ""]
@@ -115,7 +116,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn usage(this: &GpuTexture) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -131,7 +131,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn texture_binding_view_dimension(this: &GpuTexture) -> ::wasm_bindgen::JsValue;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "GPUTexture", js_name = "label")]
     #[doc = "Getter for the `label` field of this object."]
     #[doc = ""]
@@ -142,7 +141,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn label(this: &GpuTexture) -> ::alloc::string::String;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "GPUTexture", js_name = "label")]
     #[doc = "Setter for the `label` field of this object."]
     #[doc = ""]
@@ -153,7 +151,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_label(this: &GpuTexture, value: &str);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuTextureView")]
     #[wasm_bindgen(catch, method, js_class = "GPUTexture", js_name = "createView")]
     #[doc = "The `createView()` method."]
@@ -165,7 +162,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn create_view(this: &GpuTexture) -> Result<GpuTextureView, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuTextureView", feature = "GpuTextureViewDescriptor",))]
     #[wasm_bindgen(catch, method, js_class = "GPUTexture", js_name = "createView")]
     #[doc = "The `createView()` method."]
@@ -180,7 +176,6 @@ extern "C" {
         this: &GpuTexture,
         descriptor: &GpuTextureViewDescriptor,
     ) -> Result<GpuTextureView, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "GPUTexture")]
     #[doc = "The `destroy()` method."]
     #[doc = ""]

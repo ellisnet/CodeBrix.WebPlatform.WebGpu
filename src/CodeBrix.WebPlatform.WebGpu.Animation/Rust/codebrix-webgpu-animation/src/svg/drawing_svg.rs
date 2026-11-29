@@ -4,7 +4,7 @@
 //! reads a file, fetches anything or reads a clock.
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use kurbo::Affine;
 use usvg::roxmltree;
@@ -34,6 +34,26 @@ pub struct DrawingSvg {
     scene: SvgScene,
     animations: SvgAnimations,
     warnings: Vec<DrawingSvgWarning>,
+    /// True when the root's own attributes fix the document's box (see
+    /// [`declares_size`](DrawingSvg::declares_size)).
+    declares_size: bool,
+    /// The box of what the document draws as loaded, worked out on first use.
+    drawn_bounds: OnceLock<Option<RectangleF>>,
+}
+
+/// True when the root element's attributes fix the document's box, by the rule usvg sizes a
+/// document by: a viewBox with a positive width and height, or a width and a height that are both
+/// lengths other than percentages. Otherwise (no viewBox, and a width or height missing, not
+/// readable or in percent) usvg takes the box from the drawing: from (0, 0) to the bottom-right
+/// corner of what it draws, or its default size when that corner is not below and right of the
+/// origin.
+fn root_declares_size(root: roxmltree::Node) -> bool {
+    let view_box = root.attribute("viewBox").and_then(|v| v.parse::<svgtypes::ViewBox>().ok()).map(|v| v.w > 0.0 && v.h > 0.0).unwrap_or(false);
+    if view_box {
+        return true;
+    }
+    let absolute = |name: &str| root.attribute(name).and_then(|v| v.parse::<svgtypes::Length>().ok()).map(|l| l.unit != svgtypes::LengthUnit::Percent).unwrap_or(false);
+    absolute("width") && absolute("height")
 }
 
 fn qualified_name_end(text: &str, start: usize) -> usize {
@@ -96,6 +116,7 @@ impl DrawingSvg {
         if doc.root_element().tag_name().name() != "svg" {
             return Err("The document's root element is not <svg>; pass an SVG document.".to_string());
         }
+        let declares_size = root_declares_size(doc.root_element());
         let mut text_seen = false;
         for e in doc.descendants().filter(|n| n.is_element()) {
             let name = e.tag_name().name();
@@ -355,7 +376,7 @@ impl DrawingSvg {
             }
             animations.css.extend(css_animation::element_animations(&id, &decls, &sheet, &mut warnings));
         }
-        Ok(DrawingSvg { scene, animations, warnings: warnings.items })
+        Ok(DrawingSvg { scene, animations, warnings: warnings.items, declares_size, drawn_bounds: OnceLock::new() })
     }
 
     /// Loads a document from UTF-8 bytes (C# `Load(Stream)`; compressed `.svgz` is not
@@ -373,6 +394,57 @@ impl DrawingSvg {
     /// The document's box in CSS pixels at 96 DPI (C# `Bounds`).
     pub fn bounds(&self) -> RectangleF {
         RectangleF::new(0.0, 0.0, self.scene.size.0 as f32, self.scene.size.1 as f32)
+    }
+
+    /// True when the document's root fixes its box itself (Not in C#): a viewBox, or a width and
+    /// a height that are not percentages. False when the box was taken from the drawing - no
+    /// viewBox, and a width or height missing or in percent: usvg then makes the box run from
+    /// (0, 0) to the bottom-right corner of what is drawn (or its default size when that corner
+    /// is not below and right of the origin), so a drawing at negative coordinates lies partly or
+    /// wholly outside [`bounds`](DrawingSvg::bounds). [`natural_source`](DrawingSvg::natural_source)
+    /// is the rectangle to show such a document by.
+    pub fn declares_size(&self) -> bool {
+        self.declares_size
+    }
+
+    /// The box of what the document DRAWS as loaded (Not in C#), in document coordinates: the
+    /// scene walked without its own animations and without part overrides, measured by
+    /// [`SvgDrawList::drawn_bounds`] (fills by their geometry, strokes by their outline with
+    /// width, caps, joins and dashes, images by their box; kept inside clips and mask regions,
+    /// grown by a blur's reach; mask content left out). None when nothing is drawn. It can lie
+    /// outside [`bounds`](DrawingSvg::bounds) (artwork that bleeds past its edge, or a size-less
+    /// document drawn around the origin). Worked out once, on the first call.
+    pub fn drawn_bounds(&self) -> Option<RectangleF> {
+        *self.drawn_bounds.get_or_init(|| {
+            self.walk(None, &[], Affine::IDENTITY).drawn_bounds().map(|r| RectangleF::new(r.x0 as f32, r.y0 as f32, r.width() as f32, r.height() as f32))
+        })
+    }
+
+    /// The rectangle of the document to fit into a destination, for a document that does NOT
+    /// declare its size (Not in C#; the rule of the .NET GameEngine's SVG rasteriser): the
+    /// [`drawn_bounds`](DrawingSvg::drawn_bounds) joined with the origin (0, 0). So a drawing
+    /// entirely at negative coordinates is pulled whole into view, one that straddles the origin
+    /// (a symbol drawn centred on (0, 0)) is kept whole, and one offset to the positive side
+    /// stays where the document puts it (its box still starts at the origin). None when the
+    /// document declares its size ([`declares_size`](DrawingSvg::declares_size): its own box is
+    /// the one to show, as a browser shows it) or draws nothing. Hand it to a shape with
+    /// `shape.source = svg.natural_source();` ([`DrawingSvgShape::source`](crate::svg::DrawingSvgShape::source)).
+    pub fn natural_source(&self) -> Option<RectangleF> {
+        if self.declares_size {
+            return None;
+        }
+        let b = self.drawn_bounds()?;
+        let (x0, y0) = (b.x.min(0.0), b.y.min(0.0));
+        let (x1, y1) = (b.right().max(0.0), b.bottom().max(0.0));
+        Some(RectangleF::new(x0, y0, x1 - x0, y1 - y0))
+    }
+
+    /// The rectangle a picture of the whole document shows (Not in C#):
+    /// [`natural_source`](DrawingSvg::natural_source) when there is one, otherwise
+    /// [`bounds`](DrawingSvg::bounds). Its width and height give the aspect of a texture the
+    /// document is drawn into.
+    pub fn natural_bounds(&self) -> RectangleF {
+        self.natural_source().unwrap_or_else(|| self.bounds())
     }
 
     /// What is not drawn or not played as written, deduplicated (C# `Warnings`).

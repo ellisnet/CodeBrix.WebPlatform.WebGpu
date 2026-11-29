@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -17,7 +26,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type AuthenticatorAssertionResponseJson;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `attestationObject` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticatorAssertionResponseJson`*"]
@@ -28,7 +36,6 @@ extern "C" {
     pub fn get_attestation_object(
         this: &AuthenticatorAssertionResponseJson,
     ) -> Option<::alloc::string::String>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `attestationObject` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticatorAssertionResponseJson`*"]
@@ -37,7 +44,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "attestationObject")]
     pub fn set_attestation_object(this: &AuthenticatorAssertionResponseJson, val: &str);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `authenticatorData` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticatorAssertionResponseJson`*"]
@@ -48,7 +54,6 @@ extern "C" {
     pub fn get_authenticator_data(
         this: &AuthenticatorAssertionResponseJson,
     ) -> ::alloc::string::String;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `authenticatorData` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticatorAssertionResponseJson`*"]
@@ -57,7 +62,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "authenticatorData")]
     pub fn set_authenticator_data(this: &AuthenticatorAssertionResponseJson, val: &str);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `clientDataJSON` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticatorAssertionResponseJson`*"]
@@ -68,7 +72,6 @@ extern "C" {
     pub fn get_client_data_json(
         this: &AuthenticatorAssertionResponseJson,
     ) -> ::alloc::string::String;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `clientDataJSON` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticatorAssertionResponseJson`*"]
@@ -77,7 +80,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "clientDataJSON")]
     pub fn set_client_data_json(this: &AuthenticatorAssertionResponseJson, val: &str);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `signature` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticatorAssertionResponseJson`*"]
@@ -86,7 +88,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "signature")]
     pub fn get_signature(this: &AuthenticatorAssertionResponseJson) -> ::alloc::string::String;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `signature` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticatorAssertionResponseJson`*"]
@@ -95,7 +96,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "signature")]
     pub fn set_signature(this: &AuthenticatorAssertionResponseJson, val: &str);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `userHandle` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticatorAssertionResponseJson`*"]
@@ -106,7 +106,6 @@ extern "C" {
     pub fn get_user_handle(
         this: &AuthenticatorAssertionResponseJson,
     ) -> Option<::alloc::string::String>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `userHandle` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticatorAssertionResponseJson`*"]
@@ -116,7 +115,6 @@ extern "C" {
     #[wasm_bindgen(method, setter = "userHandle")]
     pub fn set_user_handle(this: &AuthenticatorAssertionResponseJson, val: &str);
 }
-#[cfg(web_sys_unstable_apis)]
 impl AuthenticatorAssertionResponseJson {
     #[doc = "Construct a new `AuthenticatorAssertionResponseJson`."]
     #[doc = ""]
@@ -132,31 +130,26 @@ impl AuthenticatorAssertionResponseJson {
         ret.set_signature(signature);
         ret
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_attestation_object()` instead."]
     pub fn attestation_object(&mut self, val: &str) -> &mut Self {
         self.set_attestation_object(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_authenticator_data()` instead."]
     pub fn authenticator_data(&mut self, val: &str) -> &mut Self {
         self.set_authenticator_data(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_client_data_json()` instead."]
     pub fn client_data_json(&mut self, val: &str) -> &mut Self {
         self.set_client_data_json(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_signature()` instead."]
     pub fn signature(&mut self, val: &str) -> &mut Self {
         self.set_signature(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_user_handle()` instead."]
     pub fn user_handle(&mut self, val: &str) -> &mut Self {
         self.set_user_handle(val);

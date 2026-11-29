@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -20,7 +29,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type Highlight;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "Highlight", js_name = "size")]
     #[doc = "Getter for the `size` field of this object."]
     #[doc = ""]
@@ -31,7 +39,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn size(this: &Highlight) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "Highlight", js_name = "priority")]
     #[doc = "Getter for the `priority` field of this object."]
     #[doc = ""]
@@ -42,7 +49,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn priority(this: &Highlight) -> i32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "Highlight", js_name = "priority")]
     #[doc = "Setter for the `priority` field of this object."]
     #[doc = ""]
@@ -53,7 +59,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_priority(this: &Highlight, value: i32);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "HighlightType")]
     #[wasm_bindgen(method, getter, js_class = "Highlight", js_name = "type")]
     #[doc = "Getter for the `type` field of this object."]
@@ -65,7 +70,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn type_(this: &Highlight) -> HighlightType;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "HighlightType")]
     #[wasm_bindgen(method, setter, js_class = "Highlight", js_name = "type")]
     #[doc = "Setter for the `type` field of this object."]
@@ -77,7 +81,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_type(this: &Highlight, value: HighlightType);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AbstractRange")]
     #[wasm_bindgen(catch, constructor, variadic, js_class = "Highlight")]
     #[doc = "The `new Highlight(..)` constructor, creating a new instance of `Highlight`."]
@@ -89,7 +92,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn new(initial_ranges: &[AbstractRange]) -> Result<Highlight, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AbstractRange")]
     #[wasm_bindgen(method, js_class = "Highlight")]
     #[doc = "The `add()` method."]
@@ -101,7 +103,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn add(this: &Highlight, value: &AbstractRange) -> Highlight;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "Highlight")]
     #[doc = "The `clear()` method."]
     #[doc = ""]
@@ -112,7 +113,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn clear(this: &Highlight);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AbstractRange")]
     #[wasm_bindgen(method, js_class = "Highlight")]
     #[doc = "The `delete()` method."]
@@ -124,7 +124,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn delete(this: &Highlight, value: &AbstractRange) -> bool;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AbstractRange")]
     #[wasm_bindgen(catch, method, js_class = "Highlight", js_name = "forEach")]
     #[doc = "The `forEach()` method."]
@@ -139,7 +138,6 @@ extern "C" {
         this: &Highlight,
         callback: &::js_sys::Function<fn(AbstractRange) -> ::js_sys::Undefined>,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AbstractRange")]
     #[wasm_bindgen(method, js_class = "Highlight")]
     #[doc = "The `has()` method."]
@@ -151,7 +149,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn has(this: &Highlight, value: &AbstractRange) -> bool;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AbstractRange")]
     #[wasm_bindgen(method, js_class = "Highlight")]
     #[doc = "The `entries()` method."]
@@ -165,7 +162,6 @@ extern "C" {
     pub fn entries(
         this: &Highlight,
     ) -> ::js_sys::Iterator<::js_sys::ArrayTuple<(AbstractRange, AbstractRange)>>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AbstractRange")]
     #[wasm_bindgen(method, js_class = "Highlight")]
     #[doc = "The `keys()` method."]
@@ -177,7 +173,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn keys(this: &Highlight) -> ::js_sys::Iterator<AbstractRange>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AbstractRange")]
     #[wasm_bindgen(method, js_class = "Highlight")]
     #[doc = "The `values()` method."]

@@ -18,7 +18,7 @@ public class AnimationNoticesCheckTests
 
     private static readonly string NoticesFromProject = Path.Combine("Rust", "notices", "THIRD-PARTY-NOTICES-WebGpuAnimationCrates.txt");
 
-    private static string Header => string.Join("\n", AnimationNoticesCheck.RequiredWords) + "\n\n" + AnimationNoticesCheck.SkiaLicense + "\n\n" + AnimationNoticesCheck.UnicodeLicense;
+    private static string Header => string.Join("\n", AnimationNoticesCheck.RequiredWords) + "\n\n" + AnimationNoticesCheck.SkiaLicense;
 
     [Fact]
     public void Check_passes_for_a_header_with_every_entry_and_a_project_that_packs_the_notices()
@@ -34,7 +34,7 @@ public class AnimationNoticesCheckTests
     public void Check_fails_without_the_skia_licence_text()
     {
         //Act
-        var result = AnimationNoticesCheck.Check(string.Join("\n", AnimationNoticesCheck.RequiredWords) + "\n" + AnimationNoticesCheck.UnicodeLicense, "header.txt", Project, "Animation.csproj", NoticesFromProject);
+        var result = AnimationNoticesCheck.Check(string.Join("\n", AnimationNoticesCheck.RequiredWords), "header.txt", Project, "Animation.csproj", NoticesFromProject);
 
         //Assert
         result.Passed.Should().BeFalse();
@@ -42,14 +42,14 @@ public class AnimationNoticesCheckTests
     }
 
     [Fact]
-    public void Check_fails_without_the_unicode_licence_text_for_harfrusts_tables()
+    public void Check_fails_when_the_header_does_not_point_at_the_webgpu_notices_for_the_text_crates()
     {
         //Act
-        var result = AnimationNoticesCheck.Check(string.Join("\n", AnimationNoticesCheck.RequiredWords) + "\n" + AnimationNoticesCheck.SkiaLicense, "header.txt", Project, "Animation.csproj", NoticesFromProject);
+        var result = AnimationNoticesCheck.Check(Header.Replace("THIRD-PARTY-NOTICES-WebGpuCrates.txt", "elsewhere", System.StringComparison.Ordinal), "header.txt", Project, "Animation.csproj", NoticesFromProject);
 
         //Assert
         result.Passed.Should().BeFalse();
-        result.Problems.Single().Should().Contain("UNICODE LICENSE V3").And.Contain("harfrust");
+        result.Problems.Single().Should().Contain("THIRD-PARTY-NOTICES-WebGpuCrates.txt").And.Contain("text crates");
     }
 
     [Fact]

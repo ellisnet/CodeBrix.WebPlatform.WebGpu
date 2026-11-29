@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(extends = "::js_sys::Object", js_name = "GPUColorDict")]
@@ -14,7 +23,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type GpuColorDict;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `a` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuColorDict`*"]
@@ -23,7 +31,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "a")]
     pub fn get_a(this: &GpuColorDict) -> f64;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `a` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuColorDict`*"]
@@ -32,7 +39,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "a")]
     pub fn set_a(this: &GpuColorDict, val: f64);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `b` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuColorDict`*"]
@@ -41,7 +47,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "b")]
     pub fn get_b(this: &GpuColorDict) -> f64;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `b` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuColorDict`*"]
@@ -50,7 +55,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "b")]
     pub fn set_b(this: &GpuColorDict, val: f64);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `g` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuColorDict`*"]
@@ -59,7 +63,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "g")]
     pub fn get_g(this: &GpuColorDict) -> f64;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `g` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuColorDict`*"]
@@ -68,7 +71,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "g")]
     pub fn set_g(this: &GpuColorDict, val: f64);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `r` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuColorDict`*"]
@@ -77,7 +79,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "r")]
     pub fn get_r(this: &GpuColorDict) -> f64;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `r` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `GpuColorDict`*"]
@@ -87,7 +88,6 @@ extern "C" {
     #[wasm_bindgen(method, setter = "r")]
     pub fn set_r(this: &GpuColorDict, val: f64);
 }
-#[cfg(web_sys_unstable_apis)]
 impl GpuColorDict {
     #[doc = "Construct a new `GpuColorDict`."]
     #[doc = ""]
@@ -104,25 +104,21 @@ impl GpuColorDict {
         ret.set_r(r);
         ret
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_a()` instead."]
     pub fn a(&mut self, val: f64) -> &mut Self {
         self.set_a(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_b()` instead."]
     pub fn b(&mut self, val: f64) -> &mut Self {
         self.set_b(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_g()` instead."]
     pub fn g(&mut self, val: f64) -> &mut Self {
         self.set_g(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_r()` instead."]
     pub fn r(&mut self, val: f64) -> &mut Self {
         self.set_r(val);

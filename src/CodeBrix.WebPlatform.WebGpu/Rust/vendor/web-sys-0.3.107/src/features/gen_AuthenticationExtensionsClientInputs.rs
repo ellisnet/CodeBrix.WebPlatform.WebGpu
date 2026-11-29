@@ -1,3 +1,13 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
@@ -47,7 +57,6 @@ extern "C" {
     #[doc = "*This API requires the following crate features to be activated: `AuthenticationExtensionsClientInputs`*"]
     #[wasm_bindgen(method, setter = "credProps")]
     pub fn set_cred_props(this: &AuthenticationExtensionsClientInputs, val: bool);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsDevicePublicKeyInputs")]
     #[doc = "Get the `devicePubKey` field of this object."]
     #[doc = ""]
@@ -59,7 +68,6 @@ extern "C" {
     pub fn get_device_pub_key(
         this: &AuthenticationExtensionsClientInputs,
     ) -> Option<AuthenticationExtensionsDevicePublicKeyInputs>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsDevicePublicKeyInputs")]
     #[doc = "Change the `devicePubKey` field of this object."]
     #[doc = ""]
@@ -89,7 +97,6 @@ extern "C" {
         this: &AuthenticationExtensionsClientInputs,
         val: &AuthenticationExtensionsLargeBlobInputs,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsPrfInputs")]
     #[doc = "Get the `prf` field of this object."]
     #[doc = ""]
@@ -101,7 +108,6 @@ extern "C" {
     pub fn get_prf(
         this: &AuthenticationExtensionsClientInputs,
     ) -> Option<AuthenticationExtensionsPrfInputs>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsPrfInputs")]
     #[doc = "Change the `prf` field of this object."]
     #[doc = ""]
@@ -149,7 +155,6 @@ impl AuthenticationExtensionsClientInputs {
         self.set_cred_props(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsDevicePublicKeyInputs")]
     #[deprecated = "Use `set_device_pub_key()` instead."]
     pub fn device_pub_key(
@@ -165,7 +170,6 @@ impl AuthenticationExtensionsClientInputs {
         self.set_large_blob(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsPrfInputs")]
     #[deprecated = "Use `set_prf()` instead."]
     pub fn prf(&mut self, val: &AuthenticationExtensionsPrfInputs) -> &mut Self {

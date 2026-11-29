@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -17,7 +26,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type ClipboardPermissionDescriptor;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "PermissionName")]
     #[doc = "Get the `name` field of this object."]
     #[doc = ""]
@@ -27,7 +35,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "name")]
     pub fn get_name(this: &ClipboardPermissionDescriptor) -> PermissionName;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "PermissionName")]
     #[doc = "Change the `name` field of this object."]
     #[doc = ""]
@@ -37,7 +44,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "name")]
     pub fn set_name(this: &ClipboardPermissionDescriptor, val: PermissionName);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `allowWithoutGesture` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `ClipboardPermissionDescriptor`*"]
@@ -46,7 +52,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "allowWithoutGesture")]
     pub fn get_allow_without_gesture(this: &ClipboardPermissionDescriptor) -> Option<bool>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `allowWithoutGesture` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `ClipboardPermissionDescriptor`*"]
@@ -56,7 +61,6 @@ extern "C" {
     #[wasm_bindgen(method, setter = "allowWithoutGesture")]
     pub fn set_allow_without_gesture(this: &ClipboardPermissionDescriptor, val: bool);
 }
-#[cfg(web_sys_unstable_apis)]
 impl ClipboardPermissionDescriptor {
     #[cfg(feature = "PermissionName")]
     #[doc = "Construct a new `ClipboardPermissionDescriptor`."]
@@ -71,14 +75,12 @@ impl ClipboardPermissionDescriptor {
         ret.set_name(name);
         ret
     }
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "PermissionName")]
     #[deprecated = "Use `set_name()` instead."]
     pub fn name(&mut self, val: PermissionName) -> &mut Self {
         self.set_name(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_allow_without_gesture()` instead."]
     pub fn allow_without_gesture(&mut self, val: bool) -> &mut Self {
         self.set_allow_without_gesture(val);

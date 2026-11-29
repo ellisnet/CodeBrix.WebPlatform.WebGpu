@@ -28,10 +28,10 @@ impl LayerTime {
     }
 
     /// The frame as the layer sees it at `scale`: its time, delta and previous time on the layer's
-    /// line (the frame's number, size and pixel ratio are the clock's). A scale that differs from
-    /// the last frame's continues from the layer's time at that frame; a layer that has not drawn
-    /// yet takes the scale from the clock's time 0, so that its time is the scale times the
-    /// clock's.
+    /// line (the frame's number, size, pixel ratio and browser timestamp are the clock's). A scale
+    /// that differs from the last frame's continues from the layer's time at that frame; a layer
+    /// that has not drawn yet takes the scale from the clock's time 0, so that its time is the
+    /// scale times the clock's.
     pub(crate) fn frame(&mut self, scale: f64, info: FrameInfo) -> FrameInfo {
         if scale != self.scale {
             if let Some(last) = self.last_clock {
@@ -51,7 +51,7 @@ mod tests {
     use crate::renderer::FrameInfo;
 
     fn info(number: u64, time: f64, delta: f64, previous_time: Option<f64>) -> FrameInfo {
-        FrameInfo { number, time, delta, previous_time, width: 800, height: 600, pixel_ratio: 2.0 }
+        FrameInfo { number, time, delta, previous_time, width: 800, height: 600, pixel_ratio: 2.0, css_width: 400.0, css_height: 300.0, surface_scale: 1.0, timestamp_ms: 1000.0 + number as f64 * 16.0 }
     }
 
     fn close(a: f64, b: f64) -> bool {
@@ -77,6 +77,7 @@ mod tests {
         assert_eq!((first.time, first.delta, first.previous_time), (0.0, 0.0, None));
         assert_eq!((second.time, second.delta, second.previous_time), (1.0, 1.0, Some(0.0)));
         assert_eq!((second.number, second.width, second.height, second.pixel_ratio), (2, 800, 600, 2.0), "the rest is the clock's frame");
+        assert_eq!(second.timestamp_ms, 1032.0, "the browser's timestamp is never scaled");
     }
 
     #[test]

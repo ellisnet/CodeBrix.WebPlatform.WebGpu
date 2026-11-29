@@ -16,7 +16,7 @@
       project file (build/GraphicsDemo.BuildFrontend): published, from nuget.org. The sample takes
       this repository's packages as PACKAGES, never as project references into src/.
     -->
-    <WebGpuPackageVersion>1.0.332.652</WebGpuPackageVersion>
+    <WebGpuPackageVersion>1.0.333.430</WebGpuPackageVersion>
   </PropertyGroup>
 
   <ItemGroup>

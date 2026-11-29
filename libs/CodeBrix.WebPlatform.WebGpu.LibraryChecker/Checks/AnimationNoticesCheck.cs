@@ -18,13 +18,15 @@ namespace CodeBrix.WebPlatform.WebGpu.LibraryChecker.Checks;
 /// lines vello marks as coming from Skia (BSD-3-Clause). Checked: the header exists; it names the
 /// crate as this repository's own under Apache-2.0; it has the vello entry (the two crates, the
 /// licence elected, the copyright line, the files of ours that hold the material) and the Skia
-/// entry with Skia's BSD-3-Clause licence text verbatim; and the Animation project packs the
-/// generated file beside its archive (tools/webgpu-animation-crates).
+/// entry with Skia's BSD-3-Clause licence text verbatim; it points at the WebGpu package's notices
+/// for the text crates (harfrust, read-fonts, font-types: the WebGpu package's, whose header
+/// carries their entries and the Unicode licence - <see cref="WebGpuNoticesCheck"/>); and the
+/// Animation project packs the generated file beside its archive (tools/webgpu-animation-crates).
 /// </summary>
 public static class AnimationNoticesCheck
 {
     /// <summary>The check's name.</summary>
-    public const string Name = "Notices: the Animation package's notices header has the entries of its crate's outside sources (vello, Skia) and of harfrust's Unicode data, and the notices are packed";
+    public const string Name = "Notices: the Animation package's notices header has the entries of its crate's outside sources (vello, Skia), points at the WebGpu package's notices for the text crates, and the notices are packed";
 
     /// <summary>The folder inside the Animation package that holds the archive and the notices.</summary>
     public const string PackagePath = "tools/webgpu-animation-crates";
@@ -65,54 +67,6 @@ public static class AnimationNoticesCheck
         OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         """;
 
-    /// <summary>
-    /// The Unicode licence (UNICODE LICENSE V3) that the header must carry verbatim for the Unicode
-    /// data harfrust's compiled tables are generated from (the text the platform's unicode-ident
-    /// crate carries as LICENSE-UNICODE; compared with the line breaks and runs of spaces made one
-    /// space).
-    /// </summary>
-    public const string UnicodeLicense = """
-        UNICODE LICENSE V3
-
-        COPYRIGHT AND PERMISSION NOTICE
-
-        Copyright © 1991-2023 Unicode, Inc.
-
-        NOTICE TO USER: Carefully read the following legal agreement. BY
-        DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
-        SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
-        TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
-        DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
-
-        Permission is hereby granted, free of charge, to any person obtaining a
-        copy of data files and any associated documentation (the "Data Files") or
-        software and any associated documentation (the "Software") to deal in the
-        Data Files or Software without restriction, including without limitation
-        the rights to use, copy, modify, merge, publish, distribute, and/or sell
-        copies of the Data Files or Software, and to permit persons to whom the
-        Data Files or Software are furnished to do so, provided that either (a)
-        this copyright and permission notice appear with all copies of the Data
-        Files or Software, or (b) this copyright and permission notice appear in
-        associated Documentation.
-
-        THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
-        KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-        MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
-        THIRD PARTY RIGHTS.
-
-        IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
-        BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
-        OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
-        WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
-        ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
-        FILES OR SOFTWARE.
-
-        Except as contained in this notice, the name of a copyright holder shall
-        not be used in advertising or otherwise to promote the sale, use or other
-        dealings in these Data Files or Software without prior written
-        authorization of the copyright holder.
-        """;
-
     /// <summary>The words the header must hold: the crate, its licence, the vello entry and the Skia entry.</summary>
     public static readonly IReadOnlyList<string> RequiredWords = new[]
     {
@@ -120,7 +74,7 @@ public static class AnimationNoticesCheck
         "vello_shaders 0.12.0", "vello_encoding 0.12.0", "USED UNDER Apache-2.0", "Copyright 2022 the Vello Authors",
         "composite.wgsl", "paint.wgsl", "paint.rs", "blend.wgsl", "fine.wgsl", "draw_leaf.wgsl", "ramp_cache.rs",
         "Skia", "SkRasterPipeline_opts.h", "BSD-3-Clause",
-        "harfrust 0.15.0", "HarfBuzz", "read-fonts", "agl",
+        "THIRD-PARTY-NOTICES-WebGpuCrates.txt",
     };
 
     /// <summary>Runs the check on the repository's files.</summary>
@@ -155,7 +109,7 @@ public static class AnimationNoticesCheck
             var flat = Flatten(headerText);
             foreach (var word in RequiredWords.Where(w => !flat.Contains(w, StringComparison.Ordinal)))
             {
-                problems.Add($"{headerShown} does not say \"{word}\"; it states that codebrix-webgpu-animation is this repository's own code under Apache-2.0 and lists the vello material (its crates, the licence elected, the copyright line, the files), the Skia function with Skia's licence, and harfrust's Unicode data (with read-fonts' Adobe Glyph List feature, agl, kept off)");
+                problems.Add($"{headerShown} does not say \"{word}\"; it states that codebrix-webgpu-animation is this repository's own code under Apache-2.0 and lists the vello material (its crates, the licence elected, the copyright line, the files) and the Skia function with Skia's licence, and points at the WebGpu package's notices (THIRD-PARTY-NOTICES-WebGpuCrates.txt) for the text crates it shares");
             }
 
             if (!flat.Contains(Flatten(SkiaLicense), StringComparison.Ordinal))
@@ -163,10 +117,6 @@ public static class AnimationNoticesCheck
                 problems.Add($"{headerShown} does not carry Skia's licence (the LICENSE file of the Skia repository) verbatim; copy the text from that file");
             }
 
-            if (!flat.Contains(Flatten(UnicodeLicense), StringComparison.Ordinal))
-            {
-                problems.Add($"{headerShown} does not carry the Unicode licence (UNICODE LICENSE V3) verbatim for the Unicode data compiled into harfrust's tables; copy the text of the LICENSE-UNICODE file of the unicode-ident crate");
-            }
         }
 
         if (projectText == null)

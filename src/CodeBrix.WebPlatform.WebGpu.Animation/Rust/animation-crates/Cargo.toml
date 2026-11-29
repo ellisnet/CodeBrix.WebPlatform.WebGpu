@@ -1,16 +1,18 @@
 # THE ANIMATION CRATE SET. This manifest is never built into anything: it names the third-party
 # crates that the first-party crate codebrix-webgpu-animation needs and that neither the platform
 # nor the WebGpu package carries, so that cargo resolves and locks them. Its Cargo.lock beside it
-# fixes every version. The lock is resolved against the CodeBrix.WebPlatform platform's own
-# Cargo.lock AND the WebGpu package's crate set's Cargo.lock, so that every crate either of them
-# also carries is at its exact version (the platform's strict rule for crate bundles);
+# fixes every version. The lock is resolved against the crates of the CodeBrix.WebPlatform platform
+# AND of the WebGpu package (their masters, the platform's first; never taken from crates.io), so
+# that every crate either of them also carries is its master, at its exact version (the platform's
+# strict rule for crate bundles); `LibraryChecker revendor animation` does it, and
 # ../vendoring/kurbo-peniko/UPGRADE-README.txt says how.
 #
 # THE VENDORED SET of this package (../vendor) is the lock's crates MINUS those the platform or the
 # WebGpu package already carries: the Animation package's bundle holds only what it adds (the
 # owner's rule for the Graphics and Animation packages). PNG files are read through the WebGpu
 # package's codebrix-webgpu (decode_png), so png and its tree are the WebGpu package's crates, not
-# this set's. So this folder resolves offline only
+# this set's; and harfrust, read-fonts and font-types are the WebGpu package's (its text facility
+# uses them), so this set takes them from there. So this folder resolves offline only
 # against a merged source (this package's vendor folder, the WebGpu package's and the platform's
 # crates), which is what an application's vendor folder is and what the licence gate builds.
 #
@@ -39,7 +41,10 @@ peniko = "=0.6.1"
 # later version: 0.15.0 shares read-fonts 0.46 with the crates the later SVG and Lottie steps
 # bring). Its default features (std): no `icu` (it carries its own Unicode tables), no `libm`,
 # no `tracing`. It brings read-fonts (with read-fonts' `agl` feature OFF, so the Adobe Glyph List
-# data that crate carries is never compiled) and font-types.
+# data that crate carries is never compiled) and font-types. NAMED HERE BUT NOT VENDORED HERE:
+# the WebGpu package's crate set carries harfrust, read-fonts and font-types (their master), so
+# the lock takes them from there and this package's vendor folder holds none of them
+# (../../../CodeBrix.WebPlatform.WebGpu/Rust/vendoring/harfrust/UPGRADE-README.txt).
 harfrust = "=0.15.0"
 # Path combining: union, intersection, difference, exclusive-or, simplify, stroke and offset
 # outlines on an integer grid. Approved by the owner by name, at 9.2.0. Its default features

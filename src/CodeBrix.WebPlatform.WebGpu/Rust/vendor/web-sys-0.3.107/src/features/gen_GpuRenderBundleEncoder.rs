@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -20,7 +29,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type GpuRenderBundleEncoder;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "GPURenderBundleEncoder", js_name = "label")]
     #[doc = "Getter for the `label` field of this object."]
     #[doc = ""]
@@ -31,7 +39,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn label(this: &GpuRenderBundleEncoder) -> ::alloc::string::String;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "GPURenderBundleEncoder", js_name = "label")]
     #[doc = "Setter for the `label` field of this object."]
     #[doc = ""]
@@ -42,7 +49,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_label(this: &GpuRenderBundleEncoder, value: &str);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuRenderBundle")]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder")]
     #[doc = "The `finish()` method."]
@@ -54,7 +60,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn finish(this: &GpuRenderBundleEncoder) -> GpuRenderBundle;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuRenderBundle", feature = "GpuRenderBundleDescriptor",))]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "finish")]
     #[doc = "The `finish()` method."]
@@ -69,7 +74,6 @@ extern "C" {
         this: &GpuRenderBundleEncoder,
         descriptor: &GpuRenderBundleDescriptor,
     ) -> GpuRenderBundle;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBindGroup")]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "setBindGroup")]
     #[doc = "The `setBindGroup()` method."]
@@ -85,7 +89,6 @@ extern "C" {
         index: u32,
         bind_group: Option<&GpuBindGroup>,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBindGroup")]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "setBindGroup")]
     #[doc = "The `setBindGroup()` method."]
@@ -102,7 +105,6 @@ extern "C" {
         bind_group: Option<&GpuBindGroup>,
         dynamic_offsets: &[::js_sys::Number],
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBindGroup")]
     #[wasm_bindgen(
         catch,
@@ -126,7 +128,6 @@ extern "C" {
         dynamic_offsets_data_start: u32,
         dynamic_offsets_data_length: u32,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBindGroup")]
     #[wasm_bindgen(
         catch,
@@ -150,7 +151,6 @@ extern "C" {
         dynamic_offsets_data_start: u32,
         dynamic_offsets_data_length: u32,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBindGroup")]
     #[wasm_bindgen(
         catch,
@@ -174,7 +174,6 @@ extern "C" {
         dynamic_offsets_data_start: f64,
         dynamic_offsets_data_length: u32,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBindGroup")]
     #[wasm_bindgen(
         catch,
@@ -198,7 +197,6 @@ extern "C" {
         dynamic_offsets_data_start: f64,
         dynamic_offsets_data_length: u32,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -218,7 +216,6 @@ extern "C" {
         range_offset: u32,
         data: &::js_sys::Object,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -238,7 +235,6 @@ extern "C" {
         range_offset: u32,
         data: &[u8],
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -258,7 +254,6 @@ extern "C" {
         range_offset: u32,
         data: &::js_sys::Uint8Array,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -279,7 +274,6 @@ extern "C" {
         data: &::js_sys::Object,
         data_offset: u32,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -300,7 +294,6 @@ extern "C" {
         data: &[u8],
         data_offset: u32,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -321,7 +314,6 @@ extern "C" {
         data: &::js_sys::Uint8Array,
         data_offset: u32,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -342,7 +334,6 @@ extern "C" {
         data: &::js_sys::Object,
         data_offset: f64,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -363,7 +354,6 @@ extern "C" {
         data: &[u8],
         data_offset: f64,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -384,7 +374,6 @@ extern "C" {
         data: &::js_sys::Uint8Array,
         data_offset: f64,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -406,7 +395,6 @@ extern "C" {
         data_offset: u32,
         data_size: u32,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -428,7 +416,6 @@ extern "C" {
         data_offset: u32,
         data_size: u32,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -450,7 +437,6 @@ extern "C" {
         data_offset: u32,
         data_size: u32,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -472,7 +458,6 @@ extern "C" {
         data_offset: f64,
         data_size: u32,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -494,7 +479,6 @@ extern "C" {
         data_offset: f64,
         data_size: u32,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -516,7 +500,6 @@ extern "C" {
         data_offset: f64,
         data_size: u32,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -538,7 +521,6 @@ extern "C" {
         data_offset: u32,
         data_size: f64,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -560,7 +542,6 @@ extern "C" {
         data_offset: u32,
         data_size: f64,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -582,7 +563,6 @@ extern "C" {
         data_offset: u32,
         data_size: f64,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -604,7 +584,6 @@ extern "C" {
         data_offset: f64,
         data_size: f64,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -626,7 +605,6 @@ extern "C" {
         data_offset: f64,
         data_size: f64,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         catch,
         method,
@@ -648,7 +626,6 @@ extern "C" {
         data_offset: f64,
         data_size: f64,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         js_class = "GPURenderBundleEncoder",
@@ -663,7 +640,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn insert_debug_marker(this: &GpuRenderBundleEncoder, marker_label: &str);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "popDebugGroup")]
     #[doc = "The `popDebugGroup()` method."]
     #[doc = ""]
@@ -674,7 +650,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn pop_debug_group(this: &GpuRenderBundleEncoder);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         js_class = "GPURenderBundleEncoder",
@@ -689,7 +664,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn push_debug_group(this: &GpuRenderBundleEncoder, group_label: &str);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder")]
     #[doc = "The `draw()` method."]
     #[doc = ""]
@@ -700,7 +674,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn draw(this: &GpuRenderBundleEncoder, vertex_count: u32);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "draw")]
     #[doc = "The `draw()` method."]
     #[doc = ""]
@@ -715,7 +688,6 @@ extern "C" {
         vertex_count: u32,
         instance_count: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "draw")]
     #[doc = "The `draw()` method."]
     #[doc = ""]
@@ -731,7 +703,6 @@ extern "C" {
         instance_count: u32,
         first_vertex: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "draw")]
     #[doc = "The `draw()` method."]
     #[doc = ""]
@@ -748,7 +719,6 @@ extern "C" {
         first_vertex: u32,
         first_instance: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "drawIndexed")]
     #[doc = "The `drawIndexed()` method."]
     #[doc = ""]
@@ -759,7 +729,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn draw_indexed(this: &GpuRenderBundleEncoder, index_count: u32);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "drawIndexed")]
     #[doc = "The `drawIndexed()` method."]
     #[doc = ""]
@@ -774,7 +743,6 @@ extern "C" {
         index_count: u32,
         instance_count: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "drawIndexed")]
     #[doc = "The `drawIndexed()` method."]
     #[doc = ""]
@@ -790,7 +758,6 @@ extern "C" {
         instance_count: u32,
         first_index: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "drawIndexed")]
     #[doc = "The `drawIndexed()` method."]
     #[doc = ""]
@@ -807,7 +774,6 @@ extern "C" {
         first_index: u32,
         base_vertex: i32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "drawIndexed")]
     #[doc = "The `drawIndexed()` method."]
     #[doc = ""]
@@ -825,7 +791,6 @@ extern "C" {
         base_vertex: i32,
         first_instance: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBuffer")]
     #[wasm_bindgen(
         method,
@@ -845,7 +810,6 @@ extern "C" {
         indirect_buffer: &GpuBuffer,
         indirect_offset: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBuffer")]
     #[wasm_bindgen(
         method,
@@ -865,7 +829,6 @@ extern "C" {
         indirect_buffer: &GpuBuffer,
         indirect_offset: f64,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBuffer")]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "drawIndirect")]
     #[doc = "The `drawIndirect()` method."]
@@ -881,7 +844,6 @@ extern "C" {
         indirect_buffer: &GpuBuffer,
         indirect_offset: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBuffer")]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "drawIndirect")]
     #[doc = "The `drawIndirect()` method."]
@@ -897,7 +859,6 @@ extern "C" {
         indirect_buffer: &GpuBuffer,
         indirect_offset: f64,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuBuffer", feature = "GpuIndexFormat",))]
     #[wasm_bindgen(
         method,
@@ -917,7 +878,6 @@ extern "C" {
         buffer: &GpuBuffer,
         index_format: GpuIndexFormat,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuBuffer", feature = "GpuIndexFormat",))]
     #[wasm_bindgen(
         method,
@@ -938,7 +898,6 @@ extern "C" {
         index_format: GpuIndexFormat,
         offset: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuBuffer", feature = "GpuIndexFormat",))]
     #[wasm_bindgen(
         method,
@@ -959,7 +918,6 @@ extern "C" {
         index_format: GpuIndexFormat,
         offset: f64,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuBuffer", feature = "GpuIndexFormat",))]
     #[wasm_bindgen(
         method,
@@ -981,7 +939,6 @@ extern "C" {
         offset: u32,
         size: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuBuffer", feature = "GpuIndexFormat",))]
     #[wasm_bindgen(
         method,
@@ -1003,7 +960,6 @@ extern "C" {
         offset: f64,
         size: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuBuffer", feature = "GpuIndexFormat",))]
     #[wasm_bindgen(
         method,
@@ -1025,7 +981,6 @@ extern "C" {
         offset: u32,
         size: f64,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuBuffer", feature = "GpuIndexFormat",))]
     #[wasm_bindgen(
         method,
@@ -1047,7 +1002,6 @@ extern "C" {
         offset: f64,
         size: f64,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuRenderPipeline")]
     #[wasm_bindgen(method, js_class = "GPURenderBundleEncoder", js_name = "setPipeline")]
     #[doc = "The `setPipeline()` method."]
@@ -1059,7 +1013,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_pipeline(this: &GpuRenderBundleEncoder, pipeline: &GpuRenderPipeline);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBuffer")]
     #[wasm_bindgen(
         method,
@@ -1075,7 +1028,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_vertex_buffer(this: &GpuRenderBundleEncoder, slot: u32, buffer: Option<&GpuBuffer>);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBuffer")]
     #[wasm_bindgen(
         method,
@@ -1096,7 +1048,6 @@ extern "C" {
         buffer: Option<&GpuBuffer>,
         offset: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBuffer")]
     #[wasm_bindgen(
         method,
@@ -1117,7 +1068,6 @@ extern "C" {
         buffer: Option<&GpuBuffer>,
         offset: f64,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBuffer")]
     #[wasm_bindgen(
         method,
@@ -1139,7 +1089,6 @@ extern "C" {
         offset: u32,
         size: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBuffer")]
     #[wasm_bindgen(
         method,
@@ -1161,7 +1110,6 @@ extern "C" {
         offset: f64,
         size: u32,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBuffer")]
     #[wasm_bindgen(
         method,
@@ -1183,7 +1131,6 @@ extern "C" {
         offset: u32,
         size: f64,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuBuffer")]
     #[wasm_bindgen(
         method,

@@ -80,7 +80,7 @@ applications (there is no default one), under frontends/:
                and device (WebGPU only: no WebGL fallback) and shows one of
                its SCENES, chosen with the buttons at the top
                (scene-viewer, scene-layers, scene-shaders, scene-quad,
-               scene-sprites, scene-lit, scene-skinned, scene-morph,
+               scene-sprites, scene-text, scene-lit, scene-skinned, scene-morph,
                scene-more, scene-on-the-page; "Viewer" first, and the one shown when the page
                opens; then a second row, "Feature demos": scene-lights,
                scene-shadows, scene-culling, scene-translucency,
@@ -200,7 +200,29 @@ applications (there is no default one), under frontends/:
                or translucent again (solid shows plainly that the square is
                the upper layer). A drag follows the pointer: to the right
                turns the triangle counter-clockwise (the angle grows) - the
-               convention for every drag control of the sample.
+               convention for every drag control of the sample. Shift with
+               an arrow key turns five times as far (the key events'
+               modifiers), and the triangle CLAIMS Page Up and Page Down
+               (KeyClaims; they scale it and do not scroll the page). A
+               THIRD LAYER that draws nothing (src/input_readout.rs) reports
+               what the canvas hands every layer, in the panel under the
+               canvas (input-readout): the last key event with its key,
+               code, repeat flag and modifiers (input-key); the last move's
+               browser movement and whether the pointer is locked
+               (input-movement, input-locked), with the moves and the
+               movement added up while it is locked (input-locked-moves,
+               input-locked-total) - the button pointer-lock locks the
+               pointer to the canvas, Esc lets go; the releases, the
+               cancelled ones and the last one (input-releases,
+               input-cancels, input-last-release); and each frame's
+               animation-frame timestamp and the interval from the frame
+               before (frame-timestamp, frame-interval), with the frame's
+               surface size, the canvas's CSS size and the surface's scale
+               (frame-surface, frame-css, frame-surface-scale: 1 unless the
+               surface was made smaller on both sides to fit the device's
+               largest texture). The arrow keys and Space are kept from the
+               page only without Alt, Ctrl or Meta (Alt+Left on the focused
+               canvas is the browser's Back).
 
                SHADERS (src/shader_scene.rs): every built-in WGSL shader of
                codebrix-webgpu-graphics, and every feature combination of
@@ -254,6 +276,37 @@ applications (there is no default one), under frontends/:
                the layer recognises it by its buffer label and counts it on
                its own line, not as a drawing error. A legend in HTML says
                what the canvas shows.
+
+               TEXT (src/text_scene.rs, src/text_layer.rs; also
+               ?scene=text): codebrix-webgpu's TEXT FACILITY drawn through
+               the SpriteBatch, the way a game draws its text. Roboto and
+               Open Sans come from the backend as bytes (the generated
+               font_file_bytes call, kept by the page cache) and are read
+               with Font::from_bytes; every string is laid out ONCE per
+               device pixel ratio by a GlyphAtlas (layout_text: shaped,
+               each glyph rasterised and packed the first time) at its CSS
+               size times the pixel ratio, and drawn every frame 1:1 in
+               device pixels with its origin on a whole pixel. The atlas
+               starts at 256 x 256 texels so that it GROWS while the scene
+               lays out (the texture is then made again; otherwise only the
+               dirty region is written with upload_to into the graphics
+               crate's texture). It shows: Roboto at 12 to 72 CSS pixels;
+               kerning on and off; letter spacing; Open Sans; a tinted,
+               half-transparent line (the tint cycles with the clock); a
+               line centred by its measured width; two lines from a line
+               feed; two characters neither font has (Roboto draws its
+               .notdef box, Open Sans draws nothing; the read-outs show what
+               each reported); a line drawn at twice its laid-out size;
+               small text at subpixel positions (a second atlas, 4 steps)
+               beside the same at whole-pixel positions; a line turning with
+               the clock (each quad turned about the text's origin); and the
+               atlas itself in the bottom right corner. The read-outs: the
+               fonts, the atlas size and glyph count, how often the texture
+               was made and how many regions were uploaded, the pixel ratio
+               laid out for, the batch's quads and draw calls, the missing
+               characters per font, errors. THE LOOK IS THE OWNER'S TO JUDGE
+               (the viewing checkpoint of the text facility): nothing here
+               compares pixels.
 
                LIT SHAPES (src/lit_scene.rs, src/lit_shapes.rs): the
                MeshRenderer drawing the built-in primitives (a turning cube,
@@ -1280,7 +1333,7 @@ Node.js, no JavaScript of ours, no shell scripts, stable releases only, 0
 warnings). For this sample:
 
   - PACKAGES ONLY. The build program takes the WebGpu, Graphics and
-    Animation packages from nuget.org (see THE PACKAGES), never a project
+    Animation packages as packages (see THE PACKAGES), never a project
     reference into src/: the sample uses them exactly as any
     application does. It calls GraphicsCrates.Register() and
     AnimationCrates.Register(), each of which registers the WebGpu bundle
@@ -1393,6 +1446,10 @@ All paths are inside samples/GraphicsDemo.
                                 sprite shader)
       src/sprite_scene.rs, src/sprites.rs
                                 graphics: the "Sprites" scene and its layer
+      src/text_scene.rs, src/text_layer.rs
+                                graphics: the "Text" scene and its layer
+                                (codebrix-webgpu's text facility through
+                                the sprite batch)
       src/lit_scene.rs, src/lit_shapes.rs
                                 graphics: the "Lit shapes" scene and its
                                 layer
@@ -1720,6 +1777,21 @@ triangle-point-frame, overlay-point-frame):
     filtering switch changes pixels; after a press of sprites-run-check,
     sprites-error-check reads "ok ..." and sprites-deliberate-count 1;
     sprites-error-count is 0 throughout;
+  - THE TEXT (graphics, Text, or ?scene=text; ids text-canvas, text-fonts,
+    text-atlas-size, text-glyphs, text-textures-made, text-region-uploads,
+    text-pixel-ratio, text-quads, text-draw-calls, text-missing-roboto,
+    text-missing-open-sans, text-error-count, text-clock-toggle):
+    text-fonts names Roboto and Open Sans; text-glyphs is above 0 and
+    text-textures-made at least 1 (more when the atlas grew); text-quads
+    above 0; text-missing-roboto and text-missing-open-sans each read
+    "U+65E5 at byte 9, U+672C at byte 12"; text-error-count is 0 and the
+    console has no WebGPU error; the canvas is not blank; with the clock
+    paused every pixel stays the same, and running, the tinted and the
+    turning lines change. Bottom left, one paragraph wrapped in a box of
+    150 CSS pixels three times (left, right, centred; layout_paragraph and
+    paragraph_quads), each box outlined: every line inside its box, the
+    right-aligned lines ending at its right edge, the centred ones centred.
+    How the text LOOKS is the owner's to judge;
   - THE LIT SHAPES (graphics, Lit shapes; ids lit-canvas, lit-frame,
     lit-clock-toggle, lit-clock-state, lit-projection-toggle,
     lit-projection, lit-auto-orbit, lit-orbit-mode, lit-yaw, lit-pitch,
@@ -2250,8 +2322,12 @@ reader (GraphicsContext::load_model).
 
 THE PACKAGES
 ============
-Every package the sample takes is published and comes from nuget.org. There
-is no local package feed: no nuget.config, here or at the repository root.
+Every package the sample takes is a PACKAGE: published, from nuget.org, or -
+ahead of a publish - an unpublished build in a package folder outside the
+repository, named with -p:RestoreAdditionalProjectSources=<folder> (THE
+PLATFORM'S PACKAGES in the root MAINTAINER-README.txt). There is no local
+package feed in the repository: no nuget.config, here or at the repository
+root.
 
   - The CodeBrix.WebPlatform packages: the Backend package
     (backend/GraphicsDemo.Api), and FrontendBuilder with the host-tools

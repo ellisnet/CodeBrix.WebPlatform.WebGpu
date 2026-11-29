@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -21,7 +30,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type XrSession;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "XrVisibilityState")]
     #[wasm_bindgen(method, getter, js_class = "XRSession", js_name = "visibilityState")]
     #[doc = "Getter for the `visibilityState` field of this object."]
@@ -33,7 +41,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn visibility_state(this: &XrSession) -> XrVisibilityState;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "XRSession", js_name = "frameRate")]
     #[doc = "Getter for the `frameRate` field of this object."]
     #[doc = ""]
@@ -44,7 +51,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn frame_rate(this: &XrSession) -> Option<f32>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -60,7 +66,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn supported_frame_rates(this: &XrSession) -> Option<::alloc::vec::Vec<f32>>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "XrRenderState")]
     #[wasm_bindgen(method, getter, js_class = "XRSession", js_name = "renderState")]
     #[doc = "Getter for the `renderState` field of this object."]
@@ -72,7 +77,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn render_state(this: &XrSession) -> XrRenderState;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "XrInputSourceArray")]
     #[wasm_bindgen(method, getter, js_class = "XRSession", js_name = "inputSources")]
     #[doc = "Getter for the `inputSources` field of this object."]
@@ -84,7 +88,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn input_sources(this: &XrSession) -> XrInputSourceArray;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "XRSession", js_name = "onend")]
     #[doc = "Getter for the `onend` field of this object."]
     #[doc = ""]
@@ -95,7 +98,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onend(this: &XrSession) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "XRSession", js_name = "onend")]
     #[doc = "Setter for the `onend` field of this object."]
     #[doc = ""]
@@ -106,7 +108,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onend(this: &XrSession, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -122,7 +123,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn oninputsourceschange(this: &XrSession) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         setter,
@@ -138,7 +138,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_oninputsourceschange(this: &XrSession, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "XRSession", js_name = "onselect")]
     #[doc = "Getter for the `onselect` field of this object."]
     #[doc = ""]
@@ -149,7 +148,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onselect(this: &XrSession) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "XRSession", js_name = "onselect")]
     #[doc = "Setter for the `onselect` field of this object."]
     #[doc = ""]
@@ -160,7 +158,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onselect(this: &XrSession, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "XRSession", js_name = "onselectstart")]
     #[doc = "Getter for the `onselectstart` field of this object."]
     #[doc = ""]
@@ -171,7 +168,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onselectstart(this: &XrSession) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "XRSession", js_name = "onselectstart")]
     #[doc = "Setter for the `onselectstart` field of this object."]
     #[doc = ""]
@@ -182,7 +178,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onselectstart(this: &XrSession, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "XRSession", js_name = "onselectend")]
     #[doc = "Getter for the `onselectend` field of this object."]
     #[doc = ""]
@@ -193,7 +188,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onselectend(this: &XrSession) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "XRSession", js_name = "onselectend")]
     #[doc = "Setter for the `onselectend` field of this object."]
     #[doc = ""]
@@ -204,7 +198,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onselectend(this: &XrSession, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "XRSession", js_name = "onsqueeze")]
     #[doc = "Getter for the `onsqueeze` field of this object."]
     #[doc = ""]
@@ -215,7 +208,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onsqueeze(this: &XrSession) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "XRSession", js_name = "onsqueeze")]
     #[doc = "Setter for the `onsqueeze` field of this object."]
     #[doc = ""]
@@ -226,7 +218,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onsqueeze(this: &XrSession, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "XRSession", js_name = "onsqueezestart")]
     #[doc = "Getter for the `onsqueezestart` field of this object."]
     #[doc = ""]
@@ -237,7 +228,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onsqueezestart(this: &XrSession) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "XRSession", js_name = "onsqueezestart")]
     #[doc = "Setter for the `onsqueezestart` field of this object."]
     #[doc = ""]
@@ -248,7 +238,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onsqueezestart(this: &XrSession, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "XRSession", js_name = "onsqueezeend")]
     #[doc = "Getter for the `onsqueezeend` field of this object."]
     #[doc = ""]
@@ -259,7 +248,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onsqueezeend(this: &XrSession) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "XRSession", js_name = "onsqueezeend")]
     #[doc = "Setter for the `onsqueezeend` field of this object."]
     #[doc = ""]
@@ -270,7 +258,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onsqueezeend(this: &XrSession, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "XRSession", js_name = "onvisibilitychange")]
     #[doc = "Getter for the `onvisibilitychange` field of this object."]
     #[doc = ""]
@@ -281,7 +268,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onvisibilitychange(this: &XrSession) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "XRSession", js_name = "onvisibilitychange")]
     #[doc = "Setter for the `onvisibilitychange` field of this object."]
     #[doc = ""]
@@ -292,7 +278,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onvisibilitychange(this: &XrSession, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "XRSession", js_name = "onframeratechange")]
     #[doc = "Getter for the `onframeratechange` field of this object."]
     #[doc = ""]
@@ -303,7 +288,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onframeratechange(this: &XrSession) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "XRSession", js_name = "onframeratechange")]
     #[doc = "Setter for the `onframeratechange` field of this object."]
     #[doc = ""]
@@ -314,7 +298,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onframeratechange(this: &XrSession, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "XRSession", js_name = "cancelAnimationFrame")]
     #[doc = "The `cancelAnimationFrame()` method."]
     #[doc = ""]
@@ -325,7 +308,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn cancel_animation_frame(this: &XrSession, handle: u32);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "XRSession")]
     #[doc = "The `end()` method."]
     #[doc = ""]
@@ -336,7 +318,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn end(this: &XrSession) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "XrFrame")]
     #[wasm_bindgen(method, js_class = "XRSession", js_name = "requestAnimationFrame")]
     #[doc = "The `requestAnimationFrame()` method."]
@@ -351,7 +332,6 @@ extern "C" {
         this: &XrSession,
         callback: &::js_sys::Function<fn(::js_sys::Number, XrFrame) -> ::js_sys::Undefined>,
     ) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "XrReferenceSpace", feature = "XrReferenceSpaceType",))]
     #[wasm_bindgen(method, js_class = "XRSession", js_name = "requestReferenceSpace")]
     #[doc = "The `requestReferenceSpace()` method."]
@@ -366,7 +346,6 @@ extern "C" {
         this: &XrSession,
         type_: XrReferenceSpaceType,
     ) -> ::js_sys::Promise<XrReferenceSpace>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "XRSession", js_name = "updateRenderState")]
     #[doc = "The `updateRenderState()` method."]
     #[doc = ""]
@@ -377,7 +356,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn update_render_state(this: &XrSession);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "XrRenderStateInit")]
     #[wasm_bindgen(method, js_class = "XRSession", js_name = "updateRenderState")]
     #[doc = "The `updateRenderState()` method."]
@@ -389,7 +367,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn update_render_state_with_state(this: &XrSession, state: &XrRenderStateInit);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "XRSession", js_name = "updateTargetFrameRate")]
     #[doc = "The `updateTargetFrameRate()` method."]
     #[doc = ""]

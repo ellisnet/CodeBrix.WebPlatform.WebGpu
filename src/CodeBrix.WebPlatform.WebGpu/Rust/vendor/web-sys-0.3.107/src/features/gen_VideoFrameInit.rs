@@ -1,3 +1,13 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
@@ -57,7 +67,6 @@ extern "C" {
     #[doc = "*This API requires the following crate features to be activated: `VideoFrameInit`*"]
     #[wasm_bindgen(method, setter = "duration")]
     pub fn set_duration_f64(this: &VideoFrameInit, val: f64);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `flip` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `VideoFrameInit`*"]
@@ -66,7 +75,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "flip")]
     pub fn get_flip(this: &VideoFrameInit) -> Option<bool>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `flip` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `VideoFrameInit`*"]
@@ -75,7 +83,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "flip")]
     pub fn set_flip(this: &VideoFrameInit, val: bool);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "VideoFrameMetadata")]
     #[doc = "Get the `metadata` field of this object."]
     #[doc = ""]
@@ -85,7 +92,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "metadata")]
     pub fn get_metadata(this: &VideoFrameInit) -> Option<VideoFrameMetadata>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "VideoFrameMetadata")]
     #[doc = "Change the `metadata` field of this object."]
     #[doc = ""]
@@ -95,7 +101,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "metadata")]
     pub fn set_metadata(this: &VideoFrameInit, val: &VideoFrameMetadata);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `rotation` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `VideoFrameInit`*"]
@@ -104,7 +109,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "rotation")]
     pub fn get_rotation(this: &VideoFrameInit) -> Option<f64>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `rotation` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `VideoFrameInit`*"]
@@ -171,20 +175,17 @@ impl VideoFrameInit {
         self.set_duration(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_flip()` instead."]
     pub fn flip(&mut self, val: bool) -> &mut Self {
         self.set_flip(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "VideoFrameMetadata")]
     #[deprecated = "Use `set_metadata()` instead."]
     pub fn metadata(&mut self, val: &VideoFrameMetadata) -> &mut Self {
         self.set_metadata(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_rotation()` instead."]
     pub fn rotation(&mut self, val: f64) -> &mut Self {
         self.set_rotation(val);

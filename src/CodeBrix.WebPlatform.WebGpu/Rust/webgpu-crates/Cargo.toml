@@ -3,9 +3,10 @@
 # takes exactly the crates that resolution needs into ../vendor, which the
 # CodeBrix.WebPlatform.WebGpu package carries as its crate bundle and the platform's frontend
 # build writes into each application's frontend. Its Cargo.lock beside it fixes their versions.
-# The lock is resolved against the CodeBrix.WebPlatform platform's own Cargo.lock, so that every
-# crate the platform also carries is at the platform's exact version (the platform's strict rule
-# for crate bundles); vendoring/wgpu/UPGRADE-README.txt says how.
+# The lock is resolved against the CodeBrix.WebPlatform platform's own crates (their masters, never
+# taken from crates.io), so that every crate the platform also carries is the platform's, at its
+# exact version (the platform's strict rule for crate bundles); `LibraryChecker revendor webgpu`
+# does it, and vendoring/wgpu/UPGRADE-README.txt says how.
 #
 # Repository-only (not in the package). The target is wasm32-unknown-unknown: a browser build.
 [package]
@@ -66,3 +67,19 @@ png = "=0.18.1"
 # brings zune-core (same project, same licence) and nothing else. vendoring/zune-jpeg/
 # UPGRADE-README.txt.
 zune-jpeg = { version = "=0.5.15", default-features = false, features = ["std"] }
+# Text: shaping (kerning, ligatures, contextual forms, marks; a Rust port of HarfBuzz) and unhinted
+# glyph outlines through its own font reader (read-fonts' model, re-exported as harfrust::font),
+# behind codebrix-webgpu's text facility (src/text/). Approved by the owner by name, at 0.15.0 (a
+# newer version is a new approval), DEFAULT FEATURES ONLY (std): no `icu` (it carries its own
+# Unicode tables), no `libm`, no `tracing`. It brings read-fonts 0.46.0 (with read-fonts' `agl`
+# feature OFF, so the Adobe Glyph List data that crate carries is never compiled) and font-types
+# 0.12.7, both approved by name, and yoke with its derive crates (the platform's). Moved here from
+# the Animation package's crate set: the Animation crate takes these crates from this package
+# (their master). vendoring/harfrust/UPGRADE-README.txt.
+harfrust = "=0.15.0"
+# Text: glyph outlines rasterised into coverage (one byte a pixel) for the glyph atlas of
+# codebrix-webgpu's text facility. Approved by the owner by name, at 0.1.10 (declared licence
+# Apache-2.0). Its default features (std); its optional `libm` feature stays OFF: a browser
+# frontend has std, whose float functions it then uses. It needs no other crate.
+# vendoring/ab_glyph_rasterizer/UPGRADE-README.txt.
+ab_glyph_rasterizer = "=0.1.10"

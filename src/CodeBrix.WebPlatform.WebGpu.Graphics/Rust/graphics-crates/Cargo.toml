@@ -1,9 +1,10 @@
 # THE GRAPHICS CRATE SET. This manifest is never built into anything: it names the third-party
 # crates that the first-party crate codebrix-webgpu-graphics needs and that neither the platform
 # nor the WebGpu package carries, so that cargo resolves and locks them. Its Cargo.lock beside it
-# fixes every version. The lock is resolved against the CodeBrix.WebPlatform platform's own
-# Cargo.lock AND the WebGpu package's crate set's Cargo.lock, so that every crate either of them
-# also carries is at its exact version (the platform's strict rule for crate bundles);
+# fixes every version. The lock is resolved against the crates of the CodeBrix.WebPlatform platform
+# AND of the WebGpu package (their masters, the platform's first; never taken from crates.io), so
+# that every crate either of them also carries is its master, at its exact version (the platform's
+# strict rule for crate bundles); `LibraryChecker revendor graphics` does it, and
 # ../vendoring/gltf/UPGRADE-README.txt says how.
 #
 # THE VENDORED SET of this package (../vendor) is the lock's crates MINUS those the platform or the

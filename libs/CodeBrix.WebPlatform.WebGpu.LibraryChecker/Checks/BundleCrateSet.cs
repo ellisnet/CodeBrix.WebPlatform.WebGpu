@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Text.Json;
 using CodeBrix.RustTools.Projects;
 using CodeBrix.WebPlatform.WebGpu.LibraryChecker.Platform;
 
@@ -84,9 +83,11 @@ public sealed class BundleCrateSet
     }
 
     /// <summary>
-    /// THE STRICT RULE for the package's crate set: every crate it shares is at the version the
-    /// WebGpu package or the platform carries, with the same content (the lock's checksum equals
-    /// the carried crate's package checksum); no crate the package vendors itself is a crate the
+    /// THE STRICT RULE for the package's crate set, under THE MASTER-COPY RULE
+    /// (<see cref="CrateMasters"/>): every crate it shares is at the version its MASTER carries - the
+    /// copy of the furthest-upstream package that provides the name, the platform before the
+    /// WebGpu package - with the master's content (the lock's checksum equals the master's package
+    /// checksum, both absent counting as equal); no crate the package vendors itself is a crate the
     /// WebGpu package or the platform carries in another version (a consumer's build would stop on
     /// it); and the package's vendor folder holds nothing the others carry.
     /// </summary>
@@ -107,14 +108,18 @@ public sealed class BundleCrateSet
         var problems = new List<string>();
         foreach (var package in set.Shared)
         {
-            var carried = webGpu.Find(package.Name).Concat(platform.Find(package.Name))
-                .Where(c => string.Equals(c.Version, package.Version, StringComparison.Ordinal))
-                .Select(PackageChecksum)
-                .Distinct(StringComparer.Ordinal)
-                .ToList();
-            if (string.IsNullOrEmpty(package.Checksum) || !carried.Contains(package.Checksum, StringComparer.Ordinal))
+            var (masterLabel, masterCrates) = platform.Find(package.Name).Count > 0 ? ("the platform", platform) : ("the WebGpu package", webGpu);
+            var master = masterCrates.Find(package.Name).FirstOrDefault(c => string.Equals(c.Version, package.Version, StringComparison.Ordinal));
+            if (master == null)
             {
-                problems.Add($"{package.Name} {package.Version}: the {label} crate set's Cargo.lock records checksum {package.Checksum}, but the copy the WebGpu package or the platform carries has {string.Join(" / ", carried)}; re-resolve the crate set against their locks ({notes})");
+                problems.Add($"{package.Name} {package.Version}: its master, {masterLabel}, carries {package.Name} {string.Join(" and ", masterCrates.Find(package.Name).Select(c => c.Version))} only; run `LibraryChecker revendor {label.ToLowerInvariant()}` ({notes})");
+                continue;
+            }
+
+            var expected = master.PackageChecksum;
+            if (!string.Equals(string.IsNullOrEmpty(package.Checksum) ? null : package.Checksum, string.IsNullOrEmpty(expected) ? null : expected, StringComparison.Ordinal))
+            {
+                problems.Add($"{package.Name} {package.Version}: the {label} crate set's Cargo.lock records checksum {(string.IsNullOrEmpty(package.Checksum) ? "none" : package.Checksum)}, but its master in {masterLabel} has {(string.IsNullOrEmpty(expected) ? "none" : expected)}; run `LibraryChecker revendor {label.ToLowerInvariant()}`, which resolves the set against the masters ({notes})");
             }
         }
 
@@ -176,7 +181,7 @@ public sealed class BundleCrateSet
             var checksums = inFirst.Concat(inSecond).Select(p => p.Checksum).Distinct(StringComparer.Ordinal).ToList();
             if (checksums.Count > 1 || checksums.Any(string.IsNullOrEmpty))
             {
-                problems.Add($"{crate} {versions[0]}: the {a} and the {b} crate sets' locks record different checksums ({string.Join(" / ", checksums)}); an application that registers both bundles stops on it (the same name and version must have the same content) - re-vendor both from crates.io");
+                problems.Add($"{crate} {versions[0]}: the {a} and the {b} crate sets' locks record different checksums ({string.Join(" / ", checksums)}); an application that registers both bundles stops on it (the same name and version must have the same content) - re-vendor both (`LibraryChecker revendor graphics`, `LibraryChecker revendor animation`)");
                 continue;
             }
 
@@ -193,8 +198,9 @@ public sealed class BundleCrateSet
 
     /// <summary>
     /// Writes a temporary copy of the crate set whose cargo configuration points at a merged
-    /// vendor folder: the package's own crates, and each shared crate copied from the WebGpu
-    /// package's vendor folder or unpacked from the platform's archive. cargo can resolve and
+    /// vendor folder: the package's own crates, and each shared crate from its master - unpacked
+    /// from the platform's archive when the platform provides it, else copied from the WebGpu
+    /// package's vendor folder. cargo can resolve and
     /// audit the set offline there. The caller deletes <see cref="MergedSource.Folder"/>.
     /// </summary>
     /// <param name="layout">The repository's folders.</param>
@@ -219,22 +225,26 @@ public sealed class BundleCrateSet
 
         File.WriteAllText(Path.Combine(crateSet, ".cargo", "config.toml"),
             "[source.crates-io]\nreplace-with = \"merged\"\n\n[source.merged]\ndirectory = \"../vendor\"\n");
+        // Each crate from its master (the master-copy rule): the package's own crates from its
+        // vendor folder; a crate the platform provides from the platform's archive; the rest from
+        // the WebGpu package's vendor folder.
+        var platform = File.Exists(platformArchive) ? CrateSnapshot.FromArchive(platformArchive) : CrateSnapshot.Empty(platformArchive);
         var fromPlatform = new List<string>();
         foreach (var package in set.Own.Concat(set.Shared))
         {
             var name = package.Name + "-" + package.Version;
-            foreach (var candidate in new[] { Path.Combine(bundle.Vendor(layout), name), Path.Combine(layout.Vendor, name) })
+            var own = Path.Combine(bundle.Vendor(layout), name);
+            if (Directory.Exists(own))
             {
-                if (Directory.Exists(candidate))
-                {
-                    CopyFolder(candidate, Path.Combine(vendor, name));
-                    break;
-                }
+                CopyFolder(own, Path.Combine(vendor, name));
             }
-
-            if (!Directory.Exists(Path.Combine(vendor, name)))
+            else if (platform.Find(package.Name).Count > 0)
             {
                 fromPlatform.Add(name);
+            }
+            else if (Directory.Exists(Path.Combine(layout.Vendor, name)))
+            {
+                CopyFolder(Path.Combine(layout.Vendor, name), Path.Combine(vendor, name));
             }
         }
 
@@ -254,29 +264,16 @@ public sealed class BundleCrateSet
                 Directory.CreateDirectory(Path.GetDirectoryName(target));
                 entry.ExtractToFile(target);
             }
+        }
 
-            var missing = fromPlatform.Where(n => !Directory.Exists(Path.Combine(vendor, n))).ToList();
-            if (missing.Count > 0)
-            {
-                Directory.Delete(folder, recursive: true);
-                throw new InvalidDataException($"The {bundle.Label} crate set names {string.Join(", ", missing)}, which neither the {bundle.Label} package's vendor folder, the WebGpu package's nor the platform's archive holds; re-resolve and re-vendor the crate set ({bundle.UpgradeNotes}).");
-            }
+        var missing = set.Own.Concat(set.Shared).Select(p => p.Name + "-" + p.Version).Where(n => !Directory.Exists(Path.Combine(vendor, n))).ToList();
+        if (missing.Count > 0)
+        {
+            Directory.Delete(folder, recursive: true);
+            throw new InvalidDataException($"The {bundle.Label} crate set names {string.Join(", ", missing)}, which neither the {bundle.Label} package's vendor folder, the WebGpu package's nor the platform's archive holds; re-vendor the crate set (`LibraryChecker revendor {bundle.Label.ToLowerInvariant()}`, {bundle.UpgradeNotes}).");
         }
 
         return new MergedSource(folder, crateSet);
-    }
-
-    private static string PackageChecksum(SnapshotCrate crate)
-    {
-        try
-        {
-            using var json = JsonDocument.Parse(crate.Checksum);
-            return json.RootElement.TryGetProperty("package", out var package) && package.ValueKind == JsonValueKind.String ? package.GetString() : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
     }
 
     private static void CopyFolder(string source, string destination)

@@ -155,7 +155,7 @@ impl CanvasRenderer for DemoLayer {
         let mut state = self.state.borrow_mut();
         let total = state.catalog.total_seconds;
         match input {
-            CanvasInput::KeyDown { key } => match key.as_str() {
+            CanvasInput::KeyDown { key, .. } => match key.as_str() {
                 "Shift" => self.shift = true,
                 " " => {
                     self.clock.toggle();
@@ -171,7 +171,7 @@ impl CanvasRenderer for DemoLayer {
                 "d" | "D" => self.overlay.set(!self.overlay.get()),
                 _ => {}
             },
-            CanvasInput::KeyUp { key } if key == "Shift" => self.shift = false,
+            CanvasInput::KeyUp { key, .. } if key == "Shift" => self.shift = false,
             _ => {}
         }
         // Every pointer event also goes to the scene shown, with the map to the frame's units; a

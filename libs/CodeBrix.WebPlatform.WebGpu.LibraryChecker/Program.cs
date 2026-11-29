@@ -17,7 +17,7 @@ public static class Program
         the repository holds outside samples/; it is not published and is no part of any package.
 
         Usage:  LibraryChecker [<check>] [--write] [--root <repository root>]
-                LibraryChecker revendor
+                LibraryChecker revendor [webgpu|graphics|animation] [--plan] [--update]
 
         Checks:
           all          every check below (the default)
@@ -48,7 +48,15 @@ public static class Program
                        packages' hand-written headers are complete and their notices packed
 
         Maintenance (not a check):
-          revendor     re-take the wgpu crates from crates.io (needs the network)
+          revendor     re-take the vendored crates under the master-copy rule, for one package or (with
+                       none named) all three in chain order - webgpu, then graphics and animation:
+                       every crate an upstream package provides is copied from it (the platform's
+                       crate archive first, then the WebGpu package's vendor folder); only crates no
+                       upstream package provides are fetched from crates.io (needs the network for
+                       those). Crates no master provides keep their locked versions unless --update
+          revendor --plan
+                       show what a re-vendoring would take from where (from the current locks; runs
+                       nothing, changes nothing)
 
         Exit code 0 when every check passes, 1 when one fails, 2 for a usage error.
         """;
@@ -62,6 +70,9 @@ public static class Program
     {
         var group = "all";
         var write = false;
+        var plan = false;
+        var update = false;
+        string package = null;
         string root = null;
         for (var i = 0; i < args.Length; i++)
         {
@@ -73,10 +84,22 @@ public static class Program
                 case "--write":
                     write = true;
                     break;
+                case "--plan":
+                    plan = true;
+                    break;
+                case "--update":
+                    update = true;
+                    break;
                 case "--root" when i + 1 < args.Length:
                     root = args[++i];
                     break;
                 default:
+                    if (!args[i].StartsWith('-') && string.Equals(group, "revendor", StringComparison.OrdinalIgnoreCase) && package == null)
+                    {
+                        package = args[i];
+                        break;
+                    }
+
                     if (args[i].StartsWith('-') || group != "all")
                     {
                         Console.Error.WriteLine($"Unexpected argument '{args[i]}'.{Environment.NewLine}{Environment.NewLine}{Usage}");
@@ -108,8 +131,23 @@ public static class Program
         {
             if (string.Equals(group, "revendor", StringComparison.OrdinalIgnoreCase))
             {
-                await new VendorCommand(layout, Console.Out).VendorAsync(cancellation.Token).ConfigureAwait(false);
+                var command = new VendorCommand(layout, Console.Out);
+                if (plan)
+                {
+                    command.Plan(package);
+                }
+                else
+                {
+                    await command.VendorAsync(package, update, cancellation.Token).ConfigureAwait(false);
+                }
+
                 return 0;
+            }
+
+            if (plan || update)
+            {
+                Console.Error.WriteLine($"--plan and --update go with revendor only.{Environment.NewLine}{Environment.NewLine}{Usage}");
+                return 2;
             }
 
             var results = await CheckRunner.RunAsync(layout, group, write, cancellation.Token).ConfigureAwait(false);

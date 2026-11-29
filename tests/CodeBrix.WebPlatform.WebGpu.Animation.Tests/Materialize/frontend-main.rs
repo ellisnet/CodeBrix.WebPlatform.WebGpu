@@ -44,7 +44,9 @@
 //! blocks) document reports, a bool function binding, layer time windows and blend modes, element
 //! blend modes, edge detail options, CSS-pixel strokes, the cull rectangle and the culled wipe,
 //! water that follows its layer, point reduction, per-stroke own weights, the GPU timing and a
-//! live picture, with the geometry cache's budget and content-sized targets (ANI-E lines).
+//! live picture, with the geometry cache's budget and content-sized targets (ANI-E lines); and
+//! (the marked SVG SOURCE block) a size-less SVG symbol drawn once into a texture by its natural
+//! source, with the declared-size state, the drawn bounds and the clip to the document box.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -782,6 +784,64 @@ mod offscreen {
 }
 // ---- OFFSCREEN END ----
 
+// ---- SVG SOURCE BEGIN: a size-less SVG symbol (no width, height or viewBox, drawn centred on
+// (0, 0)) drawn ONCE into a texture by its natural source, clipped to the document box ----
+mod svg_source {
+    use std::sync::Arc;
+
+    use codebrix_webgpu::{wgpu, GpuContext};
+    use codebrix_webgpu_animation::rendering::{OffscreenRenderer, VectorScene};
+    use codebrix_webgpu_animation::svg::{DrawingSvg, DrawingSvgAspect, DrawingSvgOptions, DrawingSvgShape};
+    use codebrix_webgpu_animation::{DrawingSession, DrawingSessionOptions, RectangleF};
+
+    /// The symbol drawn into a texture whose aspect is the natural source's; the texture's size.
+    pub(super) fn symbol_texture(context: &GpuContext) -> Result<(u32, u32), String> {
+        let svg = Arc::new(DrawingSvg::from_svg(r##"<svg xmlns="http://www.w3.org/2000/svg"><circle r="60" fill="#c33"/><path d="M -40 0 L 0 -40 L 40 0 L 0 40 Z" fill="#fff" stroke="#222" stroke-width="4"/></svg>"##, &DrawingSvgOptions::default())?);
+        let declared = svg.declares_size();
+        let drawn = svg.drawn_bounds();
+        let natural = svg.natural_bounds();
+        let height = 128u32;
+        let width = ((height as f32) * natural.width / natural.height.max(1.0)).round().max(1.0) as u32;
+        let (w, h) = (width as f32, height as f32);
+        let mut session = DrawingSession::new(DrawingSessionOptions { calibration_size: (width, height), ..DrawingSessionOptions::default() });
+        let mut shape = DrawingSvgShape::new(svg.clone(), RectangleF::new(0.0, 0.0, w, h), DrawingSvgAspect::Stretch);
+        shape.source = svg.natural_source();
+        shape.clip_to_document = true;
+        let _ = (declared, drawn, shape.content_bounds(), shape.source, shape.clip_to_document);
+        session.draw_svg_shape(shape);
+        let format = wgpu::TextureFormat::Rgba8UnormSrgb;
+        let texture = context.device().create_texture(&wgpu::TextureDescriptor {
+            label: Some("symbol"),
+            size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let mut scene = VectorScene::new();
+        session.render(&mut scene, width, height);
+        let mut renderer = OffscreenRenderer::new(context, format);
+        let mut encoder = context.device().create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("symbol") });
+        {
+            let _clear = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("symbol clear"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+        }
+        renderer.render(context, &mut encoder, &view, width, height, &scene);
+        context.queue().submit([encoder.finish()]);
+        Ok((width, height))
+    }
+}
+// ---- SVG SOURCE END ----
+
 // ---- ANI-A BEGIN: the session's document reports and messages of its own, a bool function
 // binding, a layer's time window and blend mode, an element's blend mode, edge detail options,
 // strokes in CSS pixels (a path and the line look) with the frame's pixel ratio, the cull rectangle
@@ -1127,6 +1187,9 @@ fn Scene(context: GpuContext) -> Element {
     // ---- OFFSCREEN BEGIN: a still drawn without the canvas, once ----
     use_hook(|| offscreen::still(&context).map(|stats| stats.draw_calls).ok());
     // ---- OFFSCREEN END ----
+    // ---- SVG SOURCE BEGIN: a size-less symbol drawn into a texture by its natural source, once ----
+    use_hook(|| svg_source::symbol_texture(&context).ok());
+    // ---- SVG SOURCE END ----
     // ---- GPU TIMING AND LIVE PICTURE BEGIN: an offscreen still timed on the GPU, once ----
     use_hook(|| timing_and_live::timed_still(&context));
     // ---- GPU TIMING AND LIVE PICTURE END ----

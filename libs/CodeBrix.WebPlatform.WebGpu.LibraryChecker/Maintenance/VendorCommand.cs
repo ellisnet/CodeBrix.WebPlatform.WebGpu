@@ -1,24 +1,36 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Text;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using CodeBrix.RustTools;
-using CodeBrix.RustTools.Projects;
-using CodeBrix.RustTools.Vendoring;
 using CodeBrix.WebPlatform.WebGpu.LibraryChecker.Platform;
 
 namespace CodeBrix.WebPlatform.WebGpu.LibraryChecker.Maintenance;
 
 /// <summary>
-/// Re-resolves the crate set against the platform's Cargo.lock and re-takes the vendored wgpu
-/// crates with <c>cargo vendor</c>, the way Rust/vendoring/wgpu/UPGRADE-README.txt describes it
-/// (THE LOCK IS RESOLVED AGAINST THE PLATFORM'S LOCK). This is the one step that needs network
-/// access to crates.io; it is run by hand when the pinned version or a feature changes, or when
-/// the platform release moves, never as part of a build.
+/// <c>LibraryChecker revendor</c>: re-takes the vendored crates of the repository's three crate
+/// sets under THE MASTER-COPY RULE (<see cref="CrateMasters"/>), walking the chain of packages:
+/// <list type="bullet">
+/// <item>the WebGpu package depends on the platform: its masters are the platform's crates (the
+/// archive of the FrontendBuilder package this tool references); its vendor folder keeps private,
+/// byte-for-byte copies of them (the repository is self-contained) and adds wgpu, glam, png,
+/// zune-jpeg and what they bring;</item>
+/// <item>the Graphics and the Animation packages depend on the WebGpu package (and so on the
+/// platform): their masters are the platform's crates first, then the WebGpu package's (its vendor
+/// folder, which its archive is written from); their vendor folders hold ONLY the crates no
+/// upstream package provides (their bundles hold only what they add).</item>
+/// </list>
+/// Only crates no upstream package provides come from crates.io (<see cref="MasterRevendor"/> says
+/// how). With no package named, the three are re-vendored in chain order - the WebGpu package
+/// first, so that Graphics and Animation take its NEW crates as their masters.
+/// <c>revendor --plan</c> shows what each would take from where, without running cargo.
 /// </summary>
 public sealed class VendorCommand
 {
+    /// <summary>The package names <c>revendor</c> takes, in chain order.</summary>
+    public static readonly IReadOnlyList<string> Packages = new[] { "webgpu", "graphics", "animation" };
+
     private readonly RepositoryLayout _layout;
     private readonly TextWriter _output;
 
@@ -34,113 +46,93 @@ public sealed class VendorCommand
         _output = output ?? TextWriter.Null;
     }
 
+    /// <summary>The label of the WebGpu package when its crates are masters.</summary>
+    public const string WebGpuMasterLabel = "the WebGpu package";
+
+    /// <summary>The WebGpu package's masters: the platform's crates.</summary>
+    public static CrateMasters PlatformMasters() => new CrateMasters(new[] { PlatformRelease.LoadMaster() });
+
     /// <summary>
-    /// Re-resolves and re-vendors: (1) copies the crate set's Cargo.toml and src/ into a scratch
-    /// folder (without its .cargo folder, so that cargo reads crates.io) with the platform's
-    /// Cargo.lock - the one the referenced FrontendBuilder carries - as its lock; (2) lets cargo
-    /// resolve there, which keeps every platform version that satisfies the requirements, adds
-    /// what is missing and drops what the crate set does not use; (3) runs
-    /// <c>cargo vendor --locked --versioned-dirs</c> into a fresh folder; (4) replaces
-    /// <c>Rust/vendor</c> and the crate set's Cargo.lock with the result.
+    /// The Graphics and Animation packages' masters, furthest upstream first: the platform's crates,
+    /// then the WebGpu package's (its vendor folder as it is NOW).
     /// </summary>
+    /// <param name="layout">The repository's folders.</param>
+    public static CrateMasters BundleMasters(RepositoryLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        return new CrateMasters(new[] { PlatformRelease.LoadMaster(), MasterSource.FromDirectory(WebGpuMasterLabel, layout.Vendor) });
+    }
+
+    /// <summary>
+    /// One package's crate set as a re-vendoring target (its masters read now).
+    /// </summary>
+    /// <param name="package">"webgpu", "graphics" or "animation".</param>
+    /// <exception cref="ArgumentException">Another name.</exception>
+    public RevendorTarget Target(string package) => package switch
+    {
+        "webgpu" => new RevendorTarget("WebGpu", _layout.CrateSet, _layout.Vendor, PlatformMasters(), keepsPrivateCopies: true),
+        "graphics" => new RevendorTarget("Graphics", _layout.GraphicsCrateSet, _layout.GraphicsVendor, BundleMasters(_layout), keepsPrivateCopies: false),
+        "animation" => new RevendorTarget("Animation", _layout.AnimationCrateSet, _layout.AnimationVendor, BundleMasters(_layout), keepsPrivateCopies: false),
+        _ => throw new ArgumentException($"Unknown package '{package}' for revendor. Use one of: {string.Join(", ", Packages)} (or none, for all three in that order).", nameof(package)),
+    };
+
+    /// <summary>
+    /// Writes what a re-vendoring would take from where (from the current locks; nothing is run).
+    /// </summary>
+    /// <param name="package">One package, or <c>null</c> for all three.</param>
+    public void Plan(string package = null)
+    {
+        foreach (var name in Selected(package))
+        {
+            foreach (var line in new MasterRevendor(Target(name), _output).Plan().ToLines())
+            {
+                _output.WriteLine(line);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Re-vendors one crate set, or all three in chain order, replacing each vendor folder (only
+    /// the crate folders that differ) and each set's Cargo.lock (only when it differs).
+    /// </summary>
+    /// <param name="package">One package, or <c>null</c> for all three.</param>
+    /// <param name="update">True to let the crates no master provides move to their newest
+    /// compatible versions; false (the default) keeps them at the lock's versions while they still
+    /// meet the requirements.</param>
     /// <param name="cancellationToken">Stops cargo.</param>
-    /// <exception cref="MaintenanceException">cargo failed, or the crate set is incomplete.</exception>
-    public async Task VendorAsync(CancellationToken cancellationToken = default)
+    /// <exception cref="MaintenanceException">cargo failed, or a set needs a version of a master
+    /// crate its master does not carry.</exception>
+    public async Task VendorAsync(string package = null, bool update = false, CancellationToken cancellationToken = default)
     {
-        var manifest = Path.Combine(_layout.CrateSet, "Cargo.toml");
-        if (!File.Exists(manifest))
+        foreach (var name in Selected(package))
         {
-            throw new MaintenanceException($"The crate set's manifest '{_layout.Relative(manifest)}' does not exist; nothing to vendor.");
+            // Read the masters only now: Graphics and Animation take the WebGpu package's crates
+            // as re-vendored a moment ago.
+            var target = Target(name);
+            _output.WriteLine($"Re-vendoring the {target.Label} crate set: the masters are {target.Masters.Describe()}; only crates no upstream package provides come from crates.io ...");
+            var report = await new MasterRevendor(target, _output).RunAsync(update, cancellationToken).ConfigureAwait(false);
+            foreach (var line in report.ToLines())
+            {
+                _output.WriteLine(line);
+            }
         }
 
-        _output.WriteLine($"Re-resolving the wgpu crate set against the platform's Cargo.lock (CodeBrix.WebPlatform {PlatformRelease.Version}) and vendoring it (this contacts crates.io) ...");
-        var scratch = Path.Combine(Path.GetTempPath(), "codebrix-webgpu-revendor-" + Guid.NewGuid().ToString("N"));
-        var staging = Path.Combine(Path.GetDirectoryName(_layout.Vendor), ".revendor-" + Guid.NewGuid().ToString("N"));
-        try
-        {
-            PrepareScratch(scratch);
-            var workbench = new RustWorkbench();
-            var project = workbench.OpenProject(scratch);
-            try
-            {
-                await project.GetMetadataAsync(new CargoMetadataOptions(), cancellationToken).ConfigureAwait(false);
-            }
-            catch (RustToolsException exception)
-            {
-                throw new MaintenanceException($"cargo could not resolve the crate set against the platform's Cargo.lock: {exception.Message}", exception);
-            }
-
-            CargoVendorResult result;
-            try
-            {
-                result = await workbench.VendorAsync(
-                    workbench.OpenProject(scratch),
-                    new CargoVendorOptions { VendorDirectory = Path.Combine(staging, "vendor"), VersionedDirectories = true, Locked = true },
-                    cancellationToken).ConfigureAwait(false);
-            }
-            catch (RustToolsException exception)
-            {
-                throw new MaintenanceException($"Vendoring the wgpu crates could not start: {exception.Message}", exception);
-            }
-
-            if (!result.Success)
-            {
-                throw new MaintenanceException($"Vendoring the wgpu crates failed: {result.ErrorMessage}");
-            }
-
-            if (Directory.Exists(_layout.Vendor))
-            {
-                Directory.Delete(_layout.Vendor, recursive: true);
-            }
-
-            Directory.Move(result.VendorDirectory, _layout.Vendor);
-            File.Copy(Path.Combine(scratch, CargoLockFile.FileName), _layout.CrateSetLock, overwrite: true);
-            _output.WriteLine($"  {VendorFolder.Load(_layout.Vendor).Crates.Count} crates in {_layout.VendorRelative}; {_layout.Relative(_layout.CrateSetLock)} replaced.");
-            _output.WriteLine("  Now run `LibraryChecker` (every check, the platform check included), read the licence files of every");
-            _output.WriteLine("  new crate, regenerate the notices (`LibraryChecker notices --write`) and rebuild the solution.");
-        }
-        finally
-        {
-            DeleteQuietly(scratch);
-            DeleteQuietly(staging);
-        }
+        _output.WriteLine("Now run `LibraryChecker` (every check), read the licence files of every crate new to a set,");
+        _output.WriteLine("regenerate the notices (`LibraryChecker notices --write`) and rebuild the solution.");
     }
 
-    /// <summary>
-    /// Writes the scratch project: the crate set's Cargo.toml and src/ folder, and the platform's
-    /// Cargo.lock as its lock file. The .cargo folder is not copied.
-    /// </summary>
-    /// <param name="scratch">The scratch folder (created).</param>
-    internal void PrepareScratch(string scratch)
+    private static IReadOnlyList<string> Selected(string package)
     {
-        Directory.CreateDirectory(scratch);
-        File.Copy(Path.Combine(_layout.CrateSet, "Cargo.toml"), Path.Combine(scratch, "Cargo.toml"));
-        var source = Path.Combine(_layout.CrateSet, "src");
-        if (Directory.Exists(source))
+        if (package == null)
         {
-            foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
-            {
-                var target = Path.Combine(scratch, "src", Path.GetRelativePath(source, file));
-                Directory.CreateDirectory(Path.GetDirectoryName(target));
-                File.Copy(file, target);
-            }
+            return Packages;
         }
 
-        File.WriteAllText(Path.Combine(scratch, CargoLockFile.FileName), PlatformRelease.LockFileText, new UTF8Encoding(false));
-    }
+        if (!Packages.Contains(package, StringComparer.Ordinal))
+        {
+            throw new ArgumentException($"Unknown package '{package}' for revendor. Use one of: {string.Join(", ", Packages)} (or none, for all three in that order).", nameof(package));
+        }
 
-    private static void DeleteQuietly(string directory)
-    {
-        try
-        {
-            if (Directory.Exists(directory))
-            {
-                Directory.Delete(directory, recursive: true);
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // Best effort: a scratch folder.
-        }
+        return new[] { package };
     }
 }

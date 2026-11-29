@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using CodeBrix.RustTools.Projects;
 using CodeBrix.WebPlatform.WebGpu.LibraryChecker.Checks;
@@ -135,6 +136,36 @@ public class BundleCrateSetTests
             Path.GetFileName(merged.Folder).Should().StartWith("webgpu-graphics-crate-set-");
             Directory.GetDirectories(Path.Combine(merged.Folder, "vendor")).Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).Should().Equal("gltf-1.4.1", "serde-1.0.229");
             File.ReadAllText(Path.Combine(merged.CrateSet, ".cargo", "config.toml")).Should().Contain("directory = \"../vendor\"");
+        }
+        finally
+        {
+            Directory.Delete(merged.Folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void CreateMergedSource_takes_a_crate_the_platform_provides_from_the_platform_s_archive_not_the_webgpu_copy()
+    {
+        //Arrange
+        using var folder = new TempFolder();
+        var layout = new RepositoryLayout(folder.Path);
+        folder.Write("src/CodeBrix.WebPlatform.WebGpu.Graphics/Rust/graphics-crates/Cargo.toml", "[package]\nname = \"crate-set\"\nversion = \"1.0.0\"\n");
+        folder.Write("src/CodeBrix.WebPlatform.WebGpu.Graphics/Rust/graphics-crates/Cargo.lock", "version = 4\n");
+        folder.Write("src/CodeBrix.WebPlatform.WebGpu.Graphics/Rust/graphics-crates/src/lib.rs", string.Empty);
+        folder.WriteCrate("platform", "serde", "1.0.229", "pub fn the_master() {}");
+        ZipFile.CreateFromDirectory(folder.Full("platform"), folder.Full("platform-crates.zip"));
+        folder.WriteCrate(layout.VendorRelative, "serde", "1.0.229", "pub fn a_stale_copy() {}");
+        var webGpu = CrateSnapshot.FromDirectory(layout.Vendor);
+        var platform = CrateSnapshot.FromArchive(folder.Full("platform-crates.zip"));
+        var set = GraphicsCrateSet.FromLock(Lock(("serde", "1.0.229", TempFolder.Sha256("serde1.0.229"))), webGpu, platform);
+
+        //Act
+        var merged = BundleCrateSet.CreateMergedSource(layout, set, folder.Full("platform-crates.zip"));
+
+        //Assert
+        try
+        {
+            File.ReadAllText(Path.Combine(merged.Folder, "vendor", "serde-1.0.229", "src", "lib.rs")).Should().Be("pub fn the_master() {}");
         }
         finally
         {

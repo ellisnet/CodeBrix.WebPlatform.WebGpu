@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -17,7 +26,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type AuthenticationExtensionsPrfValues;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `first` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticationExtensionsPrfValues`*"]
@@ -26,7 +34,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "first")]
     pub fn get_first(this: &AuthenticationExtensionsPrfValues) -> ::js_sys::Object;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `first` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticationExtensionsPrfValues`*"]
@@ -35,7 +42,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "first")]
     pub fn set_first(this: &AuthenticationExtensionsPrfValues, val: &::js_sys::Object);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `first` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticationExtensionsPrfValues`*"]
@@ -47,7 +53,6 @@ extern "C" {
     #[doc = "The `val` slice must outlive any use of the dictionary on the JavaScript side. wasm-bindgen passes a raw view into wasm linear memory — if the underlying data is freed or moved before JS is done reading the field, the behaviour is undefined. Prefer the `_array` variant (takes `&Uint8Array`) for a safe alternative that copies the data."]
     #[wasm_bindgen(method, setter = "first")]
     pub unsafe fn set_first_u8_slice(this: &AuthenticationExtensionsPrfValues, val: &mut [u8]);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `first` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticationExtensionsPrfValues`*"]
@@ -56,7 +61,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "first")]
     pub fn set_first_u8_array(this: &AuthenticationExtensionsPrfValues, val: &::js_sys::Uint8Array);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `second` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticationExtensionsPrfValues`*"]
@@ -65,7 +69,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "second")]
     pub fn get_second(this: &AuthenticationExtensionsPrfValues) -> Option<::js_sys::Object>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `second` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticationExtensionsPrfValues`*"]
@@ -74,7 +77,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "second")]
     pub fn set_second(this: &AuthenticationExtensionsPrfValues, val: &::js_sys::Object);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `second` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticationExtensionsPrfValues`*"]
@@ -86,7 +88,6 @@ extern "C" {
     #[doc = "The `val` slice must outlive any use of the dictionary on the JavaScript side. wasm-bindgen passes a raw view into wasm linear memory — if the underlying data is freed or moved before JS is done reading the field, the behaviour is undefined. Prefer the `_array` variant (takes `&Uint8Array`) for a safe alternative that copies the data."]
     #[wasm_bindgen(method, setter = "second")]
     pub unsafe fn set_second_u8_slice(this: &AuthenticationExtensionsPrfValues, val: &mut [u8]);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `second` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `AuthenticationExtensionsPrfValues`*"]
@@ -99,7 +100,6 @@ extern "C" {
         val: &::js_sys::Uint8Array,
     );
 }
-#[cfg(web_sys_unstable_apis)]
 impl AuthenticationExtensionsPrfValues {
     #[doc = "Construct a new `AuthenticationExtensionsPrfValues`."]
     #[doc = ""]
@@ -137,13 +137,11 @@ impl AuthenticationExtensionsPrfValues {
         ret.set_first_u8_array(first);
         ret
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_first()` instead."]
     pub fn first(&mut self, val: &::js_sys::Object) -> &mut Self {
         self.set_first(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_second()` instead."]
     pub fn second(&mut self, val: &::js_sys::Object) -> &mut Self {
         self.set_second(val);

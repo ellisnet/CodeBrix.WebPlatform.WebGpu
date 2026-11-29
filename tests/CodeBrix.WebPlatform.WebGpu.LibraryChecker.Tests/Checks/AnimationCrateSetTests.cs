@@ -84,7 +84,7 @@ public class AnimationCrateSetTests
 
         //Assert
         result.Passed.Should().BeFalse();
-        result.Problems.Single().Should().StartWith("smallvec 1.16.5: the Animation crate set's Cargo.lock records checksum 0000").And.Contain("re-resolve the crate set");
+        result.Problems.Single().Should().StartWith("smallvec 1.16.5: the Animation crate set's Cargo.lock records checksum 0000").And.Contain("run `LibraryChecker revendor animation`");
     }
 
     [Fact]

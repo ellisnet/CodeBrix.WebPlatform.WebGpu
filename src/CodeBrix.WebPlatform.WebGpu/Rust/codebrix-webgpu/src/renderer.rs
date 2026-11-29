@@ -10,7 +10,7 @@ use codebrix_webplatform_types::timeline::{self, AnalysisRequest, AudioAnalysis}
 
 use crate::clock::FrameTimeline;
 use crate::context::GpuContext;
-use crate::input::CanvasInput;
+use crate::input::{CanvasInput, ModifierKeys};
 use crate::time_points::TimePoints;
 
 /// The timing and size of one frame. The time comes from ONE clock, the canvas's
@@ -28,12 +28,40 @@ pub struct FrameInfo {
     pub delta: f64,
     /// The clock's time at the previous frame (None for the first frame).
     pub previous_time: Option<f64>,
-    /// The surface's width in device pixels.
+    /// The surface's width in pixels: the canvas's displayed width times `pixel_ratio`, times
+    /// `surface_scale` (below 1 only for a surface larger than the device's largest texture).
     pub width: u32,
-    /// The surface's height in device pixels.
+    /// The surface's height in pixels (as `width`).
     pub height: u32,
     /// Device pixels per CSS pixel (the browser's `devicePixelRatio`).
     pub pixel_ratio: f64,
+    /// The canvas's displayed width in CSS pixels, as the host read it for this frame (the size
+    /// the surface was made from; Not in C#).
+    pub css_width: f64,
+    /// The canvas's displayed height in CSS pixels (as `css_width`; Not in C#).
+    pub css_height: f64,
+    /// Surface pixels per DEVICE pixel (Not in C#): 1, unless the displayed size times the pixel
+    /// ratio is larger than the device's largest texture (`max_texture_dimension_2d`); then the
+    /// host makes BOTH sides smaller by this one factor (below 1), so the surface keeps the
+    /// canvas's aspect, and the browser stretches it over the canvas. Surface pixels per CSS pixel
+    /// are [`surface_ratio`](Self::surface_ratio) on both axes.
+    pub surface_scale: f64,
+    /// The browser's animation-frame timestamp, in milliseconds on the `performance.now()` scale:
+    /// the argument of the `requestAnimationFrame` callback that drew this frame (Not in C#). The
+    /// page's own time - never paused, scaled or moved by the clock, and the same for every layer
+    /// (whatever its time scale) and every canvas in one animation frame. Hand it to what needs a
+    /// per-frame call with the frame's timestamp (an audio engine's update, say), so that the page
+    /// runs one animation-frame loop instead of two.
+    pub timestamp_ms: f64,
+}
+
+impl FrameInfo {
+    /// Surface pixels per CSS pixel, the same on both axes: `pixel_ratio * surface_scale` (the
+    /// pixel ratio itself unless the surface was made smaller to fit the device's largest
+    /// texture). Not in C#.
+    pub fn surface_ratio(&self) -> f64 {
+        self.pixel_ratio * self.surface_scale
+    }
 }
 
 /// What every renderer of a canvas draws into, decided in ONE place - the canvas host - so that
@@ -174,8 +202,8 @@ impl std::error::Error for SurfaceFailure {}
 /// Drawing code for a canvas: one LAYER of it ([`CanvasLayers`](crate::CanvasLayers)). The host
 /// calls, in this order: `prepare` once, before the layer's first frame on a configured surface;
 /// `resize` after `prepare` and whenever the surface's size changes; `render` once per animation
-/// frame; and `input` with every pointer, wheel and key event on the canvas. Only `render` must
-/// be written. Nothing assumes a layer is alone: it draws over the layers below it (see
+/// frame; `input` with every pointer, wheel and key event on the canvas; and, for a key press,
+/// `claims_key` first. Only `render` must be written. Nothing assumes a layer is alone: it draws over the layers below it (see
 /// [`CanvasTarget`] for the blending convention) and never clears the target.
 pub trait CanvasRenderer {
     /// Creates what the renderer needs (pipelines, buffers) for this target (`target.format` is
@@ -191,6 +219,22 @@ pub trait CanvasRenderer {
 
     /// One input event on the canvas.
     fn input(&mut self, _input: &CanvasInput) {}
+
+    /// Whether this layer CLAIMS a key press, by its PHYSICAL code ("KeyW", "Tab", "PageDown";
+    /// the `code` of [`CanvasInput::KeyDown`]) and the modifiers held (Not in C#). The host asks
+    /// the layers, bottom first, as each key goes down on the focused canvas - before the press
+    /// reaches any layer's `input` - and when one claims it, the canvas keeps the press from the
+    /// page (the browser's default action is prevented: no scrolling, no focus move, no find
+    /// bar). Every layer still gets the `KeyDown` as before; a claim only decides what the
+    /// BROWSER does with the press. Several layers may claim keys; the answer may change at any
+    /// time (it is asked anew for every press, auto-repeats included). By default a layer claims
+    /// nothing, and while no layer claims a key the canvas keeps only its own keys from the page
+    /// (the arrow keys and the space bar). Answer from a [`KeyClaims`](crate::KeyClaims), which
+    /// leaves the browser's shortcuts alone: `self.claims.claims(code, modifiers)`. Keep it quick
+    /// and do not draw from it.
+    fn claims_key(&mut self, _code: &str, _modifiers: ModifierKeys) -> bool {
+        false
+    }
 
     /// The canvas did not become a drawable surface and nothing will be drawn into it. By
     /// default the reason (which says what to do) is written to the browser's console as an
@@ -236,8 +280,8 @@ impl PartialEq for RendererHandle {
 
 #[cfg(test)]
 mod tests {
-    use super::{CanvasFrame, CanvasRenderer, CanvasTarget, RendererHandle, SurfaceFailure};
-    use crate::input::CanvasInput;
+    use super::{CanvasFrame, CanvasRenderer, CanvasTarget, FrameInfo, RendererHandle, SurfaceFailure};
+    use crate::input::{CanvasInput, KeyClaims, ModifierKeys};
 
     struct Counting {
         inputs: usize,
@@ -263,9 +307,32 @@ mod tests {
     fn a_busy_renderer_is_skipped() {
         let handle = RendererHandle::new(Counting { inputs: 0 });
         let inner = handle.clone();
-        let nested = handle.with(|_| inner.with(|r| r.input(&CanvasInput::KeyDown { key: "a".to_string() })));
+        let nested = handle.with(|_| inner.with(|r| r.input(&CanvasInput::KeyDown { key: "a".to_string(), code: "KeyA".to_string(), repeat: false, modifiers: ModifierKeys::NONE })));
         assert_eq!(nested, Some(None));
-        assert_eq!(handle.with(|r| r.input(&CanvasInput::KeyUp { key: "a".to_string() })), Some(()));
+        assert_eq!(handle.with(|r| r.input(&CanvasInput::KeyUp { key: "a".to_string(), code: "KeyA".to_string(), modifiers: ModifierKeys::NONE })), Some(()));
+    }
+
+    struct Claiming {
+        claims: KeyClaims,
+    }
+
+    impl CanvasRenderer for Claiming {
+        fn render(&mut self, _frame: &mut CanvasFrame<'_>) {}
+
+        fn claims_key(&mut self, code: &str, modifiers: ModifierKeys) -> bool {
+            self.claims.claims(code, modifiers)
+        }
+    }
+
+    #[test]
+    fn a_layer_claims_no_key_unless_it_says_so() {
+        //Arrange
+        let plain = RendererHandle::new(Counting { inputs: 0 });
+        let claiming = RendererHandle::new(Claiming { claims: KeyClaims::of(["Tab"]) });
+        //Act + Assert
+        assert_eq!(plain.with(|r| r.claims_key("Tab", ModifierKeys::NONE)), Some(false), "the default claims nothing");
+        assert_eq!(claiming.with(|r| r.claims_key("Tab", ModifierKeys::NONE)), Some(true));
+        assert_eq!(claiming.with(|r| r.claims_key("Tab", ModifierKeys { ctrl: true, ..ModifierKeys::NONE })), Some(false), "a browser shortcut");
     }
 
     #[test]
@@ -283,5 +350,17 @@ mod tests {
     fn surface_failures_say_what_to_do() {
         assert!(SurfaceFailure::CreateSurface("no context".to_string()).to_string().contains("(no context)"));
         assert!(SurfaceFailure::NotPresentable.to_string().contains("Request the GpuContext again"));
+    }
+
+    #[test]
+    fn the_surface_ratio_is_the_pixel_ratio_times_the_surface_scale() {
+        //Arrange: a 5000 x 3000 canvas at ratio 2 whose surface was made smaller to 8192 x 4915
+        let plain = FrameInfo { number: 1, time: 0.0, delta: 0.0, previous_time: None, width: 776, height: 436, pixel_ratio: 2.0, css_width: 388.0, css_height: 218.0, surface_scale: 1.0, timestamp_ms: 0.0 };
+        let cut = FrameInfo { width: 8192, height: 4915, css_width: 5000.0, css_height: 3000.0, surface_scale: 0.8192, ..plain };
+        //Act + Assert
+        assert_eq!(plain.surface_ratio(), 2.0);
+        assert!((cut.surface_ratio() - 1.6384).abs() < 1e-12);
+        assert!((f64::from(cut.width) / cut.css_width - cut.surface_ratio()).abs() < 1e-3);
+        assert!((f64::from(cut.height) / cut.css_height - cut.surface_ratio()).abs() < 1e-3, "the same on both axes");
     }
 }

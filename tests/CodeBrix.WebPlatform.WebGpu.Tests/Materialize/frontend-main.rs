@@ -7,14 +7,20 @@
 //! a clock provider written against `codebrix_webplatform::timeline` registered through
 //! `codebrix_webgpu::timeline` - the same module, so one registry -, a clock that controls it and
 //! one that follows it, sounds at named points, and a layer reading the frame's timeline and the
-//! sound analysis), so that
+//! sound analysis; and the text facility: a font from bytes, its metrics and character map,
+//! shaping, measuring, outlines, rasterising, a glyph atlas laying text out into quads and
+//! uploaded into a texture; and the key events' physical position, repeat flag and modifiers, a
+//! layer claiming keys by physical code through a KeyClaims set it changes at run time, the
+//! browser's own movement values and the pointer-lock flag of a move, a cancelled pointer, and
+//! the frame's animation-frame timestamp; the frame's displayed CSS size, the surface's scale
+//! within the device's largest texture and its surface ratio), so that
 //! `cargo check --offline --target wasm32-unknown-unknown` proves a frontend can build with it
 //! from the materialized vendor folder alone. It is compiled, never run.
 
 use codebrix_webgpu::math::{Mat4, Quat, Vec3};
 use codebrix_webgpu::{
-    wgpu, CanvasClock, CanvasFrame, CanvasInput, CanvasLayers, CanvasRenderer, CanvasTarget, FrameLoop, GpuContext, GpuUnavailable, RendererHandle, SurfaceFailure,
-    TapOptions, WebGpuCanvas, WebGpuUnavailable,
+    wgpu, CanvasClock, CanvasFrame, CanvasInput, CanvasLayers, CanvasRenderer, CanvasTarget, FrameLoop, GpuContext, GpuUnavailable, KeyClaims, ModifierKeys, RendererHandle,
+    SurfaceFailure, TapOptions, WebGpuCanvas, WebGpuUnavailable,
 };
 use codebrix_webgpu::{AnalysisRequest, AudioAnalysis, FrameTimeline, DEFAULT_SOUND_LEAD};
 use dioxus::prelude::*;
@@ -25,6 +31,12 @@ struct Spinner {
     format: Option<wgpu::TextureFormat>,
     model: Mat4,
     shown: bool,
+    /// The keys this layer keeps from the page (by physical code), changed at run time.
+    claims: KeyClaims,
+    /// Relative mouse look under pointer lock, from the browser's own movement values.
+    look: (f64, f64),
+    /// The last animation-frame timestamp, handed on as a per-frame call would be.
+    last_timestamp_ms: f64,
 }
 
 impl CanvasRenderer for Spinner {
@@ -34,6 +46,13 @@ impl CanvasRenderer for Spinner {
 
     fn render(&mut self, frame: &mut CanvasFrame<'_>) {
         self.model = Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0)) * Mat4::from_quat(Quat::from_rotation_z(frame.info.time as f32));
+        // The browser's requestAnimationFrame timestamp (milliseconds, never paused or scaled).
+        let since_last_ms = frame.info.timestamp_ms - self.last_timestamp_ms;
+        self.last_timestamp_ms = frame.info.timestamp_ms;
+        // The displayed size and the surface's scale: a point in CSS pixels to surface pixels, the
+        // same factor on both axes (also when the surface was made smaller to fit the device).
+        let (css_width, css_height, surface_scale) = (frame.info.css_width, frame.info.css_height, frame.info.surface_scale);
+        let centre = (css_width * 0.5 * frame.info.surface_ratio(), css_height * 0.5 * frame.info.surface_ratio());
         if frame.point_crossed("title in") {
             self.shown = true;
         }
@@ -53,16 +72,32 @@ impl CanvasRenderer for Spinner {
             occlusion_query_set: None,
             multiview_mask: None,
         });
-        let _ = (red, self.format, point);
+        let _ = (red, self.format, point, since_last_ms, centre, surface_scale);
     }
 
     fn input(&mut self, input: &CanvasInput) {
         match input {
-            CanvasInput::KeyDown { key } if key == "r" => self.shown = false,
+            CanvasInput::KeyDown { key, .. } if key == "r" => self.shown = false,
+            // The physical key position (the same key on any layout) and the auto-repeat flag.
+            CanvasInput::KeyDown { code, repeat: false, .. } if code == "KeyW" => self.shown = true,
+            CanvasInput::KeyUp { code, .. } if code == "KeyW" => self.shown = false,
+            // The modifier keys of a key event; Escape gives Tab back to the page.
+            CanvasInput::KeyDown { code, modifiers, .. } if code == "KeyR" && modifiers.shift => self.claims.claim("Tab"),
+            CanvasInput::KeyUp { code, modifiers, .. } if code == "Escape" && modifiers == &ModifierKeys::NONE => {
+                self.claims.release("Tab");
+            }
             // A double-click or a double tap.
             CanvasInput::PointerDown { tap_count: 2, .. } => self.shown = !self.shown,
+            // Under pointer lock the position stands still: the browser's movement values count.
+            CanvasInput::PointerMove { movement_x, movement_y, pointer_locked: true, .. } => self.look = (self.look.0 + movement_x, self.look.1 + movement_y),
+            // A cancelled pointer ends its press without a click.
+            CanvasInput::PointerUp { cancelled: true, .. } => self.shown = false,
             _ => {}
         }
+    }
+
+    fn claims_key(&mut self, code: &str, modifiers: ModifierKeys) -> bool {
+        self.claims.claims(code, modifiers)
     }
 
     fn surface_failed(&mut self, failure: &SurfaceFailure) {
@@ -156,6 +191,109 @@ fn Visualized(context: GpuContext) -> Element {
 
 // END the shared timeline.
 
+// BEGIN the text facility (codebrix_webgpu::text).
+
+/// A layer that lays text out through a glyph atlas and keeps the atlas's texture up to date (it
+/// would draw the quads with a pipeline of its own; the font's bytes come from the application).
+struct Caption {
+    font: Option<codebrix_webgpu::text::Font>,
+    atlas: codebrix_webgpu::text::GlyphAtlas,
+    texture: Option<wgpu::Texture>,
+    quads: Option<codebrix_webgpu::text::TextQuads>,
+}
+
+impl Caption {
+    fn new(bytes: Vec<u8>) -> Caption {
+        use codebrix_webgpu::text::{AtlasPixelFormat, Font, GlyphAtlas, GlyphAtlasOptions};
+        let font = Font::from_bytes(bytes).or_else(|_| Font::from_collection(Vec::new(), 1)).ok();
+        let atlas = GlyphAtlas::new(GlyphAtlasOptions { format: AtlasPixelFormat::Rgba8Premultiplied, subpixel_positions: 2, ..GlyphAtlasOptions::default() });
+        Caption { font, atlas, texture: None, quads: None }
+    }
+}
+
+impl CanvasRenderer for Caption {
+    fn render(&mut self, frame: &mut CanvasFrame<'_>) {
+        use codebrix_webgpu::text::{glyph_outline, measure_text, rasterize_glyph, rasterize_outline, shape_text, AtlasError, GlyphOutline, MissingCharacter, OutlineCommand, ShapingOptions, MAX_RASTER_SIZE};
+        let Some(font) = self.font.clone() else { return };
+        let size = 24.0 * frame.info.pixel_ratio as f32;
+        let options = ShapingOptions { kerning: true, letter_spacing: 0.5, ..ShapingOptions::default() };
+        let metrics = font.metrics(size);
+        let shaped = shape_text(&font, "Score: 1200", size, &options);
+        let measured = measure_text(&font, "Score\n1200", size, &ShapingOptions::default());
+        let missing: Vec<MissingCharacter> = font.missing_characters("Score \u{65E5}");
+        let glyph = font.glyph_for_char('S').unwrap_or(0);
+        let outline: GlyphOutline = glyph_outline(&font, glyph);
+        let moves = outline.commands.iter().filter(|c| matches!(c, OutlineCommand::MoveTo { .. })).count();
+        let bitmap = rasterize_glyph(&font, glyph, size, 0.25);
+        let own = rasterize_outline(&GlyphOutline::from_commands(outline.commands.clone()), font.units_per_em(), size.min(MAX_RASTER_SIZE), 0.0);
+        let _ = (metrics.line_height, shaped.width, shaped.right_to_left, measured.line_widths, missing, moves, bitmap.is_empty(), own.left, font.family_name(), font.glyph_advance(glyph, size), font.has_char('?'));
+        match self.atlas.layout_text(&font, "Score: 1200\nLives: 3", size, &options) {
+            Ok(quads) => {
+                for quad in &quads.quads {
+                    let _ = (quad.source.uv(self.atlas.width(), self.atlas.height()), quad.x, quad.y, quad.width, quad.height, quad.is_missing, quad.line, quad.text_index, quad.glyph_id);
+                }
+                let line = &quads.lines[0];
+                let _ = (line.width, line.baseline, line.first_quad, line.quad_count, line.right_to_left, quads.ink_bounds(), quads.has_missing_characters(), quads.metrics.height);
+                self.quads = Some(quads);
+            }
+            Err(AtlasError::Full { .. }) => self.atlas.clear(),
+            Err(error) => {
+                let _ = error.to_string();
+            }
+        }
+        // A paragraph: wrapped in a box, aligned, limited, shrunk to fit; outlines and quads.
+        {
+            use codebrix_webgpu::text::{fit_paragraph, layout_paragraph, LineEnd, Paragraph, ParagraphFit, ParagraphGlyph, ParagraphLine, ParagraphOptions, TextAlign};
+            let box_options = ParagraphOptions { width: 200.0, align: TextAlign::Center, break_anywhere: false, max_lines: Some(3), max_height: Some(120.0), shaping: options.clone() };
+            let paragraph: Paragraph = layout_paragraph(&font, "A paragraph that wraps at spaces\nand at line feeds", size, &box_options);
+            let right = layout_paragraph(&font, "right", size, &ParagraphOptions { align: TextAlign::Right, break_anywhere: true, ..ParagraphOptions::default() });
+            let fit: ParagraphFit = fit_paragraph(&font, "Shrink me to fit", 8.0, size, &box_options);
+            for line in &paragraph.lines {
+                let line: &ParagraphLine = line;
+                let broken = matches!(line.end, LineEnd::WordBroken) || matches!(line.end, LineEnd::Wrapped | LineEnd::LineBreak | LineEnd::TextEnd);
+                let _ = (line.text_start, line.text_end, line.next_start, line.width, line.x, line.baseline, line.right_to_left, broken);
+            }
+            for (index, _) in paragraph.lines.iter().enumerate() {
+                for glyph in paragraph.line_glyphs(index) {
+                    let glyph: &ParagraphGlyph = glyph;
+                    let path = glyph_outline(&font, glyph.glyph_id);
+                    let _ = (glyph.x, glyph.y, glyph.advance, glyph.text_index, glyph.line, glyph.is_missing, path.bounds);
+                }
+            }
+            let _ = (paragraph.size, paragraph.box_width, paragraph.align, paragraph.content_width, paragraph.height, paragraph.ascent, paragraph.descent, paragraph.line_height, paragraph.truncated, paragraph.text_end, paragraph.missing.len(), paragraph.fits(), paragraph.has_missing_characters(), paragraph.glyphs.len());
+            let _ = (right.lines.len(), fit.size, fit.fits, fit.paragraph.lines.len());
+            match self.atlas.paragraph_quads(&font, &paragraph) {
+                Ok(quads) => {
+                    let _ = (quads.quads.len(), quads.lines.len(), quads.metrics.line_count);
+                }
+                Err(error) => {
+                    let _ = error.to_string();
+                }
+            }
+        }
+        // The atlas's texture: made again when the atlas has grown, otherwise only the changed
+        // region is written.
+        let size_now = self.atlas.size();
+        let stale = self.texture.as_ref().is_none_or(|t| (t.width(), t.height()) != size_now);
+        if stale {
+            self.texture = Some(self.atlas.create_texture(frame.context.device(), frame.context.queue(), Some("glyph atlas")));
+        } else if let Some(texture) = &self.texture {
+            if let Err(message) = self.atlas.upload_to(frame.context.queue(), texture) {
+                let _ = message;
+            }
+        }
+        let _ = (self.atlas.revision(), self.atlas.glyph_count(), self.atlas.texture_format(), self.atlas.dirty_region(), self.atlas.region_pixels(codebrix_webgpu::text::AtlasRect::new(0, 0, 4, 4)).len(), self.atlas.glyph(&font, 0, size).map(|g| (g.rect, g.left, g.top)));
+    }
+}
+
+#[component]
+fn Captioned(context: GpuContext) -> Element {
+    let layers = use_hook(|| CanvasLayers::single(RendererHandle::new(Caption::new(Vec::new()))));
+    rsx! { WebGpuCanvas { context, layers, class: "caption" } }
+}
+
+// END the text facility.
+
 fn main() {
     dioxus::launch(App);
 }
@@ -171,6 +309,7 @@ fn App() -> Element {
         Some(Ok(context)) => rsx! {
             Scene { context: context.clone() }
             Visualized { context: context.clone() }
+            Captioned { context: context.clone() }
         },
     }
 }
@@ -183,8 +322,11 @@ fn Scene(context: GpuContext) -> Element {
         clock
     });
     let layers = use_hook(|| {
-        let bottom = RendererHandle::new(Spinner { format: None, model: Mat4::IDENTITY, shown: false });
-        let top = RendererHandle::new(Spinner { format: None, model: Mat4::IDENTITY, shown: false });
+        let bottom = RendererHandle::new(Spinner { format: None, model: Mat4::IDENTITY, shown: false, claims: KeyClaims::of(["PageUp", "PageDown"]), look: (0.0, 0.0), last_timestamp_ms: 0.0 });
+        let mut all_keys = KeyClaims::new();
+        all_keys.set_codes(vec!["KeyS".to_string()]);
+        all_keys.set_keep_browser_shortcuts(false);
+        let top = RendererHandle::new(Spinner { format: None, model: Mat4::IDENTITY, shown: false, claims: all_keys, look: (0.0, 0.0), last_timestamp_ms: 0.0 });
         let layers = CanvasLayers::new(vec![bottom, top.clone()]);
         // The top layer runs at twice the clock's speed.
         let _ = (layers.set_time_scale(&top, 2.0), layers.time_scale(&top));
@@ -197,7 +339,7 @@ fn Scene(context: GpuContext) -> Element {
     };
     // A texture that is not a canvas surface takes the canvas's convention.
     let offscreen = CanvasTarget::offscreen(wgpu::TextureFormat::Rgba8UnormSrgb);
-    let ornament = use_hook(|| CanvasLayers::single(RendererHandle::new(Spinner { format: Some(offscreen.format), model: Mat4::IDENTITY, shown: true })));
+    let ornament = use_hook(|| CanvasLayers::single(RendererHandle::new(Spinner { format: Some(offscreen.format), model: Mat4::IDENTITY, shown: true, claims: KeyClaims::default(), look: (0.0, 0.0), last_timestamp_ms: 0.0 })));
     let name = context.adapter_info().name;
     let pause = {
         let clock = clock.clone();

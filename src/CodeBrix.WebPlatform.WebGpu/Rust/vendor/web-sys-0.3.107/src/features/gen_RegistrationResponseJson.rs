@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(extends = "::js_sys::Object", js_name = "RegistrationResponseJSON")]
@@ -14,7 +23,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type RegistrationResponseJson;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `authenticatorAttachment` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `RegistrationResponseJson`*"]
@@ -25,7 +33,6 @@ extern "C" {
     pub fn get_authenticator_attachment(
         this: &RegistrationResponseJson,
     ) -> Option<::alloc::string::String>;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `authenticatorAttachment` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `RegistrationResponseJson`*"]
@@ -34,7 +41,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "authenticatorAttachment")]
     pub fn set_authenticator_attachment(this: &RegistrationResponseJson, val: &str);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsClientOutputsJson")]
     #[doc = "Get the `clientExtensionResults` field of this object."]
     #[doc = ""]
@@ -46,7 +52,6 @@ extern "C" {
     pub fn get_client_extension_results(
         this: &RegistrationResponseJson,
     ) -> AuthenticationExtensionsClientOutputsJson;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsClientOutputsJson")]
     #[doc = "Change the `clientExtensionResults` field of this object."]
     #[doc = ""]
@@ -59,7 +64,6 @@ extern "C" {
         this: &RegistrationResponseJson,
         val: &AuthenticationExtensionsClientOutputsJson,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `id` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `RegistrationResponseJson`*"]
@@ -68,7 +72,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "id")]
     pub fn get_id(this: &RegistrationResponseJson) -> ::alloc::string::String;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `id` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `RegistrationResponseJson`*"]
@@ -77,7 +80,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "id")]
     pub fn set_id(this: &RegistrationResponseJson, val: &str);
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `rawId` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `RegistrationResponseJson`*"]
@@ -86,7 +88,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "rawId")]
     pub fn get_raw_id(this: &RegistrationResponseJson) -> ::alloc::string::String;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `rawId` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `RegistrationResponseJson`*"]
@@ -95,7 +96,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, setter = "rawId")]
     pub fn set_raw_id(this: &RegistrationResponseJson, val: &str);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticatorAttestationResponseJson")]
     #[doc = "Get the `response` field of this object."]
     #[doc = ""]
@@ -105,7 +105,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "response")]
     pub fn get_response(this: &RegistrationResponseJson) -> AuthenticatorAttestationResponseJson;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticatorAttestationResponseJson")]
     #[doc = "Change the `response` field of this object."]
     #[doc = ""]
@@ -118,7 +117,6 @@ extern "C" {
         this: &RegistrationResponseJson,
         val: &AuthenticatorAttestationResponseJson,
     );
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Get the `type` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `RegistrationResponseJson`*"]
@@ -127,7 +125,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     #[wasm_bindgen(method, getter = "type")]
     pub fn get_type(this: &RegistrationResponseJson) -> ::alloc::string::String;
-    #[cfg(web_sys_unstable_apis)]
     #[doc = "Change the `type` field of this object."]
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `RegistrationResponseJson`*"]
@@ -137,7 +134,6 @@ extern "C" {
     #[wasm_bindgen(method, setter = "type")]
     pub fn set_type(this: &RegistrationResponseJson, val: &str);
 }
-#[cfg(web_sys_unstable_apis)]
 impl RegistrationResponseJson {
     #[cfg(all(
         feature = "AuthenticationExtensionsClientOutputsJson",
@@ -165,13 +161,11 @@ impl RegistrationResponseJson {
         ret.set_type(type_);
         ret
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_authenticator_attachment()` instead."]
     pub fn authenticator_attachment(&mut self, val: &str) -> &mut Self {
         self.set_authenticator_attachment(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticationExtensionsClientOutputsJson")]
     #[deprecated = "Use `set_client_extension_results()` instead."]
     pub fn client_extension_results(
@@ -181,26 +175,22 @@ impl RegistrationResponseJson {
         self.set_client_extension_results(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_id()` instead."]
     pub fn id(&mut self, val: &str) -> &mut Self {
         self.set_id(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_raw_id()` instead."]
     pub fn raw_id(&mut self, val: &str) -> &mut Self {
         self.set_raw_id(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "AuthenticatorAttestationResponseJson")]
     #[deprecated = "Use `set_response()` instead."]
     pub fn response(&mut self, val: &AuthenticatorAttestationResponseJson) -> &mut Self {
         self.set_response(val);
         self
     }
-    #[cfg(web_sys_unstable_apis)]
     #[deprecated = "Use `set_type()` instead."]
     pub fn type_(&mut self, val: &str) -> &mut Self {
         self.set_type(val);

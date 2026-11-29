@@ -13,12 +13,14 @@ WHERE IT COMES FROM
 The `usvg` crate (https://crates.io/crates/usvg: SVG documents parsed, CSS
 resolved, use / defs / symbol / switch and paint servers resolved into a
 tree; the resvg project of Linebender) and what it brings that the platform
-and the WebGpu package do not carry: roxmltree, simplecss, svgtypes,
+and the WebGpu package do not carry: simplecss, svgtypes,
 tiny-skia-path, siphasher, data-url, imagesize, pico-args, float-cmp,
 strict-num and arrayref, and with its `text` feature fontdb, skrifa,
 unicode-bidi, unicode-script, unicode-vo and xmlwriter (harfrust 0.15.0,
-read-fonts and font-types are already in the set at the versions usvg asks
-for). usvg is "Apache-2.0 OR MIT" (Apache-2.0 is used). usvg was approved by
+read-fonts and font-types are the WebGpu package's - their master - at the
+versions usvg asks for; roxmltree, its XML reader, is the PLATFORM's crate -
+its master - so usvg's roxmltree requirement must be one the platform's version
+meets, or the revendor stops). usvg is "Apache-2.0 OR MIT" (Apache-2.0 is used). usvg was approved by
 the owner BY NAME AT 0.50.0 with its default features off; its `text` feature
 was approved in advance for when the demo's SVGs contain text (they do). A
 newer version is a new approval. They are in ../../vendor exactly as
@@ -60,7 +62,7 @@ THINGS TO WATCH
   - data-url's src/mime.rs holds a table copied from hyperium/mime (MIT or
     Apache-2.0); the notices header (part G) credits it.
   - GitHub workflow files ship inside arrayref, fontdb, imagesize, pico-args,
-    roxmltree, siphasher, strict-num, unicode-bidi and unicode-script: part of
+    siphasher, strict-num, unicode-bidi and unicode-script: part of
     the crates as published, never run (the gate reports them).
   - usvg's API moves with each release (0.x): run the crate's host tests
     (src/svg/tests_*.rs) and the sample's svg-parts, svg-smil, svg-css and

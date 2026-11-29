@@ -1,3 +1,13 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
@@ -1999,7 +2009,6 @@ extern "C" {
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `Window`*"]
     pub fn set_onunload(this: &Window, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "Window", js_name = "ongamepadconnected")]
     #[doc = "Getter for the `ongamepadconnected` field of this object."]
     #[doc = ""]
@@ -2010,7 +2019,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn ongamepadconnected(this: &Window) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "Window", js_name = "ongamepadconnected")]
     #[doc = "Setter for the `ongamepadconnected` field of this object."]
     #[doc = ""]
@@ -2021,7 +2029,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_ongamepadconnected(this: &Window, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "Window", js_name = "ongamepaddisconnected")]
     #[doc = "Getter for the `ongamepaddisconnected` field of this object."]
     #[doc = ""]
@@ -2032,7 +2039,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn ongamepaddisconnected(this: &Window) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "Window", js_name = "ongamepaddisconnected")]
     #[doc = "Setter for the `ongamepaddisconnected` field of this object."]
     #[doc = ""]
@@ -2089,7 +2095,6 @@ extern "C" {
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `CacheStorage`, `Window`*"]
     pub fn caches(this: &Window) -> Result<CacheStorage, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "Scheduler")]
     #[wasm_bindgen(method, getter, js_class = "Window", js_name = "scheduler")]
     #[doc = "Getter for the `scheduler` field of this object."]
@@ -2195,7 +2200,6 @@ extern "C" {
         elt: &Element,
         pseudo_elt: &str,
     ) -> Result<Option<CssStyleDeclaration>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "ScreenDetails")]
     #[wasm_bindgen(catch, method, js_class = "Window", js_name = "getScreenDetails")]
     #[doc = "The `getScreenDetails()` method."]
@@ -2332,7 +2336,6 @@ extern "C" {
         message: &str,
         default: &str,
     ) -> Result<Option<::alloc::string::String>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "FontData")]
     #[wasm_bindgen(catch, method, js_class = "Window", js_name = "queryLocalFonts")]
     #[doc = "The `queryLocalFonts()` method."]
@@ -2346,7 +2349,6 @@ extern "C" {
     pub fn query_local_fonts(
         this: &Window,
     ) -> Result<::js_sys::Promise<::js_sys::Array<FontData>>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "FontData", feature = "QueryOptions",))]
     #[wasm_bindgen(catch, method, js_class = "Window", js_name = "queryLocalFonts")]
     #[doc = "The `queryLocalFonts()` method."]
@@ -2470,7 +2472,6 @@ extern "C" {
     #[doc = ""]
     #[doc = "*This API requires the following crate features to be activated: `ScrollToOptions`, `Window`*"]
     pub fn scroll_to_with_scroll_to_options(this: &Window, options: &ScrollToOptions);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "FileSystemDirectoryHandle")]
     #[wasm_bindgen(catch, method, js_class = "Window", js_name = "showDirectoryPicker")]
     #[doc = "The `showDirectoryPicker()` method."]
@@ -2484,7 +2485,6 @@ extern "C" {
     pub fn show_directory_picker(
         this: &Window,
     ) -> Result<::js_sys::Promise<FileSystemDirectoryHandle>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(
         feature = "DirectoryPickerOptions",
         feature = "FileSystemDirectoryHandle",
@@ -2502,7 +2502,6 @@ extern "C" {
         this: &Window,
         options: &DirectoryPickerOptions,
     ) -> Result<::js_sys::Promise<FileSystemDirectoryHandle>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "FileSystemFileHandle")]
     #[wasm_bindgen(catch, method, js_class = "Window", js_name = "showOpenFilePicker")]
     #[doc = "The `showOpenFilePicker()` method."]
@@ -2516,7 +2515,6 @@ extern "C" {
     pub fn show_open_file_picker(
         this: &Window,
     ) -> Result<::js_sys::Promise<::js_sys::Array<FileSystemFileHandle>>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "FileSystemFileHandle", feature = "OpenFilePickerOptions",))]
     #[wasm_bindgen(catch, method, js_class = "Window", js_name = "showOpenFilePicker")]
     #[doc = "The `showOpenFilePicker()` method."]
@@ -2531,7 +2529,6 @@ extern "C" {
         this: &Window,
         options: &OpenFilePickerOptions,
     ) -> Result<::js_sys::Promise<::js_sys::Array<FileSystemFileHandle>>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "FileSystemFileHandle")]
     #[wasm_bindgen(catch, method, js_class = "Window", js_name = "showSaveFilePicker")]
     #[doc = "The `showSaveFilePicker()` method."]
@@ -2545,7 +2542,6 @@ extern "C" {
     pub fn show_save_file_picker(
         this: &Window,
     ) -> Result<::js_sys::Promise<FileSystemFileHandle>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "FileSystemFileHandle", feature = "SaveFilePickerOptions",))]
     #[wasm_bindgen(catch, method, js_class = "Window", js_name = "showSaveFilePicker")]
     #[doc = "The `showSaveFilePicker()` method."]

@@ -12,9 +12,11 @@ AGENT-README FILES (consumer documentation, one per NuGet package)
   AGENT-README.txt
       One file for every package of this repository:
       CodeBrix.WebPlatform.WebGpu.ApacheLicenseForever - the Rust wgpu,
-      glam, png and zune-jpeg crates and the crate codebrix-webgpu (the
-      WebGPU context, the canvas host with layers and one clock, the maths,
-      PNG and JPEG decoding) for WebGPU in the browser, carried as one
+      glam, png, zune-jpeg, harfrust and ab_glyph_rasterizer crates and the
+      crate codebrix-webgpu (the WebGPU context, the canvas host with layers
+      and one clock, the maths, PNG and JPEG decoding, and text: fonts from
+      bytes, shaping, measuring and a glyph atlas) for WebGPU in the
+      browser, carried as one
       archive with their notices, and the one call a build program makes to
       register them as a crate bundle for a CodeBrix.WebPlatform frontend.
       CodeBrix.WebPlatform.WebGpu.Graphics.ApacheLicenseForever - 2D and 3D
@@ -33,8 +35,8 @@ AGENT-README FILES (consumer documentation, one per NuGet package)
       documents and Lottie animations, render-time looks and wipes,
       painterly stroke sets drawn on the GPU, and water, drawn by its own
       renderer as a layer of the canvas host), carried with the third-party crates it needs
-      (kurbo, peniko, harfrust, i_overlay, usvg, velato and what they
-      bring), and the one call that registers them.
+      (kurbo, peniko, i_overlay, usvg, velato and what they bring), and the
+      one call that registers them.
 
 MAINTAINER AND EXTRAS
 ---------------------
@@ -52,14 +54,18 @@ MAINTAINER AND EXTRAS
       WebGpu crate set.
   src/CodeBrix.WebPlatform.WebGpu/Rust/vendoring/zune-jpeg/UPGRADE-README.txt
       What is particular to upgrading zune-jpeg (JPEG files) and zune-core.
+  src/CodeBrix.WebPlatform.WebGpu/Rust/vendoring/harfrust/UPGRADE-README.txt
+      What is particular to upgrading harfrust (text shaping), read-fonts
+      and font-types in the WebGpu crate set.
+  src/CodeBrix.WebPlatform.WebGpu/Rust/vendoring/ab_glyph_rasterizer/UPGRADE-README.txt
+      What is particular to upgrading ab_glyph_rasterizer (glyph coverage)
+      in the WebGpu crate set.
   src/CodeBrix.WebPlatform.WebGpu.Graphics/Rust/vendoring/gltf/UPGRADE-README.txt
       What is particular to upgrading gltf (glTF documents) and the
       Graphics package's crate set.
   src/CodeBrix.WebPlatform.WebGpu.Animation/Rust/vendoring/kurbo-peniko/UPGRADE-README.txt
       What is particular to upgrading the Animation package's crate set:
       kurbo and peniko, and how the whole set is resolved and vendored.
-  src/CodeBrix.WebPlatform.WebGpu.Animation/Rust/vendoring/harfrust/UPGRADE-README.txt
-      What is particular to upgrading harfrust (text shaping) in that set.
   src/CodeBrix.WebPlatform.WebGpu.Animation/Rust/vendoring/i_overlay/UPGRADE-README.txt
       What is particular to upgrading i_overlay (path combining) in that set.
   src/CodeBrix.WebPlatform.WebGpu.Animation/Rust/vendoring/usvg/UPGRADE-README.txt

@@ -540,7 +540,7 @@ fn down(x: f64, button: PointerButton, id: i32) -> CanvasInput {
 }
 
 fn moved(x: f64, id: i32) -> CanvasInput {
-    CanvasInput::PointerMove { x, y: 0.0, dx: 1.0, dy: 0.0, pressed: true, pointer_id: id, buttons: PointerButtons::PRIMARY, kind: PointerKind::Mouse, modifiers: ModifierKeys::default() }
+    CanvasInput::PointerMove { x, y: 0.0, dx: 1.0, dy: 0.0, pressed: true, pointer_id: id, buttons: PointerButtons::PRIMARY, kind: PointerKind::Mouse, modifiers: ModifierKeys::default(), movement_x: 1.0, movement_y: 0.0, pointer_locked: false }
 }
 
 #[test]
@@ -563,7 +563,7 @@ fn the_pointer_stirs_with_a_drop_and_a_wake() {
     core.stir(&moved(2000.0, 2), &stir, &to_field);
     core.stir(&moved(500.0, 2), &stir, &to_field);
     assert!(core.plan(1.0 / 60.0).unwrap().is_calm());
-    let up = CanvasInput::PointerUp { x: 500.0, y: 0.0, pointer_id: 2, button: PointerButton::Primary, buttons: PointerButtons::NONE, kind: PointerKind::Mouse, modifiers: ModifierKeys::default() };
+    let up = CanvasInput::PointerUp { x: 500.0, y: 0.0, pointer_id: 2, button: PointerButton::Primary, buttons: PointerButtons::NONE, kind: PointerKind::Mouse, modifiers: ModifierKeys::default(), cancelled: false };
     core.stir(&up, &stir, &to_field);
     core.stir(&moved(800.0, 2), &stir, &to_field);
     assert!(core.plan(1.0 / 60.0).unwrap().is_calm());

@@ -50,6 +50,21 @@ pub struct DrawingSvgShape {
     pub document_time_offset: f64,
     /// The decoded pixels the application supplied for the document's images.
     images: Vec<(SvgImageSource, ImageSource)>,
+    /// The rectangle of the DOCUMENT (document coordinates) that is fitted into the destination
+    /// (Not in C#). None (the default): the document's box, (0, 0) and its size - what is drawn
+    /// does not change. Set it to show another part of the document, or a document that does not
+    /// declare its size by the rectangle its drawing needs: `shape.source =
+    /// svg.natural_source();` ([`DrawingSvg::natural_source`]). A rectangle without a positive,
+    /// finite width and height counts as None. Every fit mode, the bounds, the point mapping and
+    /// [`clip_to_document`](DrawingSvgShape::clip_to_document) follow it.
+    pub source: Option<RectangleF>,
+    /// Clips the drawing to the fitted document box - the box of
+    /// [`source`](DrawingSvgShape::source), or the document's own - in EVERY fit mode, as a
+    /// browser clips an SVG to its viewport (Not in C#). Default false: with Meet, Stretch and
+    /// None, drawing that runs past the document box is drawn past it (into the destination's
+    /// margins, or beyond it), as before. Slice always clips to the destination (the part of the
+    /// fitted box that shows), whether this is on or off.
+    pub clip_to_document: bool,
 }
 
 /// Two shapes are equal when they show the same loaded document (the same `Arc`) in the same
@@ -65,6 +80,8 @@ impl PartialEq for DrawingSvgShape {
             && self.play_document_animations == other.play_document_animations
             && self.document_time_offset == other.document_time_offset
             && self.images == other.images
+            && self.source == other.source
+            && self.clip_to_document == other.clip_to_document
     }
 }
 
@@ -73,7 +90,7 @@ impl DrawingSvgShape {
     /// aspect = Meet)`).
     pub fn new(svg: Arc<DrawingSvg>, destination: RectangleF, aspect: DrawingSvgAspect) -> DrawingSvgShape {
         let parts = svg.new_parts();
-        DrawingSvgShape { svg, destination, aspect, parts, bindings: Vec::new(), play_document_animations: true, document_time_offset: 0.0, images: Vec::new() }
+        DrawingSvgShape { svg, destination, aspect, parts, bindings: Vec::new(), play_document_animations: true, document_time_offset: 0.0, images: Vec::new(), source: None, clip_to_document: false }
     }
 
     /// The document.
@@ -96,16 +113,38 @@ impl DrawingSvgShape {
         self.svg.bounds()
     }
 
-    /// The matrix from document coordinates to calibrated units.
-    pub fn content_transform(&self) -> Affine {
-        let (w, h) = self.svg.scene().size();
-        self.aspect.fit(w, h, self.destination)
+    /// The [`source`](DrawingSvgShape::source) in use: None when it is not set or has no
+    /// positive, finite size.
+    fn usable_source(&self) -> Option<Rect> {
+        let s = self.source?;
+        let ok = [s.x, s.y, s.width, s.height].iter().all(|v| v.is_finite()) && s.width > 0.0 && s.height > 0.0;
+        ok.then(|| Rect::new(s.x as f64, s.y as f64, s.x as f64 + s.width as f64, s.y as f64 + s.height as f64))
     }
 
-    /// Where the document box lands (C# `ContentBounds`).
+    /// The document rectangle that is fitted: the source in use, else the document's box.
+    fn fitted_source(&self) -> Rect {
+        self.usable_source().unwrap_or_else(|| {
+            let (w, h) = self.svg.scene().size();
+            Rect::new(0.0, 0.0, w, h)
+        })
+    }
+
+    /// The matrix from document coordinates to calibrated units (with a
+    /// [`source`](DrawingSvgShape::source): that rectangle fitted into the destination).
+    pub fn content_transform(&self) -> Affine {
+        match self.usable_source() {
+            Some(s) => self.aspect.fit(s.width(), s.height(), self.destination) * Affine::translate((-s.x0, -s.y0)),
+            None => {
+                let (w, h) = self.svg.scene().size();
+                self.aspect.fit(w, h, self.destination)
+            }
+        }
+    }
+
+    /// Where the document box lands (C# `ContentBounds`; with a
+    /// [`source`](DrawingSvgShape::source): where that rectangle lands).
     pub fn content_bounds(&self) -> RectangleF {
-        let (w, h) = self.svg.scene().size();
-        let r = self.content_transform().transform_rect_bbox(Rect::new(0.0, 0.0, w, h));
+        let r = self.content_transform().transform_rect_bbox(self.fitted_source());
         RectangleF::new(r.x0 as f32, r.y0 as f32, r.width() as f32, r.height() as f32)
     }
 
@@ -286,7 +325,8 @@ impl DrawingSvgShape {
     }
 
     /// What the shape draws at `time`, in calibrated units: the bindings applied, the document's
-    /// own animations evaluated (when played), the scene walked with both, and the Slice clip.
+    /// own animations evaluated (when played), the scene walked with both, and the Slice clip (or,
+    /// with [`clip_to_document`](DrawingSvgShape::clip_to_document), the fitted box's).
     pub fn draw_list(&mut self, time: f64) -> SvgDrawList {
         self.apply_bindings(time);
         self.list_for(&self.parts, time)
@@ -295,8 +335,17 @@ impl DrawingSvgShape {
     fn list_for(&self, parts: &[DrawingSvgPart], time: f64) -> SvgDrawList {
         let frame = if self.play_document_animations && self.svg.has_animations() { Some(self.svg.evaluate_animations(time - self.document_time_offset)) } else { None };
         let mut list = self.svg.walk(frame.as_ref(), parts, self.content_transform());
-        if self.aspect == DrawingSvgAspect::Slice {
-            let d = self.destination;
+        // Slice shows only the destination; clip_to_document keeps the other fits inside the
+        // fitted document box (a browser's viewport clip). Slice's destination lies inside its
+        // fitted box, so it needs no second clip.
+        let clip = if self.aspect == DrawingSvgAspect::Slice {
+            Some(self.destination)
+        } else if self.clip_to_document {
+            Some(self.content_bounds())
+        } else {
+            None
+        };
+        if let Some(d) = clip {
             let mut rect = kurbo::BezPath::new();
             rect.move_to((d.x as f64, d.y as f64));
             rect.line_to((d.right() as f64, d.y as f64));

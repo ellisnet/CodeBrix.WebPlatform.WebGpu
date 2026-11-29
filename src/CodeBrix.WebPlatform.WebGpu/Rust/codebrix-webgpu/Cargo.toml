@@ -6,7 +6,7 @@
 #
 # EVERY DEPENDENCY IS AN EXACT VERSION that the platform's crates or this package's vendored crates
 # carry (the maintainer tool checks it): dioxus, web-sys and wasm-bindgen are the platform's; wgpu,
-# glam, png and zune-jpeg are this package's crate set's; codebrix-webplatform-types is the
+# glam, png, zune-jpeg, harfrust and ab_glyph_rasterizer are this package's crate set's; codebrix-webplatform-types is the
 # platform's own browser-free crate, at the version the FrontendBuilder of the Core pin carries. This ties the crate to one platform
 # release (see MAINTAINER-README.txt, THE FIRST-PARTY CRATE).
 #
@@ -14,10 +14,10 @@
 # a name and version from a vendor folder as unchanging.
 [package]
 name = "codebrix-webgpu"
-version = "1.5.0"
+version = "1.9.0"
 edition = "2021"
 publish = false
-description = "The WebGPU context, canvas host, frame loop, maths and PNG and JPEG decoding of CodeBrix.WebPlatform frontends: wgpu and glam for a Dioxus page in the browser, without JavaScript."
+description = "The WebGPU context, canvas host, frame loop, maths, PNG and JPEG decoding and text (fonts from bytes, shaping, measuring, glyph rasterising and a glyph atlas) of CodeBrix.WebPlatform frontends: wgpu and glam for a Dioxus page in the browser, without JavaScript."
 license = "Apache-2.0"
 repository = "https://github.com/ellisnet/CodeBrix.WebPlatform.WebGpu"
 
@@ -37,8 +37,9 @@ wgpu = { version = "=30.0.2", default-features = false, features = ["std", "webg
 # The maths, re-exported under glam's own names; `bytemuck` so that its types upload as bytes.
 glam = { version = "=0.34.3", features = ["bytemuck"] }
 # The browser bindings: the canvas element, its style (touch-action), the window's animation
-# frames and device pixel ratio, pointer capture, focus, and the console for surface errors.
-web-sys = { version = "=0.3.107", features = ["console", "CssStyleDeclaration", "Document", "Element", "HtmlCanvasElement", "HtmlElement", "Window"] }
+# frames and device pixel ratio, pointer capture, focus, the console for surface errors, and the
+# pointer events' own movement values and the document's pointer-lock element.
+web-sys = { version = "=0.3.107", features = ["console", "CssStyleDeclaration", "Document", "Element", "HtmlCanvasElement", "HtmlElement", "MouseEvent", "PointerEvent", "Window"] }
 wasm-bindgen = "=0.2.130"
 # PNG files (decode_png): the crate set's version, its default features (none). Only the decoder is
 # used; the encoder is compiled in only for the crate's own tests (they make their PNG files with
@@ -47,6 +48,13 @@ png = "=0.18.1"
 # JPEG files (decode_jpeg): the crate set's version and features (default features off, `std` on:
 # no native SIMD, no logging). zune-core, which it brings, is used through its re-export.
 zune-jpeg = { version = "=0.5.15", default-features = false, features = ["std"] }
+# Text (src/text/): shaping and the glyph outlines through its own font reader (read-fonts' model,
+# re-exported as harfrust::font; read-fonts and font-types come with it). The crate set's version
+# and features (its default, std). Fonts are BYTES the application hands over, never a system font.
+harfrust = "=0.15.0"
+# Text: glyph outlines rasterised into coverage for the glyph atlas. The crate set's version and
+# features (its default, std; `libm` off).
+ab_glyph_rasterizer = "=0.1.10"
 
 [dev-dependencies]
 # Only for the crate's own unit tests (the maths types as bytes); a frontend never resolves it.

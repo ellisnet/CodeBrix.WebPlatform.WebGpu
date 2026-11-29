@@ -204,7 +204,7 @@ impl OrbitController {
     /// Tells the controller how the scene is seen, so that a pan moves the content exactly with
     /// the pointer: the camera it drives (its projection, field of view or orthographic height -
     /// not its position) and the canvas's height in CSS pixels (in a layer:
-    /// `frame.info.height as f32 / frame.info.pixel_ratio as f32`; 0 or less counts as 1). Call
+    /// `frame.info.css_height as f32`; 0 or less counts as 1). Call
     /// it once per frame, or whenever either changes. Not in C#.
     pub fn set_viewport(&mut self, camera: &Camera, canvas_height: f32) {
         self.view = *camera;
@@ -445,7 +445,7 @@ mod tests {
     }
 
     fn drag_with(id: i32, x: f64, y: f64, buttons: PointerButtons, modifiers: ModifierKeys, kind: PointerKind) -> CanvasInput {
-        CanvasInput::PointerMove { x, y, dx: 0.0, dy: 0.0, pressed: !buttons.is_empty(), pointer_id: id, buttons, kind, modifiers }
+        CanvasInput::PointerMove { x, y, dx: 0.0, dy: 0.0, pressed: !buttons.is_empty(), pointer_id: id, buttons, kind, modifiers, movement_x: 0.0, movement_y: 0.0, pointer_locked: false }
     }
 
     fn touch_down(id: i32, x: f64, y: f64) -> CanvasInput {
@@ -457,7 +457,7 @@ mod tests {
     }
 
     fn up(id: i32) -> CanvasInput {
-        CanvasInput::PointerUp { x: 0.0, y: 0.0, pointer_id: id, button: PointerButton::Primary, buttons: PointerButtons::NONE, kind: PointerKind::Mouse, modifiers: ModifierKeys::NONE }
+        CanvasInput::PointerUp { x: 0.0, y: 0.0, pointer_id: id, button: PointerButton::Primary, buttons: PointerButtons::NONE, kind: PointerKind::Mouse, modifiers: ModifierKeys::NONE, cancelled: false }
     }
 
     fn wheel(delta_y: f64) -> CanvasInput {
@@ -877,9 +877,9 @@ mod tests {
     #[test]
     fn a_move_without_a_press_does_nothing() {
         let mut controller = OrbitController::default();
-        let hover = CanvasInput::PointerMove { x: 5.0, y: 5.0, dx: 5.0, dy: 5.0, pressed: false, pointer_id: 1, buttons: PointerButtons::NONE, kind: PointerKind::Mouse, modifiers: ModifierKeys::NONE };
+        let hover = CanvasInput::PointerMove { x: 5.0, y: 5.0, dx: 5.0, dy: 5.0, pressed: false, pointer_id: 1, buttons: PointerButtons::NONE, kind: PointerKind::Mouse, modifiers: ModifierKeys::NONE, movement_x: 5.0, movement_y: 5.0, pointer_locked: false };
         assert!(!controller.input(&hover));
-        assert!(!controller.input(&CanvasInput::KeyDown { key: "a".to_string() }));
+        assert!(!controller.input(&CanvasInput::KeyDown { key: "a".to_string(), code: "KeyA".to_string(), repeat: false, modifiers: ModifierKeys::NONE }));
         assert_eq!(controller.pressed_pointer_count(), 0);
     }
 
@@ -894,5 +894,17 @@ mod tests {
         assert!(controller.pan_enabled);
         assert_eq!(controller.pan_bounds, None);
         assert_eq!(controller, OrbitController::with_limits(orbit, OrbitLimits::default()));
+    }
+
+    #[test]
+    fn a_cancelled_pointer_ends_its_drag_like_a_release() {
+        //Arrange
+        let mut controller = OrbitController::default();
+        controller.input(&down(1, 10.0, 10.0));
+        let cancel = CanvasInput::PointerUp { x: 0.0, y: 0.0, pointer_id: 1, button: PointerButton::Other, buttons: PointerButtons::NONE, kind: PointerKind::Touch, modifiers: ModifierKeys::NONE, cancelled: true };
+        //Act
+        controller.input(&cancel);
+        //Assert
+        assert_eq!(controller.pressed_pointer_count(), 0);
     }
 }

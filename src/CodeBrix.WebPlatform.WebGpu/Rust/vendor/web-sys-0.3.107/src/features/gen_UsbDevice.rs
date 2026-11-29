@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -20,7 +29,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type UsbDevice;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "usbVersionMajor")]
     #[doc = "Getter for the `usbVersionMajor` field of this object."]
     #[doc = ""]
@@ -31,7 +39,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn usb_version_major(this: &UsbDevice) -> u8;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "usbVersionMinor")]
     #[doc = "Getter for the `usbVersionMinor` field of this object."]
     #[doc = ""]
@@ -42,7 +49,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn usb_version_minor(this: &UsbDevice) -> u8;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "usbVersionSubminor")]
     #[doc = "Getter for the `usbVersionSubminor` field of this object."]
     #[doc = ""]
@@ -53,7 +59,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn usb_version_subminor(this: &UsbDevice) -> u8;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "deviceClass")]
     #[doc = "Getter for the `deviceClass` field of this object."]
     #[doc = ""]
@@ -64,7 +69,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn device_class(this: &UsbDevice) -> u8;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "deviceSubclass")]
     #[doc = "Getter for the `deviceSubclass` field of this object."]
     #[doc = ""]
@@ -75,7 +79,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn device_subclass(this: &UsbDevice) -> u8;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "deviceProtocol")]
     #[doc = "Getter for the `deviceProtocol` field of this object."]
     #[doc = ""]
@@ -86,7 +89,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn device_protocol(this: &UsbDevice) -> u8;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "vendorId")]
     #[doc = "Getter for the `vendorId` field of this object."]
     #[doc = ""]
@@ -97,7 +99,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn vendor_id(this: &UsbDevice) -> u16;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "productId")]
     #[doc = "Getter for the `productId` field of this object."]
     #[doc = ""]
@@ -108,7 +109,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn product_id(this: &UsbDevice) -> u16;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "deviceVersionMajor")]
     #[doc = "Getter for the `deviceVersionMajor` field of this object."]
     #[doc = ""]
@@ -119,7 +119,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn device_version_major(this: &UsbDevice) -> u8;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "deviceVersionMinor")]
     #[doc = "Getter for the `deviceVersionMinor` field of this object."]
     #[doc = ""]
@@ -130,7 +129,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn device_version_minor(this: &UsbDevice) -> u8;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         method,
         getter,
@@ -146,7 +144,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn device_version_subminor(this: &UsbDevice) -> u8;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "manufacturerName")]
     #[doc = "Getter for the `manufacturerName` field of this object."]
     #[doc = ""]
@@ -157,7 +154,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn manufacturer_name(this: &UsbDevice) -> Option<::alloc::string::String>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "productName")]
     #[doc = "Getter for the `productName` field of this object."]
     #[doc = ""]
@@ -168,7 +164,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn product_name(this: &UsbDevice) -> Option<::alloc::string::String>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "serialNumber")]
     #[doc = "Getter for the `serialNumber` field of this object."]
     #[doc = ""]
@@ -179,7 +174,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn serial_number(this: &UsbDevice) -> Option<::alloc::string::String>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "UsbConfiguration")]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "configuration")]
     #[doc = "Getter for the `configuration` field of this object."]
@@ -191,7 +185,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn configuration(this: &UsbDevice) -> Option<UsbConfiguration>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "UsbConfiguration")]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "configurations")]
     #[doc = "Getter for the `configurations` field of this object."]
@@ -203,7 +196,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn configurations(this: &UsbDevice) -> ::js_sys::Array<UsbConfiguration>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "USBDevice", js_name = "opened")]
     #[doc = "Getter for the `opened` field of this object."]
     #[doc = ""]
@@ -214,7 +206,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn opened(this: &UsbDevice) -> bool;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "USBDevice", js_name = "claimInterface")]
     #[doc = "The `claimInterface()` method."]
     #[doc = ""]
@@ -228,7 +219,6 @@ extern "C" {
         this: &UsbDevice,
         interface_number: u8,
     ) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "UsbDirection")]
     #[wasm_bindgen(method, js_class = "USBDevice", js_name = "clearHalt")]
     #[doc = "The `clearHalt()` method."]
@@ -244,7 +234,6 @@ extern "C" {
         direction: UsbDirection,
         endpoint_number: u8,
     ) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "USBDevice")]
     #[doc = "The `close()` method."]
     #[doc = ""]
@@ -255,7 +244,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn close(this: &UsbDevice) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(
         feature = "UsbControlTransferParameters",
         feature = "UsbInTransferResult",
@@ -274,7 +262,6 @@ extern "C" {
         setup: &UsbControlTransferParameters,
         length: u16,
     ) -> ::js_sys::Promise<UsbInTransferResult>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(
         feature = "UsbControlTransferParameters",
         feature = "UsbOutTransferResult",
@@ -292,7 +279,6 @@ extern "C" {
         this: &UsbDevice,
         setup: &UsbControlTransferParameters,
     ) -> ::js_sys::Promise<UsbOutTransferResult>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(
         feature = "UsbControlTransferParameters",
         feature = "UsbOutTransferResult",
@@ -311,7 +297,6 @@ extern "C" {
         setup: &UsbControlTransferParameters,
         data: &::js_sys::Object,
     ) -> Result<::js_sys::Promise<UsbOutTransferResult>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(
         feature = "UsbControlTransferParameters",
         feature = "UsbOutTransferResult",
@@ -330,7 +315,6 @@ extern "C" {
         setup: &UsbControlTransferParameters,
         data: &[u8],
     ) -> Result<::js_sys::Promise<UsbOutTransferResult>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(
         feature = "UsbControlTransferParameters",
         feature = "UsbOutTransferResult",
@@ -349,7 +333,6 @@ extern "C" {
         setup: &UsbControlTransferParameters,
         data: &::js_sys::Uint8Array,
     ) -> Result<::js_sys::Promise<UsbOutTransferResult>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "USBDevice")]
     #[doc = "The `forget()` method."]
     #[doc = ""]
@@ -360,7 +343,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn forget(this: &UsbDevice) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "UsbIsochronousInTransferResult")]
     #[wasm_bindgen(method, js_class = "USBDevice", js_name = "isochronousTransferIn")]
     #[doc = "The `isochronousTransferIn()` method."]
@@ -376,7 +358,6 @@ extern "C" {
         endpoint_number: u8,
         packet_lengths: &[::js_sys::Number],
     ) -> ::js_sys::Promise<UsbIsochronousInTransferResult>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "UsbIsochronousOutTransferResult")]
     #[wasm_bindgen(
         catch,
@@ -398,7 +379,6 @@ extern "C" {
         data: &::js_sys::Object,
         packet_lengths: &[::js_sys::Number],
     ) -> Result<::js_sys::Promise<UsbIsochronousOutTransferResult>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "UsbIsochronousOutTransferResult")]
     #[wasm_bindgen(
         catch,
@@ -420,7 +400,6 @@ extern "C" {
         data: &[u8],
         packet_lengths: &[::js_sys::Number],
     ) -> Result<::js_sys::Promise<UsbIsochronousOutTransferResult>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "UsbIsochronousOutTransferResult")]
     #[wasm_bindgen(
         catch,
@@ -442,7 +421,6 @@ extern "C" {
         data: &::js_sys::Uint8Array,
         packet_lengths: &[::js_sys::Number],
     ) -> Result<::js_sys::Promise<UsbIsochronousOutTransferResult>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "USBDevice")]
     #[doc = "The `open()` method."]
     #[doc = ""]
@@ -453,7 +431,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn open(this: &UsbDevice) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "USBDevice", js_name = "releaseInterface")]
     #[doc = "The `releaseInterface()` method."]
     #[doc = ""]
@@ -467,7 +444,6 @@ extern "C" {
         this: &UsbDevice,
         interface_number: u8,
     ) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "USBDevice")]
     #[doc = "The `reset()` method."]
     #[doc = ""]
@@ -478,7 +454,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn reset(this: &UsbDevice) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "USBDevice", js_name = "selectAlternateInterface")]
     #[doc = "The `selectAlternateInterface()` method."]
     #[doc = ""]
@@ -493,7 +468,6 @@ extern "C" {
         interface_number: u8,
         alternate_setting: u8,
     ) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "USBDevice", js_name = "selectConfiguration")]
     #[doc = "The `selectConfiguration()` method."]
     #[doc = ""]
@@ -507,7 +481,6 @@ extern "C" {
         this: &UsbDevice,
         configuration_value: u8,
     ) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "UsbInTransferResult")]
     #[wasm_bindgen(method, js_class = "USBDevice", js_name = "transferIn")]
     #[doc = "The `transferIn()` method."]
@@ -523,7 +496,6 @@ extern "C" {
         endpoint_number: u8,
         length: u32,
     ) -> ::js_sys::Promise<UsbInTransferResult>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "UsbOutTransferResult")]
     #[wasm_bindgen(catch, method, js_class = "USBDevice", js_name = "transferOut")]
     #[doc = "The `transferOut()` method."]
@@ -539,7 +511,6 @@ extern "C" {
         endpoint_number: u8,
         data: &::js_sys::Object,
     ) -> Result<::js_sys::Promise<UsbOutTransferResult>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "UsbOutTransferResult")]
     #[wasm_bindgen(catch, method, js_class = "USBDevice", js_name = "transferOut")]
     #[doc = "The `transferOut()` method."]
@@ -555,7 +526,6 @@ extern "C" {
         endpoint_number: u8,
         data: &[u8],
     ) -> Result<::js_sys::Promise<UsbOutTransferResult>, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "UsbOutTransferResult")]
     #[wasm_bindgen(catch, method, js_class = "USBDevice", js_name = "transferOut")]
     #[doc = "The `transferOut()` method."]

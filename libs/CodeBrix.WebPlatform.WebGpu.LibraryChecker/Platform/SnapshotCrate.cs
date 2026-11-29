@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json;
 
 namespace CodeBrix.WebPlatform.WebGpu.LibraryChecker.Platform;
 
@@ -35,6 +36,31 @@ public sealed class SnapshotCrate
 
     /// <summary>The bytes of the crate's <c>.cargo-checksum.json</c>.</summary>
     public byte[] Checksum { get; }
+
+    /// <summary>
+    /// The "package" value of the checksum file: the sha256 of the .crate file crates.io serves,
+    /// as <c>cargo vendor</c> records it; <c>null</c> when the file records none (a first-party
+    /// crate in vendored form) or cannot be read.
+    /// </summary>
+    public string PackageChecksum
+    {
+        get
+        {
+            try
+            {
+                using var json = JsonDocument.Parse(Checksum);
+                return json.RootElement.ValueKind == JsonValueKind.Object
+                    && json.RootElement.TryGetProperty("package", out var package)
+                    && package.ValueKind == JsonValueKind.String
+                    ? package.GetString()
+                    : null;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+    }
 
     /// <summary>True when another crate entry has exactly the same checksum file.</summary>
     /// <param name="other">The other crate.</param>

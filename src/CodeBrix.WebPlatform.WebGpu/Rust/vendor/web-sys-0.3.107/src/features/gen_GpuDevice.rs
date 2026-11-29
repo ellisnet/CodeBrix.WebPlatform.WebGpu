@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -21,7 +30,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type GpuDevice;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuSupportedFeatures")]
     #[wasm_bindgen(method, getter, js_class = "GPUDevice", js_name = "features")]
     #[doc = "Getter for the `features` field of this object."]
@@ -33,7 +41,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn features(this: &GpuDevice) -> GpuSupportedFeatures;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuSupportedLimits")]
     #[wasm_bindgen(method, getter, js_class = "GPUDevice", js_name = "limits")]
     #[doc = "Getter for the `limits` field of this object."]
@@ -45,7 +52,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn limits(this: &GpuDevice) -> GpuSupportedLimits;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuAdapterInfo")]
     #[wasm_bindgen(method, getter, js_class = "GPUDevice", js_name = "adapterInfo")]
     #[doc = "Getter for the `adapterInfo` field of this object."]
@@ -57,7 +63,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn adapter_info(this: &GpuDevice) -> GpuAdapterInfo;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuQueue")]
     #[wasm_bindgen(method, getter, js_class = "GPUDevice", js_name = "queue")]
     #[doc = "Getter for the `queue` field of this object."]
@@ -69,7 +74,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn queue(this: &GpuDevice) -> GpuQueue;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuDeviceLostInfo")]
     #[wasm_bindgen(method, getter, js_class = "GPUDevice", js_name = "lost")]
     #[doc = "Getter for the `lost` field of this object."]
@@ -81,7 +85,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn lost(this: &GpuDevice) -> ::js_sys::Promise<GpuDeviceLostInfo>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "GPUDevice", js_name = "onuncapturederror")]
     #[doc = "Getter for the `onuncapturederror` field of this object."]
     #[doc = ""]
@@ -92,7 +95,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onuncapturederror(this: &GpuDevice) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "GPUDevice", js_name = "onuncapturederror")]
     #[doc = "Setter for the `onuncapturederror` field of this object."]
     #[doc = ""]
@@ -103,7 +105,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onuncapturederror(this: &GpuDevice, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "GPUDevice", js_name = "label")]
     #[doc = "Getter for the `label` field of this object."]
     #[doc = ""]
@@ -114,7 +115,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn label(this: &GpuDevice) -> ::alloc::string::String;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "GPUDevice", js_name = "label")]
     #[doc = "Setter for the `label` field of this object."]
     #[doc = ""]
@@ -125,7 +125,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_label(this: &GpuDevice, value: &str);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuBindGroup", feature = "GpuBindGroupDescriptor",))]
     #[wasm_bindgen(method, js_class = "GPUDevice", js_name = "createBindGroup")]
     #[doc = "The `createBindGroup()` method."]
@@ -138,7 +137,6 @@ extern "C" {
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn create_bind_group(this: &GpuDevice, descriptor: &GpuBindGroupDescriptor)
         -> GpuBindGroup;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(
         feature = "GpuBindGroupLayout",
         feature = "GpuBindGroupLayoutDescriptor",
@@ -161,7 +159,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuBindGroupLayoutDescriptor,
     ) -> Result<GpuBindGroupLayout, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuBuffer", feature = "GpuBufferDescriptor",))]
     #[wasm_bindgen(catch, method, js_class = "GPUDevice", js_name = "createBuffer")]
     #[doc = "The `createBuffer()` method."]
@@ -176,7 +173,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuBufferDescriptor,
     ) -> Result<GpuBuffer, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuCommandEncoder")]
     #[wasm_bindgen(method, js_class = "GPUDevice", js_name = "createCommandEncoder")]
     #[doc = "The `createCommandEncoder()` method."]
@@ -188,7 +184,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn create_command_encoder(this: &GpuDevice) -> GpuCommandEncoder;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuCommandEncoder", feature = "GpuCommandEncoderDescriptor",))]
     #[wasm_bindgen(method, js_class = "GPUDevice", js_name = "createCommandEncoder")]
     #[doc = "The `createCommandEncoder()` method."]
@@ -203,7 +198,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuCommandEncoderDescriptor,
     ) -> GpuCommandEncoder;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(
         feature = "GpuComputePipeline",
         feature = "GpuComputePipelineDescriptor",
@@ -221,7 +215,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuComputePipelineDescriptor,
     ) -> GpuComputePipeline;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(
         feature = "GpuComputePipeline",
         feature = "GpuComputePipelineDescriptor",
@@ -239,7 +232,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuComputePipelineDescriptor,
     ) -> ::js_sys::Promise<GpuComputePipeline>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuPipelineLayout", feature = "GpuPipelineLayoutDescriptor",))]
     #[wasm_bindgen(method, js_class = "GPUDevice", js_name = "createPipelineLayout")]
     #[doc = "The `createPipelineLayout()` method."]
@@ -254,7 +246,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuPipelineLayoutDescriptor,
     ) -> GpuPipelineLayout;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuQuerySet", feature = "GpuQuerySetDescriptor",))]
     #[wasm_bindgen(catch, method, js_class = "GPUDevice", js_name = "createQuerySet")]
     #[doc = "The `createQuerySet()` method."]
@@ -269,7 +260,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuQuerySetDescriptor,
     ) -> Result<GpuQuerySet, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(
         feature = "GpuRenderBundleEncoder",
         feature = "GpuRenderBundleEncoderDescriptor",
@@ -292,7 +282,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuRenderBundleEncoderDescriptor,
     ) -> Result<GpuRenderBundleEncoder, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuRenderPipeline", feature = "GpuRenderPipelineDescriptor",))]
     #[wasm_bindgen(
         catch,
@@ -312,7 +301,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuRenderPipelineDescriptor,
     ) -> Result<GpuRenderPipeline, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuRenderPipeline", feature = "GpuRenderPipelineDescriptor",))]
     #[wasm_bindgen(method, js_class = "GPUDevice", js_name = "createRenderPipelineAsync")]
     #[doc = "The `createRenderPipelineAsync()` method."]
@@ -327,7 +315,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuRenderPipelineDescriptor,
     ) -> ::js_sys::Promise<GpuRenderPipeline>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuSampler")]
     #[wasm_bindgen(method, js_class = "GPUDevice", js_name = "createSampler")]
     #[doc = "The `createSampler()` method."]
@@ -339,7 +326,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn create_sampler(this: &GpuDevice) -> GpuSampler;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuSampler", feature = "GpuSamplerDescriptor",))]
     #[wasm_bindgen(method, js_class = "GPUDevice", js_name = "createSampler")]
     #[doc = "The `createSampler()` method."]
@@ -354,7 +340,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuSamplerDescriptor,
     ) -> GpuSampler;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuShaderModule", feature = "GpuShaderModuleDescriptor",))]
     #[wasm_bindgen(method, js_class = "GPUDevice", js_name = "createShaderModule")]
     #[doc = "The `createShaderModule()` method."]
@@ -369,7 +354,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuShaderModuleDescriptor,
     ) -> GpuShaderModule;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuTexture", feature = "GpuTextureDescriptor",))]
     #[wasm_bindgen(catch, method, js_class = "GPUDevice", js_name = "createTexture")]
     #[doc = "The `createTexture()` method."]
@@ -384,7 +368,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuTextureDescriptor,
     ) -> Result<GpuTexture, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "GPUDevice")]
     #[doc = "The `destroy()` method."]
     #[doc = ""]
@@ -395,7 +378,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn destroy(this: &GpuDevice);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(
         feature = "GpuExternalTexture",
         feature = "GpuExternalTextureDescriptor",
@@ -418,7 +400,6 @@ extern "C" {
         this: &GpuDevice,
         descriptor: &GpuExternalTextureDescriptor,
     ) -> Result<GpuExternalTexture, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuError")]
     #[wasm_bindgen(method, js_class = "GPUDevice", js_name = "popErrorScope")]
     #[doc = "The `popErrorScope()` method."]
@@ -430,7 +411,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn pop_error_scope(this: &GpuDevice) -> ::js_sys::Promise<::js_sys::JsNullable<GpuError>>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuErrorFilter")]
     #[wasm_bindgen(method, js_class = "GPUDevice", js_name = "pushErrorScope")]
     #[doc = "The `pushErrorScope()` method."]

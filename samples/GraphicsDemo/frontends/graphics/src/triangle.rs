@@ -1,11 +1,13 @@
 //! The triangle layer: one render pipeline, one uniform buffer, and three vertices drawn every
 //! frame with the `wgpu` device directly, over what the host cleared. It spins with the canvas
 //! clock (so it stands still while the clock is paused); a drag turns it, the wheel scales it,
-//! and keys do both (see [`TriangleRenderer::input`]). From the clock's named point "title in" on
+//! and keys do both (see [`TriangleRenderer::input`]); it CLAIMS Page Up and Page Down, which
+//! scale it, so that the canvas keeps them from the page (they do not scroll it). From the
+//! clock's named point "title in" on
 //! its colours turn lighter. It tells the page what it is doing through signals: the frame count,
 //! the current view, and the frame in which it first saw "title in" reached.
 
-use codebrix_webgpu::{wgpu, CanvasFrame, CanvasInput, CanvasRenderer, CanvasTarget, GpuContext};
+use codebrix_webgpu::{wgpu, CanvasFrame, CanvasInput, CanvasRenderer, CanvasTarget, GpuContext, KeyClaims, ModifierKeys};
 use dioxus::prelude::*;
 
 use crate::TITLE_IN;
@@ -36,7 +38,12 @@ pub struct TriangleRenderer {
     frames: Signal<u64>,
     view: Signal<View>,
     lit_at: Signal<Option<u64>>,
+    /// The keys the canvas keeps from the page for this layer.
+    claims: KeyClaims,
 }
+
+/// The keys the triangle claims, by physical code: they scale it instead of scrolling the page.
+pub const CLAIMED_KEYS: [&str; 2] = ["PageUp", "PageDown"];
 
 struct Gpu {
     pipeline: wgpu::RenderPipeline,
@@ -48,7 +55,7 @@ impl TriangleRenderer {
     /// A renderer that writes the frame count into `frames`, its view into `view`, and the number
     /// of the frame in which it first saw the "title in" point reached into `lit_at`.
     pub fn new(frames: Signal<u64>, view: Signal<View>, lit_at: Signal<Option<u64>>) -> TriangleRenderer {
-        TriangleRenderer { gpu: None, angle: 0.0, scale: 1.0, spinning: true, aspect: 1.0, frames, view, lit_at }
+        TriangleRenderer { gpu: None, angle: 0.0, scale: 1.0, spinning: true, aspect: 1.0, frames, view, lit_at, claims: KeyClaims::of(CLAIMED_KEYS) }
     }
 
     fn publish_view(&mut self) {
@@ -158,19 +165,20 @@ impl CanvasRenderer for TriangleRenderer {
         self.publish_view();
     }
 
-    /// Drag: turn (left and right). Wheel: scale. Keys: arrow left and right turn, arrow up and
-    /// down or + and - scale, the space bar starts and stops the spin, r resets.
+    /// Drag: turn (left and right). Wheel: scale. Keys: arrow left and right turn (five times as
+    /// far with Shift held), arrow up and down, + and -, or Page Up and Page Down scale, the
+    /// space bar starts and stops the spin, r resets.
     fn input(&mut self, input: &CanvasInput) {
         match input {
             // The content follows the pointer: a drag to the right turns the triangle
             // counter-clockwise (the angle grows), so its wide lower part moves with the pointer.
             CanvasInput::PointerMove { dx, pressed: true, .. } => self.angle += *dx as f32 * 0.01,
             CanvasInput::Wheel { delta_y, .. } => self.rescale((-*delta_y as f32 * 0.0015).exp()),
-            CanvasInput::KeyDown { key } => match key.as_str() {
-                "ArrowLeft" => self.angle += 0.1,
-                "ArrowRight" => self.angle -= 0.1,
-                "ArrowUp" | "+" | "=" => self.rescale(1.1),
-                "ArrowDown" | "-" => self.rescale(1.0 / 1.1),
+            CanvasInput::KeyDown { key, modifiers, .. } => match key.as_str() {
+                "ArrowLeft" => self.angle += turn_step(*modifiers),
+                "ArrowRight" => self.angle -= turn_step(*modifiers),
+                "ArrowUp" | "+" | "=" | "PageUp" => self.rescale(1.1),
+                "ArrowDown" | "-" | "PageDown" => self.rescale(1.0 / 1.1),
                 " " => self.spinning = !self.spinning,
                 "r" | "R" => {
                     self.angle = 0.0;
@@ -182,5 +190,19 @@ impl CanvasRenderer for TriangleRenderer {
             _ => return,
         }
         self.publish_view();
+    }
+
+    /// Page Up and Page Down are this layer's: the canvas keeps them from the page.
+    fn claims_key(&mut self, code: &str, modifiers: ModifierKeys) -> bool {
+        self.claims.claims(code, modifiers)
+    }
+}
+
+/// Radians an arrow key turns the triangle: five times as far with Shift held.
+fn turn_step(modifiers: ModifierKeys) -> f32 {
+    if modifiers.shift {
+        0.5
+    } else {
+        0.1
     }
 }

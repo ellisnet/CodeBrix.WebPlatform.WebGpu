@@ -82,7 +82,9 @@ It has two named frontend applications:
     square; the clock pauses and resumes both, and both react to one named
     point in time), "Shaders" (every built-in shader of
     codebrix-webgpu-graphics compiled by the browser, with the compiler's
-    messages), "Textured quad", "Sprites" (the sprite batch), "Lit shapes"
+    messages), "Textured quad", "Sprites" (the sprite batch), "Text" (text
+    from codebrix-webgpu's glyph atlas drawn through the sprite batch, at
+    several sizes), "Lit shapes"
     (lit primitives under an orbit camera driven by drag, wheel and touch),
     "Skinned model", "Morph targets", "More" (a panorama made in code, a
     render bundle, particles moved by a compute pass and drawn by an

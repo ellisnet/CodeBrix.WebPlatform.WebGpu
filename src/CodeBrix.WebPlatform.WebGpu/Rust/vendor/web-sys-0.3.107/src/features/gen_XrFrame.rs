@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -20,7 +29,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type XrFrame;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "XrSession")]
     #[wasm_bindgen(method, getter, js_class = "XRFrame", js_name = "session")]
     #[doc = "Getter for the `session` field of this object."]
@@ -32,7 +40,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn session(this: &XrFrame) -> XrSession;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "XRFrame", js_name = "predictedDisplayTime")]
     #[doc = "Getter for the `predictedDisplayTime` field of this object."]
     #[doc = ""]
@@ -43,7 +50,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn predicted_display_time(this: &XrFrame) -> f64;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "XrJointSpace")]
     #[wasm_bindgen(catch, method, js_class = "XRFrame", js_name = "fillJointRadii")]
     #[doc = "The `fillJointRadii()` method."]
@@ -59,7 +65,6 @@ extern "C" {
         joint_spaces: &[XrJointSpace],
         radii: &mut [f32],
     ) -> Result<bool, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "XrJointSpace")]
     #[wasm_bindgen(catch, method, js_class = "XRFrame", js_name = "fillJointRadii")]
     #[doc = "The `fillJointRadii()` method."]
@@ -75,7 +80,6 @@ extern "C" {
         joint_spaces: &[XrJointSpace],
         radii: &::js_sys::Float32Array,
     ) -> Result<bool, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "XrSpace")]
     #[wasm_bindgen(catch, method, js_class = "XRFrame", js_name = "fillPoses")]
     #[doc = "The `fillPoses()` method."]
@@ -92,7 +96,6 @@ extern "C" {
         base_space: &XrSpace,
         transforms: &mut [f32],
     ) -> Result<bool, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "XrSpace")]
     #[wasm_bindgen(catch, method, js_class = "XRFrame", js_name = "fillPoses")]
     #[doc = "The `fillPoses()` method."]
@@ -109,7 +112,6 @@ extern "C" {
         base_space: &XrSpace,
         transforms: &::js_sys::Float32Array,
     ) -> Result<bool, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "XrJointPose", feature = "XrJointSpace", feature = "XrSpace",))]
     #[wasm_bindgen(method, js_class = "XRFrame", js_name = "getJointPose")]
     #[doc = "The `getJointPose()` method."]
@@ -125,7 +127,6 @@ extern "C" {
         joint: &XrJointSpace,
         base_space: &XrSpace,
     ) -> Option<XrJointPose>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "XrPose", feature = "XrSpace",))]
     #[wasm_bindgen(method, js_class = "XRFrame", js_name = "getPose")]
     #[doc = "The `getPose()` method."]
@@ -137,7 +138,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn get_pose(this: &XrFrame, space: &XrSpace, base_space: &XrSpace) -> Option<XrPose>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "XrReferenceSpace", feature = "XrViewerPose",))]
     #[wasm_bindgen(method, js_class = "XRFrame", js_name = "getViewerPose")]
     #[doc = "The `getViewerPose()` method."]

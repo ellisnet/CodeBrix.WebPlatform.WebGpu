@@ -120,6 +120,6 @@ public class PlatformCheckTests
         //Assert
         result.Passed.Should().BeTrue();
         result.Notes[0].Should().StartWith("no package project references Core yet");
-        result.Notes.Should().Contain("the platform's packages come from nuget.org");
+        result.Notes.Should().Contain(PlatformCheck.PackageSourceNote);
     }
 }

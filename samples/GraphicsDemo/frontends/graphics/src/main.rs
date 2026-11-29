@@ -1,7 +1,7 @@
 //! The graphics application of the GraphicsDemo sample, served below /graphics. It asks the
 //! browser for a WebGPU adapter and device (WebGPU only: no WebGL fallback) through the
 //! codebrix-webgpu crate - with `timestamp-query` where the browser grants it, for the GPU timer
-//! of the "More" scene - then shows one of seventeen SCENES, chosen with the buttons at the top:
+//! of the "More" scene - then shows one of eighteen SCENES, chosen with the buttons at the top:
 //!
 //! - "Viewer" (the first, shown when the page opens): the desktop model viewer's complete scene -
 //!   its ground, static props and animated actors (the chest, the animals and the Avian, each
@@ -17,7 +17,11 @@
 //!   over it a translucent (or, with a button, solid) square (overlay.rs) that knows nothing of
 //!   the triangle. The page puts the layers together, owns the clock (pause and resume, a button)
 //!   and defines the clock's named point "title in", at which the triangle turns lighter and the
-//!   square appears. It shows what wgpu says about the adapter, a frame counter and the clock.
+//!   square appears. It shows what wgpu says about the adapter, a frame counter and the clock,
+//!   and, from a third layer that draws nothing (input_readout.rs), what the canvas hands every
+//!   layer: the last key event with its modifiers, the browser's movement values of a move and the
+//!   pointer lock (a button locks the pointer to the canvas), cancelled releases, and the frames'
+//!   animation-frame timestamps; the triangle claims Page Up and Page Down.
 //! - "Shaders": every built-in WGSL shader of codebrix-webgpu-graphics compiled once by this
 //!   browser, with the compiler's messages (shader_scene.rs).
 //! - "Textured quad": a textured, rotating quad drawn THROUGH codebrix-webgpu-graphics (its
@@ -26,6 +30,12 @@
 //! - "Sprites": the graphics crate's SpriteBatch - an atlas made in code, tinted, rotated,
 //!   scaled and ordered sprites, the transform stack and the shapes - as a layer on the host's
 //!   clock, after a check of the device's one shared error handler (sprite_scene.rs, sprites.rs).
+//! - "Text" (also `?scene=text`): codebrix-webgpu's TEXT FACILITY - Roboto and Open Sans from the
+//!   backend's bytes, shaped, rasterised into a glyph atlas and laid out into quads, drawn through
+//!   the SpriteBatch at sizes from 12 to 72 CSS pixels, with kerning, letter spacing, a tint, a
+//!   centred line, two lines, missing characters, scaled and turning text, subpixel positions, a
+//!   paragraph wrapped in a box aligned left, right and centred, and the atlas itself
+//!   (text_scene.rs, text_layer.rs).
 //! - "Lit shapes": the built-in mesh primitives lit by the MeshRenderer on a ground plane, with
 //!   depth, under a perspective or orthographic camera driven by the OrbitController (drag,
 //!   wheel, one-finger orbit and pinch zoom, auto-orbit until the first drag), with a legend of
@@ -65,6 +75,7 @@
 
 mod demos;
 mod generated;
+mod input_readout;
 mod lit_scene;
 mod lit_shapes;
 mod model_files;
@@ -80,6 +91,8 @@ mod quad_scene;
 mod shader_scene;
 mod sprite_scene;
 mod sprites;
+mod text_layer;
+mod text_scene;
 mod triangle;
 mod viewer;
 mod viewer_actors;
@@ -89,6 +102,7 @@ use codebrix_webgpu::{set_page_gpu_options, use_gpu, wgpu, CanvasClock, CanvasLa
 use dioxus::prelude::*;
 
 use crate::demos::{DemoKind, DemoScene};
+use crate::input_readout::{modifier_names, FrameStamp, InputReadout, InputSeen};
 use crate::lit_scene::LitScene;
 use crate::model_scene::{ModelScene, ModelSceneKind};
 use crate::more_scene::MoreScene;
@@ -97,7 +111,8 @@ use crate::overlay::OverlayRenderer;
 use crate::quad_scene::QuadScene;
 use crate::shader_scene::ShaderScene;
 use crate::sprite_scene::SpriteScene;
-use crate::triangle::{TriangleRenderer, View};
+use crate::text_scene::TextScene;
+use crate::triangle::{TriangleRenderer, View, CLAIMED_KEYS};
 use crate::viewer_scene::ViewerScene;
 
 /// The scenes of the page.
@@ -114,6 +129,8 @@ enum SceneKind {
     Quad,
     /// The sprite batch.
     Sprites,
+    /// Text from codebrix-webgpu's text facility, drawn through the sprite batch.
+    Text,
     /// The lit-mesh renderer under the orbit camera.
     LitShapes,
     /// The skinned Kenney archer (a validation scene).
@@ -201,12 +218,13 @@ fn NoWebGpu() -> Element {
 }
 
 /// The scenes, in a sentence each, for the page without WebGPU.
-const SCENE_SUMMARIES: [(&str, &str); 10] = [
+const SCENE_SUMMARIES: [(&str, &str); 11] = [
     ("Viewer", "the model viewer: models with physically based shading, image-based light, a skybox, HDR and tone mapping"),
     ("Layers", "two layers on one clock: a triangle, and a translucent square over it"),
     ("Shaders", "every built-in shader of the graphics crate, compiled by the browser"),
     ("Textured quad", "a textured, rotating quad"),
     ("Sprites", "a sprite batch: tinted, rotated, scaled and ordered sprites"),
+    ("Text", "text from fonts given as bytes, laid out through a glyph atlas and drawn as sprites, at several sizes"),
     ("Lit shapes", "lit shapes on a ground plane, under a camera you can drag around"),
     ("Skinned model", "an archer playing its animation clips"),
     ("Morph targets", "a shape blending between three morph targets"),
@@ -225,6 +243,8 @@ fn Scenes() -> Element {
         let search = web_sys::window().and_then(|w| w.location().search().ok()).unwrap_or_default();
         if search.trim_start_matches('?').split('&').any(|pair| pair == "scene=on-the-page") {
             SceneKind::OnThePage
+        } else if search.trim_start_matches('?').split('&').any(|pair| pair == "scene=text") {
+            SceneKind::Text
         } else if let Some(kind) = DemoKind::from_query() {
             SceneKind::Demo(kind)
         } else {
@@ -254,6 +274,7 @@ fn Scenes() -> Element {
         (SceneKind::Shaders, "scene-shaders", "Shaders"),
         (SceneKind::Quad, "scene-quad", "Textured quad"),
         (SceneKind::Sprites, "scene-sprites", "Sprites"),
+        (SceneKind::Text, "scene-text", "Text"),
         (SceneKind::LitShapes, "scene-lit", "Lit shapes"),
         (SceneKind::Skinned, "scene-skinned", "Skinned model"),
         (SceneKind::Morph, "scene-morph", "Morph targets"),
@@ -280,6 +301,7 @@ fn Scenes() -> Element {
             SceneKind::Shaders => rsx! { ShaderScene { context: context.clone() } },
             SceneKind::Quad => rsx! { QuadScene { context: context.clone() } },
             SceneKind::Sprites => rsx! { SpriteScene { context: context.clone() } },
+            SceneKind::Text => rsx! { TextScene { context: context.clone() } },
             SceneKind::LitShapes => rsx! { LitScene { context: context.clone() } },
             SceneKind::Skinned => rsx! { ModelScene { key: "{scene():?}", context: context.clone(), kind: ModelSceneKind::Skinned } },
             SceneKind::Morph => rsx! { ModelScene { key: "{scene():?}", context: context.clone(), kind: ModelSceneKind::Morph } },
@@ -301,6 +323,8 @@ fn Scene(context: GpuContext) -> Element {
     let mut paused = use_signal(|| false);
     let mut overlay_on = use_signal(|| true);
     let mut solid = use_signal(|| false);
+    let seen = use_signal(InputSeen::default);
+    let stamp = use_signal(FrameStamp::default);
     let clock = use_hook(|| {
         let clock = CanvasClock::new();
         clock.define_point(TITLE_IN, TITLE_IN_SECONDS);
@@ -308,9 +332,11 @@ fn Scene(context: GpuContext) -> Element {
     });
     let overlay = use_hook(|| RendererHandle::new(OverlayRenderer::new(shown_at, solid)));
     let layers = use_hook(|| {
-        // Bottom first: the triangle, then the overlay over it.
+        // Bottom first: the triangle, then the overlay over it, then the read-out (it draws
+        // nothing; it only reports the input and the frames' timestamps).
         let triangle = RendererHandle::new(TriangleRenderer::new(frames, view, lit_at));
-        CanvasLayers::new(vec![triangle, overlay.clone()])
+        let readout = RendererHandle::new(InputReadout::new(seen, stamp));
+        CanvasLayers::new(vec![triangle, overlay.clone(), readout])
     });
     let toggle_clock = {
         let clock = clock.clone();
@@ -342,6 +368,7 @@ fn Scene(context: GpuContext) -> Element {
             button { id: "clock-toggle", class: "{button}", onclick: toggle_clock, if paused() { "Resume the clock" } else { "Pause the clock" } }
             button { id: "overlay-toggle", class: "{button}", onclick: toggle_overlay, if overlay_on() { "Remove the overlay layer" } else { "Add the overlay layer" } }
             button { id: "overlay-solid", class: "{button}", onclick: move |_| solid.set(!solid()), if solid() { "Make the square translucent" } else { "Make the square solid" } }
+            button { id: "pointer-lock", class: "{button}", onclick: move |_| lock_pointer_to_canvas(), "Lock the pointer to the canvas (Esc lets go)" }
         }
         div { class: "grid gap-4 sm:grid-cols-2",
             dl { id: "adapter-info", class: "grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg bg-slate-900 p-4 text-sm ring-1 ring-white/10",
@@ -356,8 +383,78 @@ fn Scene(context: GpuContext) -> Element {
                 FrameCounter { frames }
                 ClockReadout { frames, clock: clock.clone(), lit_at, shown_at }
                 ViewReadout { view }
-                p { class: "mt-2 text-slate-400", "Drag to turn the triangle; use the wheel to scale it. With the canvas focused: arrow keys, + and -, the space bar to start or stop the spin, r to reset. Pausing the clock stops both layers; resuming goes on from the same time." }
+                p { class: "mt-2 text-slate-400", "Drag to turn the triangle; use the wheel to scale it. With the canvas focused: arrow keys (Shift turns five times as far), + and -, Page Up and Page Down, the space bar to start or stop the spin, r to reset. Pausing the clock stops both layers; resuming goes on from the same time." }
             }
+        }
+        InputReadoutPanel { seen, stamp }
+    }
+}
+
+/// Asks the browser to lock the pointer to the Layers scene's canvas (from the button's click, a
+/// user action; Esc lets go). The canvas's moves then carry the browser's movement values while
+/// the position stands still.
+fn lock_pointer_to_canvas() {
+    if let Some(canvas) = web_sys::window().and_then(|w| w.document()).and_then(|d| d.get_element_by_id("webgpu-canvas")) {
+        canvas.request_pointer_lock();
+    }
+}
+
+/// What the read-out layer saw: the last key event, the last move's browser movement and the
+/// pointer lock, the releases and cancels, and the frames' animation-frame timestamps (renders
+/// again every frame, with the timestamp).
+#[component]
+fn InputReadoutPanel(seen: Signal<InputSeen>, stamp: Signal<FrameStamp>) -> Element {
+    let seen = seen();
+    let stamp = stamp();
+    let key = match &seen.key {
+        Some((what, key, code, repeat, modifiers)) => format!("{what}: key \"{key}\", code {code}, repeat {repeat}, modifiers {}", modifier_names(*modifiers)),
+        None => "none yet (focus the canvas and press a key)".to_string(),
+    };
+    let last_release = match seen.last_cancelled {
+        Some(true) => "cancelled",
+        Some(false) => "released",
+        None => "none yet",
+    };
+    let claimed = CLAIMED_KEYS.join(", ");
+    rsx! {
+        div { id: "input-readout", class: "rounded-lg bg-slate-900 p-4 text-sm ring-1 ring-white/10",
+            p { class: "text-slate-300", "Last key event: " span { id: "input-key", class: "font-mono text-white", "{key}" } }
+            p { class: "text-slate-300",
+                "Last move, the browser's movement: "
+                span { id: "input-movement", class: "font-mono text-white", "{seen.movement.0:.0}, {seen.movement.1:.0}" }
+                "; pointer locked: "
+                span { id: "input-locked", class: "font-mono text-white", "{seen.locked}" }
+                "; while locked: "
+                span { id: "input-locked-moves", class: "font-mono text-white", "{seen.locked_moves}" }
+                " moves, "
+                span { id: "input-locked-total", class: "font-mono text-white", "{seen.locked_total.0:.0}, {seen.locked_total.1:.0}" }
+                " in all"
+            }
+            p { class: "text-slate-300",
+                "Releases "
+                span { id: "input-releases", class: "font-mono text-white", "{seen.releases}" }
+                ", of them cancelled "
+                span { id: "input-cancels", class: "font-mono text-white", "{seen.cancels}" }
+                "; the last: "
+                span { id: "input-last-release", class: "font-mono text-white", "{last_release}" }
+            }
+            p { class: "text-slate-300",
+                "Animation-frame timestamp "
+                span { id: "frame-timestamp", class: "font-mono text-white", "{stamp.timestamp_ms:.1}" }
+                " ms, "
+                span { id: "frame-interval", class: "font-mono text-white", "{stamp.interval_ms:.1}" }
+                " ms after the frame before"
+            }
+            p { class: "text-slate-300",
+                "Surface "
+                span { id: "frame-surface", class: "font-mono text-white", "{stamp.surface.0} x {stamp.surface.1}" }
+                " pixels for a canvas of "
+                span { id: "frame-css", class: "font-mono text-white", "{stamp.css.0:.0} x {stamp.css.1:.0}" }
+                " CSS pixels; surface scale "
+                span { id: "frame-surface-scale", class: "font-mono text-white", "{stamp.surface_scale:.4}" }
+                " (1 unless the surface was made smaller, on both sides, to fit the device)"
+            }
+            p { class: "mt-2 text-slate-400", "Claimed by the triangle layer (kept from the page, they do not scroll it): {claimed}." }
         }
     }
 }
@@ -413,6 +510,7 @@ fn scene_button_id(kind: SceneKind) -> String {
         SceneKind::Shaders => "scene-shaders".to_string(),
         SceneKind::Quad => "scene-quad".to_string(),
         SceneKind::Sprites => "scene-sprites".to_string(),
+        SceneKind::Text => "scene-text".to_string(),
         SceneKind::LitShapes => "scene-lit".to_string(),
         SceneKind::Skinned => "scene-skinned".to_string(),
         SceneKind::Morph => "scene-morph".to_string(),

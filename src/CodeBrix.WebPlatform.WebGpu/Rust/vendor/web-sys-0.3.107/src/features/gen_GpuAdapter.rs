@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -20,7 +29,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type GpuAdapter;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuSupportedFeatures")]
     #[wasm_bindgen(method, getter, js_class = "GPUAdapter", js_name = "features")]
     #[doc = "Getter for the `features` field of this object."]
@@ -32,7 +40,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn features(this: &GpuAdapter) -> GpuSupportedFeatures;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuSupportedLimits")]
     #[wasm_bindgen(method, getter, js_class = "GPUAdapter", js_name = "limits")]
     #[doc = "Getter for the `limits` field of this object."]
@@ -44,7 +51,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn limits(this: &GpuAdapter) -> GpuSupportedLimits;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuAdapterInfo")]
     #[wasm_bindgen(method, getter, js_class = "GPUAdapter", js_name = "info")]
     #[doc = "Getter for the `info` field of this object."]
@@ -56,7 +62,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn info(this: &GpuAdapter) -> GpuAdapterInfo;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "GpuDevice")]
     #[wasm_bindgen(method, js_class = "GPUAdapter", js_name = "requestDevice")]
     #[doc = "The `requestDevice()` method."]
@@ -68,7 +73,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn request_device(this: &GpuAdapter) -> ::js_sys::Promise<GpuDevice>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "GpuDevice", feature = "GpuDeviceDescriptor",))]
     #[wasm_bindgen(method, js_class = "GPUAdapter", js_name = "requestDevice")]
     #[doc = "The `requestDevice()` method."]

@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -20,7 +29,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type ImageDecoder;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "ImageDecoder", js_name = "type")]
     #[doc = "Getter for the `type` field of this object."]
     #[doc = ""]
@@ -31,7 +39,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn type_(this: &ImageDecoder) -> ::alloc::string::String;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "ImageDecoder", js_name = "complete")]
     #[doc = "Getter for the `complete` field of this object."]
     #[doc = ""]
@@ -42,7 +49,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn complete(this: &ImageDecoder) -> bool;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "ImageDecoder", js_name = "completed")]
     #[doc = "Getter for the `completed` field of this object."]
     #[doc = ""]
@@ -53,7 +59,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn completed(this: &ImageDecoder) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "ImageTrackList")]
     #[wasm_bindgen(method, getter, js_class = "ImageDecoder", js_name = "tracks")]
     #[doc = "Getter for the `tracks` field of this object."]
@@ -65,7 +70,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn tracks(this: &ImageDecoder) -> ImageTrackList;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "ImageDecoderInit")]
     #[wasm_bindgen(catch, constructor, js_class = "ImageDecoder")]
     #[doc = "The `new ImageDecoder(..)` constructor, creating a new instance of `ImageDecoder`."]
@@ -77,7 +81,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn new(init: &ImageDecoderInit) -> Result<ImageDecoder, JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "ImageDecoder")]
     #[doc = "The `close()` method."]
     #[doc = ""]
@@ -88,7 +91,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn close(this: &ImageDecoder);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "ImageDecodeResult")]
     #[wasm_bindgen(method, js_class = "ImageDecoder")]
     #[doc = "The `decode()` method."]
@@ -100,7 +102,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn decode(this: &ImageDecoder) -> ::js_sys::Promise<ImageDecodeResult>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "ImageDecodeOptions", feature = "ImageDecodeResult",))]
     #[wasm_bindgen(method, js_class = "ImageDecoder", js_name = "decode")]
     #[doc = "The `decode()` method."]
@@ -115,7 +116,6 @@ extern "C" {
         this: &ImageDecoder,
         options: &ImageDecodeOptions,
     ) -> ::js_sys::Promise<ImageDecodeResult>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(
         static_method_of = "ImageDecoder",
         js_class = "ImageDecoder",
@@ -130,7 +130,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn is_type_supported(type_: &str) -> ::js_sys::Promise<::js_sys::Boolean>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "ImageDecoder")]
     #[doc = "The `reset()` method."]
     #[doc = ""]

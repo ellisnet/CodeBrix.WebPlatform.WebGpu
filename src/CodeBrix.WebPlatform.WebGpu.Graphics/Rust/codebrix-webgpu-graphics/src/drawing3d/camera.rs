@@ -119,8 +119,8 @@ impl Camera {
     /// [`Camera::world_to_screen`], gives only the position and the depth).
     ///
     /// The canvas size is the one the scene is drawn for (its aspect ratio is the projection's):
-    /// in a layer, `frame.info.width as f32 / frame.info.pixel_ratio as f32` and the same for
-    /// the height; a size of 0 counts as 1. The result's `x` and `y` are CSS pixels from the
+    /// in a layer, `frame.info.css_width as f32` and `frame.info.css_height as f32`; a size of 0
+    /// counts as 1. The result's `x` and `y` are CSS pixels from the
     /// canvas's top-left corner (y down): add the canvas's own place on the page to position an
     /// element absolutely, or put the element in a box laid over the canvas.
     pub fn world_to_canvas(&self, world: Vec3, canvas_width: f32, canvas_height: f32) -> CanvasProjection {

@@ -37,56 +37,73 @@ HOW THE VENDORED SET IS DERIVED
 Unlike the WebGpu package, the Animation package vendors ONLY THE CRATES IT
 ADDS: its bundle holds only what it adds (the owner's rule for the Graphics
 and Animation packages). So ../../vendor holds the crates of the crate set's
-Cargo.lock that neither the platform's crates nor the WebGpu package's
-vendor folder carries; every other crate of the lock must be carried by one
-of them at the same version with the same checksum. The gate derives the set
-that way (`LibraryChecker`, groups `vendor` and `platform`).
+Cargo.lock that neither the platform's crates nor the WebGpu package's vendor
+folder carries; every other crate of the lock must be carried by one of them
+at the same version, with its master's checksum (the platform's copy before
+the WebGpu package's). The gate derives the set that way (`LibraryChecker`,
+groups `vendor` and `platform`).
 
 Because the folder holds only those crates, cargo cannot resolve the crate
 set from it alone. The gate's licence audit builds a temporary merged source
-(this package's crates, the shared ones copied from the WebGpu package's
-vendor folder or unpacked from the platform's archive) - which is also what
-an application's vendor folder holds after Materialize.
+(this package's crates, and the shared ones from their masters: unpacked from
+the platform's archive when the platform provides them, else copied from the
+WebGpu package's vendor folder) - which is also what an application's vendor
+folder holds after Materialize.
 
-THE LOCK IS RESOLVED AGAINST THE PLATFORM'S AND THE WebGpu SET'S LOCKS
-----------------------------------------------------------------------
- 1. In a scratch folder outside the repository, put a copy of
-    ../../animation-crates/Cargo.toml and its src/lib.rs, and, as that
-    folder's Cargo.lock, the platform's Cargo.lock (of the platform version
-    the packages' exact CodeBrix.WebPlatform.Core pin names; in the
-    CodeBrix.WebPlatform repository it is
-    src/CodeBrix.WebPlatform.FrontendBuilder/Rust/platform-crates/Cargo.lock)
-    with the [[package]] entries of the WebGpu crate set's Cargo.lock
-    (src/CodeBrix.WebPlatform.WebGpu/Rust/webgpu-crates/Cargo.lock) that it
-    does not already hold appended (one entry per name and version). Do not
-    copy a .cargo folder: this step needs crates.io.
- 2. Let cargo resolve there (`cargo metadata --format-version 1`). Cargo
-    keeps every locked version that still satisfies the requirements, adds
-    only what is missing, and drops what the crate set does not use.
- 3. `cargo vendor --locked --versioned-dirs <empty folder>` there. Copy the
-    Cargo.lock to ../../animation-crates/Cargo.lock, and into ../../vendor
-    ONLY the folders of the crates that neither the platform's crates nor
-    the WebGpu package's vendor folder holds (remove the old ones first). The
-    others must be byte-identical to the copies the platform or the WebGpu
-    package carries (compare their .cargo-checksum.json files).
- 4. Check that each new crate's .cargo-checksum.json "package" value is the
-    crates.io sha256 of that version, and read the licence files of every
-    crate that is new to the set.
+THE LOCK IS RESOLVED AGAINST ITS MASTERS
+----------------------------------------
+Every crate of the set that an upstream package provides is that package's -
+its MASTER copy (the master-copy rule, the MAINTAINER-README.txt at the
+repository root, VENDORED SNAPSHOTS): the platform's copy when the platform
+provides the name, else the WebGpu package's (its vendor folder,
+src/CodeBrix.WebPlatform.WebGpu/Rust/vendor, which its archive is written
+from). Such a crate is never taken from crates.io and never vendored here.
+`LibraryChecker revendor animation` (MAINTAINER-README.txt, THE MAINTAINER TOOL,
+has every step) does it:
+ 1. Re-vendor the WebGpu set first when it changed (`LibraryChecker revendor`
+    with no package name does webgpu, graphics and animation in that order),
+    so that this set's masters are the WebGpu package's crates as they will
+    ship.
+ 2. `LibraryChecker revendor --plan animation`: from the current lock, which
+    crates come from the platform, which from the WebGpu package and which
+    from crates.io (only those this package adds). It runs and changes
+    nothing.
+ 3. `LibraryChecker revendor animation`: in scratch folders outside the
+    repository the masters are unpacked and patched into a copy of
+    ../../animation-crates by path, seeded with the set's current Cargo.lock
+    (so that nothing else moves; `--update` resolves the crates no master
+    provides fresh); cargo resolves against the crates.io index - and stops,
+    before anything is downloaded, if a requirement would need a version of a
+    master crate its master does not carry; `cargo vendor` downloads only the
+    crates no master provides; a second, offline resolve from the masters and
+    the downloaded crates writes the lock. ../../vendor is brought in step -
+    ONLY the crates no master provides (a folder already identical is left
+    untouched; a crate that an upstream package now provides is removed) - and
+    ../../animation-crates/Cargo.lock is rewritten only when it changed.
+ 4. Read the licence files of every crate that is new to the set.
  5. Run the gate and regenerate the notices (`LibraryChecker notices
-    --write`), read the difference, and run the Animation tests (their
-    real Materialize resolves and checks the crate offline and runs its unit
+    --write`), read the difference, and run the Animation tests (their real
+    Materialize resolves and checks the crate offline and runs its unit
     tests).
 
+A CRATE THAT MOVES UPSTREAM (the WebGpu package or the platform starts to
+provide a crate this set vendors): re-vendor the upstream set first, then
+this one; the crate leaves ../../vendor and this set takes it from its
+master. (Before 2026-11-28 the set was taken with a resolve seeded with the
+platform's and the WebGpu set's locks and `cargo vendor` from crates.io; the
+master-copy revendor then re-took it and left every folder byte for byte as
+it was.)
+
 If a requirement of a new kurbo or peniko cannot be met by the version the
-platform or the WebGpu package carries, do not vendor: the upgrade waits for
-a platform release (or a WebGpu crate set) that satisfies it, or the owner
-decides otherwise.
+platform or the WebGpu package carries - step 3 stops - do not vendor: the
+upgrade waits for a platform release (or a WebGpu crate set) that satisfies
+it, or the owner decides otherwise.
 
 WHAT MUST MOVE TOGETHER
 -----------------------
   - THE PLATFORM AND THE WebGpu CRATE SET. Every republish of the platform
-    (and every change of the WebGpu crate set) means: re-resolve this crate
-    set as above, re-vendor, run the gate.
+    (and every change of the WebGpu crate set) means: re-vendor this crate
+    set from its masters as above (after the WebGpu set), run the gate.
   - kurbo and peniko are released by the same project; peniko re-exports
     kurbo (and the `color` crate), so take versions that agree (peniko's
     dependency decides kurbo's version).

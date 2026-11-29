@@ -124,4 +124,27 @@ public class GraphicsCrateSetTests
         //Assert
         act.Should().Throw<ArgumentException>().WithMessage("*Animation package's, not the Graphics package's*");
     }
+
+    [Theory]
+    [InlineData("platform-checksum", true)]
+    [InlineData("stale-copy-checksum", false)]
+    public void StrictRule_takes_a_shared_crate_s_checksum_from_its_master_the_platform_before_the_webgpu_package(string lockChecksum, bool passes)
+    {
+        //Arrange
+        using var folder = new TempFolder();
+        folder.WriteCrate("platform", "serde", "1.0.229", "pub fn patched() {}", packageChecksum: "platform-checksum");
+        folder.WriteCrate("webgpu", "serde", "1.0.229", packageChecksum: "stale-copy-checksum");
+        var (own, webGpu, platform) = Snapshots(folder);
+        var set = GraphicsCrateSet.FromLock(Lock(("serde", "1.0.229", lockChecksum)), webGpu, platform);
+
+        //Act
+        var result = GraphicsCrateSet.StrictRule(set, own, webGpu, platform, PlatformVersion);
+
+        //Assert
+        result.Passed.Should().Be(passes, result.ToText());
+        if (!passes)
+        {
+            result.Problems.Single().Should().StartWith("serde 1.0.229: the Graphics crate set's Cargo.lock records checksum stale-copy-checksum, but its master in the platform has platform-checksum");
+        }
+    }
 }

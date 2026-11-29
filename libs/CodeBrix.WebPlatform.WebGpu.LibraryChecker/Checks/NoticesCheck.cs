@@ -42,7 +42,8 @@ public static class NoticesCheck
                     + "those it uses). Many of them are also among the platform's own crates, at the same version and\n"
                     + "with the same content. Their source is in the crate archive of the\n"
                     + "CodeBrix.WebPlatform.WebGpu package, and in the repository at\n"
-                    + $"{layout.VendorRelative}, unmodified.",
+                    + $"{layout.VendorRelative}, unmodified - except web-sys, the platform's copy, which is modified\n"
+                    + "as the header above says (each modified file carries a notice of the change).",
                 Report = audits.Application,
                 LockFile = lockFile,
             },

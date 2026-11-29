@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -21,7 +30,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type SerialPort;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "SerialPort", js_name = "onconnect")]
     #[doc = "Getter for the `onconnect` field of this object."]
     #[doc = ""]
@@ -32,7 +40,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn onconnect(this: &SerialPort) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "SerialPort", js_name = "onconnect")]
     #[doc = "Setter for the `onconnect` field of this object."]
     #[doc = ""]
@@ -43,7 +50,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_onconnect(this: &SerialPort, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "SerialPort", js_name = "ondisconnect")]
     #[doc = "Getter for the `ondisconnect` field of this object."]
     #[doc = ""]
@@ -54,7 +60,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn ondisconnect(this: &SerialPort) -> Option<::js_sys::Function>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, setter, js_class = "SerialPort", js_name = "ondisconnect")]
     #[doc = "Setter for the `ondisconnect` field of this object."]
     #[doc = ""]
@@ -65,7 +70,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_ondisconnect(this: &SerialPort, value: Option<&::js_sys::Function>);
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "ReadableStream")]
     #[wasm_bindgen(method, getter, js_class = "SerialPort", js_name = "readable")]
     #[doc = "Getter for the `readable` field of this object."]
@@ -77,7 +81,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn readable(this: &SerialPort) -> ReadableStream;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "WritableStream")]
     #[wasm_bindgen(method, getter, js_class = "SerialPort", js_name = "writable")]
     #[doc = "Getter for the `writable` field of this object."]
@@ -89,7 +92,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn writable(this: &SerialPort) -> WritableStream;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "SerialPort")]
     #[doc = "The `close()` method."]
     #[doc = ""]
@@ -100,7 +102,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn close(this: &SerialPort) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "SerialPort")]
     #[doc = "The `forget()` method."]
     #[doc = ""]
@@ -111,7 +112,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn forget(this: &SerialPort) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "SerialPortInfo")]
     #[wasm_bindgen(method, js_class = "SerialPort", js_name = "getInfo")]
     #[doc = "The `getInfo()` method."]
@@ -123,7 +123,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn get_info(this: &SerialPort) -> SerialPortInfo;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "SerialInputSignals")]
     #[wasm_bindgen(method, js_class = "SerialPort", js_name = "getSignals")]
     #[doc = "The `getSignals()` method."]
@@ -135,7 +134,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn get_signals(this: &SerialPort) -> ::js_sys::Promise<SerialInputSignals>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "SerialOptions")]
     #[wasm_bindgen(method, js_class = "SerialPort")]
     #[doc = "The `open()` method."]
@@ -150,7 +148,6 @@ extern "C" {
         this: &SerialPort,
         options: &SerialOptions,
     ) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "SerialPort", js_name = "setSignals")]
     #[doc = "The `setSignals()` method."]
     #[doc = ""]
@@ -161,7 +158,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set_signals(this: &SerialPort) -> ::js_sys::Promise<::js_sys::Undefined>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "SerialOutputSignals")]
     #[wasm_bindgen(method, js_class = "SerialPort", js_name = "setSignals")]
     #[doc = "The `setSignals()` method."]

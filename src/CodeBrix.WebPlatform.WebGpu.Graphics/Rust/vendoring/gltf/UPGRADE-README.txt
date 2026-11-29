@@ -70,47 +70,62 @@ HOW THE VENDORED SET IS DERIVED
 As the Animation package's: ../../vendor holds ONLY THE CRATES THE PACKAGE
 ADDS - the crates of the crate set's Cargo.lock that neither the platform's
 crates nor the WebGpu package's vendor folder carries; every other crate of
-the lock must be carried by one of them at the same version with the same
-checksum. The gate derives the set that way (`LibraryChecker`, groups
-`vendor` and `platform`). The Graphics and the Animation packages never
-depend on each other, so this set is resolved against the platform's and the
-WebGpu set's locks ONLY; it must nevertheless add no crate NAME the Animation
-package also adds (an application may register both bundles).
+the lock must be carried by one of them at the same version, with its master's
+checksum (the platform's copy before the WebGpu package's). The gate derives
+the set that way (`LibraryChecker`, groups `vendor` and `platform`). The
+Graphics and the Animation packages never depend on each other, so this set is
+resolved against the platform's and the WebGpu package's crates (its masters)
+ONLY; it must nevertheless add no crate NAME the Animation package also adds
+(an application may register both bundles).
 
-THE LOCK IS RESOLVED AGAINST THE PLATFORM'S AND THE WebGpu SET'S LOCKS
-----------------------------------------------------------------------
- 1. In a scratch folder outside the repository, put a copy of
-    ../../graphics-crates/Cargo.toml and its src/lib.rs, and, as that
-    folder's Cargo.lock, the platform's Cargo.lock (of the platform version
-    the packages' exact CodeBrix.WebPlatform.Core pin names; in the
-    CodeBrix.WebPlatform repository it is
-    src/CodeBrix.WebPlatform.FrontendBuilder/Rust/platform-crates/Cargo.lock
-    at that version's tag) with the [[package]] entries of the WebGpu crate
-    set's Cargo.lock (src/CodeBrix.WebPlatform.WebGpu/Rust/webgpu-crates/
-    Cargo.lock) that it does not already hold appended (one entry per name
-    and version). Do not copy a .cargo folder: this step needs crates.io.
- 2. Let cargo resolve there (`cargo metadata --format-version 1`). Cargo
-    keeps every locked version that still satisfies the requirements, adds
-    only what is missing, and drops what the crate set does not use. For a
-    change of ONE crate, seed with the crate set's CURRENT Cargo.lock entries
-    as well, so that nothing else moves.
- 3. `cargo vendor --locked --versioned-dirs <empty folder>` there. Copy the
-    Cargo.lock to ../../graphics-crates/Cargo.lock, and into ../../vendor
-    ONLY the folders of the crates that neither the platform's crates nor
-    the WebGpu package's vendor folder holds (remove the old ones first). The
-    others must be byte-identical to the copies the platform or the WebGpu
-    package carries (compare their .cargo-checksum.json files).
- 4. Check that each new crate's .cargo-checksum.json "package" value is the
-    crates.io sha256 of that version, and read the licence files of every
-    crate that is new to the set.
+THE LOCK IS RESOLVED AGAINST ITS MASTERS
+----------------------------------------
+Every crate of the set that an upstream package provides is that package's -
+its MASTER copy (the master-copy rule, the MAINTAINER-README.txt at the
+repository root, VENDORED SNAPSHOTS): the platform's copy when the platform
+provides the name, else the WebGpu package's (its vendor folder,
+src/CodeBrix.WebPlatform.WebGpu/Rust/vendor, which its archive is written
+from). Such a crate is never taken from crates.io and never vendored here.
+`LibraryChecker revendor graphics` (MAINTAINER-README.txt, THE MAINTAINER TOOL,
+has every step) does it:
+ 1. Re-vendor the WebGpu set first when it changed (`LibraryChecker revendor`
+    with no package name does webgpu, graphics and animation in that order),
+    so that this set's masters are the WebGpu package's crates as they will
+    ship.
+ 2. `LibraryChecker revendor --plan graphics`: from the current lock, which
+    crates come from the platform, which from the WebGpu package and which
+    from crates.io (only those this package adds: the glTF crates). It runs
+    and changes nothing.
+ 3. `LibraryChecker revendor graphics`: in scratch folders outside the
+    repository the masters are unpacked and patched into a copy of
+    ../../graphics-crates by path, seeded with the set's current Cargo.lock
+    (so that nothing else moves; `--update` resolves the crates no master
+    provides fresh); cargo resolves against the crates.io index - and stops,
+    before anything is downloaded, if a requirement would need a version of a
+    master crate its master does not carry; `cargo vendor` downloads only the
+    crates no master provides; a second, offline resolve from the masters and
+    the downloaded crates writes the lock. ../../vendor is brought in step -
+    ONLY the crates no master provides (a folder already identical is left
+    untouched; a crate that an upstream package now provides is removed) - and
+    ../../graphics-crates/Cargo.lock is rewritten only when it changed.
+ 4. Read the licence files of every crate that is new to the set.
  5. Run the gate and regenerate the notices (`LibraryChecker notices
     --write`), read the difference, and run the Graphics tests (their real
     Materialize resolves and checks the crate offline and runs its unit
-    tests, the glTF loader's among them).
+    tests).
+
+A CRATE THAT MOVES UPSTREAM (the WebGpu package or the platform starts to
+provide a crate this set vendors): re-vendor the upstream set first, then
+this one; the crate leaves ../../vendor and this set takes it from its
+master. (Before 2026-11-28 the set was taken with a resolve seeded with the
+platform's and the WebGpu set's locks and `cargo vendor` from crates.io; the
+master-copy revendor then re-took it and left every folder byte for byte as
+it was.)
 
 If a requirement of a new gltf cannot be met by the version the platform
-carries (serde, serde_json, syn ...), do not vendor: the upgrade waits for a
-platform release that satisfies it, or the owner decides otherwise.
+carries (serde, serde_json, syn ...) - step 3 stops - do not vendor: the
+upgrade waits for a platform release that satisfies it, or the owner decides
+otherwise.
 
 HOW THE CRATE USES IT
 ---------------------

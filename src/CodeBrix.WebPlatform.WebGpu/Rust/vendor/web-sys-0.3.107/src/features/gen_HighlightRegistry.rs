@@ -1,8 +1,17 @@
+// ===============================================================================================
+// NOTICE OF CHANGE (Apache License, Version 2.0, section 4(b)): this file is MODIFIED from the
+// crates.io release of web-sys 0.3.107 by the CodeBrix.WebPlatform project. Lines
+// `#[cfg(web_sys_unstable_apis)]` were removed from declarations that only add to the stable
+// interface, so that those declarations compile without that build setting. Apart from this
+// notice, nothing else in the file was changed. Every line removed, and every such line kept
+// with its reason, is recorded in the CodeBrix.WebPlatform repository
+// (https://github.com/ellisnet/CodeBrix.WebPlatform), in
+// src/CodeBrix.WebPlatform.FrontendBuilder/Rust/vendoring/web-sys/RELEASE-RECORD.txt.
+// ===============================================================================================
 #![allow(unused_imports)]
 #![allow(clippy::all)]
 use super::*;
 use wasm_bindgen::prelude::*;
-#[cfg(web_sys_unstable_apis)]
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(
@@ -20,7 +29,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub type HighlightRegistry;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, getter, js_class = "HighlightRegistry", js_name = "size")]
     #[doc = "Getter for the `size` field of this object."]
     #[doc = ""]
@@ -31,7 +39,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn size(this: &HighlightRegistry) -> u32;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "HighlightRegistry")]
     #[doc = "The `clear()` method."]
     #[doc = ""]
@@ -42,7 +49,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn clear(this: &HighlightRegistry);
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "HighlightRegistry")]
     #[doc = "The `delete()` method."]
     #[doc = ""]
@@ -53,7 +59,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn delete(this: &HighlightRegistry, key: &str) -> bool;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "Highlight")]
     #[wasm_bindgen(catch, method, js_class = "HighlightRegistry", js_name = "forEach")]
     #[doc = "The `forEach()` method."]
@@ -68,7 +73,6 @@ extern "C" {
         this: &HighlightRegistry,
         callback: &::js_sys::Function<fn(Highlight, ::js_sys::JsString) -> ::js_sys::Undefined>,
     ) -> Result<(), JsValue>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "Highlight")]
     #[wasm_bindgen(method, js_class = "HighlightRegistry")]
     #[doc = "The `get()` method."]
@@ -80,7 +84,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn get(this: &HighlightRegistry, key: &str) -> Option<Highlight>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "HighlightRegistry")]
     #[doc = "The `has()` method."]
     #[doc = ""]
@@ -91,7 +94,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn has(this: &HighlightRegistry, key: &str) -> bool;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "HighlightHitResult")]
     #[wasm_bindgen(
         method,
@@ -111,7 +113,6 @@ extern "C" {
         x: f32,
         y: f32,
     ) -> ::js_sys::Array<HighlightHitResult>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(all(feature = "HighlightHitResult", feature = "HighlightsFromPointOptions",))]
     #[wasm_bindgen(
         method,
@@ -132,7 +133,6 @@ extern "C" {
         y: f32,
         options: &HighlightsFromPointOptions,
     ) -> ::js_sys::Array<HighlightHitResult>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "Highlight")]
     #[wasm_bindgen(method, js_class = "HighlightRegistry")]
     #[doc = "The `set()` method."]
@@ -144,7 +144,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn set(this: &HighlightRegistry, key: &str, value: &Highlight) -> HighlightRegistry;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "Highlight")]
     #[wasm_bindgen(method, js_class = "HighlightRegistry")]
     #[doc = "The `entries()` method."]
@@ -158,7 +157,6 @@ extern "C" {
     pub fn entries(
         this: &HighlightRegistry,
     ) -> ::js_sys::Iterator<::js_sys::ArrayTuple<(::js_sys::JsString, Highlight)>>;
-    #[cfg(web_sys_unstable_apis)]
     #[wasm_bindgen(method, js_class = "HighlightRegistry")]
     #[doc = "The `keys()` method."]
     #[doc = ""]
@@ -169,7 +167,6 @@ extern "C" {
     #[doc = "*This API is unstable and requires `--cfg=web_sys_unstable_apis` to be activated, as"]
     #[doc = "[described in the `wasm-bindgen` guide](https://wasm-bindgen.github.io/wasm-bindgen/web-sys/unstable-apis.html)*"]
     pub fn keys(this: &HighlightRegistry) -> ::js_sys::Iterator<::js_sys::JsString>;
-    #[cfg(web_sys_unstable_apis)]
     #[cfg(feature = "Highlight")]
     #[wasm_bindgen(method, js_class = "HighlightRegistry")]
     #[doc = "The `values()` method."]
