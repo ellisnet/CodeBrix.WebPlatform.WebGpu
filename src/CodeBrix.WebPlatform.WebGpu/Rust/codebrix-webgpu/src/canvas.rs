@@ -642,6 +642,7 @@ impl Presenter {
             info,
             points: &points,
             timeline,
+            clear_color: self.clear_color,
         };
         for ((layer, scale), (_, state)) in layers.iter().zip(self.states.iter_mut()) {
             // Each layer on its own timeline: the clock's, unless it has a time scale.

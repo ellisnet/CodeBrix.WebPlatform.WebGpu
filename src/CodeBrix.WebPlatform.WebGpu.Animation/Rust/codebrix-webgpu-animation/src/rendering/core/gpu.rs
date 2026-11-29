@@ -42,6 +42,7 @@ use codebrix_webgpu::{wgpu, CanvasTarget};
 use peniko::{ImageData, ImageFormat};
 
 use crate::images::LivePicture;
+use crate::rendering::core::glyph_gpu::GlyphGpu;
 use crate::rendering::core::gpu_timer::{GpuTiming, PassStamps};
 use crate::rendering::core::FrameOutput;
 use crate::rendering::core::build::{Builder, CompositeMode, FxRole, FxStep, FxTexture, Op, ParticleInstance, StrokeOp, StrokeSource, WaterBinding};
@@ -224,6 +225,8 @@ pub(crate) struct Gpu {
     pub(crate) readback: Option<Readback>,
     /// The GPU timing of the frames (off by default).
     pub(crate) timing: GpuTiming,
+    /// Coverage text's pipeline, page textures and instances (Not in C#; made on first use).
+    glyphs: Option<GlyphGpu>,
 }
 
 fn face(compare: wgpu::CompareFunction, pass_op: wgpu::StencilOperation) -> wgpu::StencilFaceState {
@@ -508,6 +511,7 @@ impl Gpu {
             frame: 0,
             readback: None,
             timing: GpuTiming::new(device),
+            glyphs: None,
         }
     }
 
@@ -959,6 +963,14 @@ impl Gpu {
         }
         // The checkpoint plans (restores, bakes) of the draws that ask for them.
         let steps = self.plan_checkpoints(device, b, &mut stats);
+        // Coverage text (Not in C#): the pipeline on first use, the pages' textures, the instances.
+        if !b.glyph_draws.is_empty() && self.glyphs.is_none() {
+            let state = stencil_state(face(wgpu::CompareFunction::Equal, wgpu::StencilOperation::Keep), face(wgpu::CompareFunction::Equal, wgpu::StencilOperation::Keep), CLIP, 0);
+            self.glyphs = Some(GlyphGpu::new(device, &self.layout0, COLOR, state, SAMPLES));
+        }
+        if let Some(g) = self.glyphs.as_mut() {
+            stats.glyph_upload_bytes = g.prepare(device, queue, &mut b.glyph_pages, &b.glyph_instances);
+        }
         b.stats = stats;
         // What is no longer drawn goes (one policy for pictures, stroke sets and tips).
         for gone in self.ledger.sweep(self.frame, RESIDENCY) {
@@ -1025,6 +1037,7 @@ impl Gpu {
         let particle_buffer = self.particle_buffer.clone();
         let mut particle_draws = 0usize;
         let mut stroke_draws = 0usize;
+        let mut glyph_calls = 0usize;
 
         let mut draw_calls = 0usize;
         let mut passes = 0usize;
@@ -1249,6 +1262,26 @@ impl Gpu {
                                 bound_image = 0;
                             }
                         }
+                        Op::Glyphs { draws } => {
+                            // Coverage text (Not in C#): its instances, one draw per page.
+                            if let Some(g) = self.glyphs.as_ref() {
+                                if let Some(buffer) = g.instances.as_ref() {
+                                    pass.set_pipeline(&g.pipeline);
+                                    pass.set_vertex_buffer(0, buffer.slice(..));
+                                    pass.set_stencil_reference(depth << SHIFT);
+                                    for d in &b.glyph_draws[draws.start as usize..draws.end as usize] {
+                                        if let (Some(page), true) = (g.page(d.slot), d.instances.end > d.instances.start) {
+                                            pass.set_bind_group(1, page, &[]);
+                                            pass.draw(0..6, d.instances.clone());
+                                            glyph_calls += 1;
+                                        }
+                                    }
+                                    pass.set_vertex_buffer(0, vb.slice(..));
+                                    pass.set_bind_group(1, &self.no_image, &[]);
+                                    bound_image = 0;
+                                }
+                            }
+                        }
                         Op::LayerBegin { .. } | Op::LayerEnd { .. } => break,
                     }
                     i += 1;
@@ -1366,7 +1399,7 @@ impl Gpu {
             passes += 1;
         }
         self.timing.end_frame(frame.encoder);
-        (draw_calls + particle_draws + stroke_draws, passes)
+        (draw_calls + particle_draws + stroke_draws + glyph_calls, passes)
     }
 
     fn encode_readback(&mut self, frame: &mut FrameOutput<'_>, vb: &wgpu::Buffer, bind0: &wgpu::BindGroup, quad: Range<u32>, stamps: &PassStamps) {

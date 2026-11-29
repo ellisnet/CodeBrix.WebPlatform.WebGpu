@@ -25,6 +25,7 @@ pub mod clip_mask;
 pub mod colour_pickup;
 pub mod colour_rules;
 pub mod controls;
+pub mod coverage_text;
 pub mod direction_fields;
 pub mod draw_on;
 pub mod easing;
@@ -200,7 +201,16 @@ pub trait DemoScene {
     /// The renderer's statistics of the frame just drawn (the water scenes show the ripples it
     /// evaluated and skipped among their read-outs).
     fn see_stats(&mut self, _stats: &RenderStats) {}
+    /// A check of the layer's own pixels of the scene's own (run by "Check the sample points"
+    /// when the scene has no sample points; the "coverage-text" scene).
+    fn pixel_check(&self) -> Option<PixelCheck> {
+        None
+    }
 }
+
+/// A pixel check of a scene: the layer's own pixels (straight RGBA, rows from the top), their
+/// width and height -> the report (its first line "points=.. passed=.. failed=..").
+pub type PixelCheck = Box<dyn Fn(&[u8], u32, u32) -> String>;
 
 /// A session for part of a frame (or a whole one), sharing the demo's fonts, with opaque layers
 /// (DemoScene.CreateSession).
@@ -252,7 +262,7 @@ pub type SceneFactory = fn(&FontRegistry) -> Box<dyn DemoScene>;
 /// threads) - the sample's README says why), plus "shapes", the renderer's feature sheet, and
 /// "missing-characters", the three missing-character modes side by side; then the SVG scenes and
 /// the Lottie scenes.
-pub const REGISTRATIONS: [(&str, SceneFactory); 73] = [
+pub const REGISTRATIONS: [(&str, SceneFactory); 74] = [
     ("easing", |f| Box::new(easing::EasingScene::new(f))),
     ("ramps", |f| Box::new(ramps::ColorRampScene::new(f))),
     ("gradients", |f| Box::new(gradients::GradientScene::new(f))),
@@ -335,6 +345,8 @@ pub const REGISTRATIONS: [(&str, SceneFactory); 73] = [
     ("painted-pond", |f| Box::new(painted_pond::PaintedPondScene::new(f))),
     // The graphics crate's simulated wave field as the water of a refraction (cannot be rewound).
     ("simulated-pond-2d", |f| Box::new(simulated_pond::SimulatedPondScene::new(f))),
+    // Coverage text (the crate's TextRendering::COVERAGE beside outlines), with its pixel check.
+    ("coverage-text", |f| Box::new(coverage_text::CoverageTextScene::new(f))),
 ];
 
 impl SceneCatalog {

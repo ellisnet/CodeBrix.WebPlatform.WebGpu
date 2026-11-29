@@ -141,6 +141,11 @@ pub struct CanvasFrame<'a> {
     /// (on which sound plays), its state, and whether the clock follows or controls it (Not in
     /// C#); None while no clock provider is registered.
     pub timeline: Option<FrameTimeline>,
+    /// The colour the host cleared this frame's texture to before the first layer (linear,
+    /// premultiplied - `WebGpuCanvas`'s `clear_color`, or its default: opaque black, transparent
+    /// black on a transparent canvas). With `target.alpha_mode` it tells a layer what lies under
+    /// what it draws where no lower layer drew (Not in C#).
+    pub clear_color: wgpu::Color,
 }
 
 impl CanvasFrame<'_> {

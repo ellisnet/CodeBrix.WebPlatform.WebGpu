@@ -40,3 +40,4 @@ pub use shape_options::{LineShapeOptions, PolylineShapeOptions, RectangleShapeOp
 pub use sprite_shape::{SpriteShape, SpriteShapeOptions};
 pub use text_block_shape::{RevealedCluster, TextBlockShape, TextBlockStrokeOptions, TextPathPiece};
 pub use text_shape::{TextShape, TextShapeOptions};
+pub(crate) use text_shape::glyph_key;

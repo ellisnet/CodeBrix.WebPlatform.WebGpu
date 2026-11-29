@@ -158,11 +158,18 @@ pub struct SessionRenderOptions {
     /// encoded. What is drawn outside the rectangle may be incomplete: use it with a clip, a
     /// `target`, or for a canvas that shows only that part. Not in C#.
     pub cull: Option<RectangleF>,
+    /// How EVERY text of the render is drawn, whatever each text chose (default None: each text
+    /// shape's or text block's own choice, outlines unless it asks for coverage text): for
+    /// example `Some(TextRendering::COVERAGE)` for crisp small text throughout, or
+    /// `Some(TextRendering::Outlines)` to draw all of it as outlines. The overlays (safe areas,
+    /// debug) are drawn with it too. Its rules and its fallback to outlines are on
+    /// [`TextRendering`](crate::text::TextRendering). Not in C#.
+    pub text_rendering: Option<crate::text::TextRendering>,
 }
 
 impl Default for SessionRenderOptions {
     fn default() -> SessionRenderOptions {
-        SessionRenderOptions { include_background: false, target: None, blend: SessionBlendMode::Normal, opacity: 1.0, paint: SessionPaint::AsAuthored, effects: true, authored_layers: Vec::new(), refraction: None, pixel_ratio: 1.0, cull: None }
+        SessionRenderOptions { include_background: false, target: None, blend: SessionBlendMode::Normal, opacity: 1.0, paint: SessionPaint::AsAuthored, effects: true, authored_layers: Vec::new(), refraction: None, pixel_ratio: 1.0, cull: None, text_rendering: None }
     }
 }
 
@@ -684,6 +691,11 @@ impl DrawingSession {
         if clipped {
             scene.push_clip_layer(Affine::IDENTITY, &area);
         }
+        // The render's text override (Not in C#), for this render only.
+        let text_override = scene.text_override;
+        if options.text_rendering.is_some() {
+            scene.text_override = options.text_rendering;
+        }
         let background = self.options.background_fill_color;
         let draws_background = options.include_background && background.a > 0;
         // The session's whole picture through one group when it is blended or faded (the render
@@ -718,6 +730,7 @@ impl DrawingSession {
             }
         }
         self.render_overlays(scene, width, height, options, area);
+        scene.text_override = text_override;
         if clipped {
             scene.pop_layer();
         }

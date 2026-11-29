@@ -35,6 +35,8 @@ struct Shared {
     /// True: internal targets sized to the drawing (`set_content_sized_targets(true)`; off by
     /// default).
     content_sized: Cell<bool>,
+    /// The text backdrop the application set (None: worked out from the canvas).
+    text_backdrop: Cell<Option<crate::rendering::TextBackdrop>>,
 }
 
 /// A handle to a running [`AnimationLayer`] (clone it freely): the last frame's counters, the GPU
@@ -116,6 +118,22 @@ impl AnimationLayerControl {
         self.shared.content_sized.get()
     }
 
+    /// Says what lies under the layer's drawing where the drawing leaves the canvas transparent
+    /// (Not in C#), for coverage text's edges
+    /// ([`TextBackdrop`](crate::rendering::TextBackdrop)); None (the default) works it out from
+    /// the canvas each frame: the PAGE through a transparent canvas cleared to transparent, the
+    /// host's clear colour on an opaque canvas (or a transparent one cleared to an opaque colour),
+    /// not known for a picture target's layer. Set it when a LOWER canvas layer draws one colour
+    /// under the text. From the next frame on; nothing else changes.
+    pub fn set_text_backdrop(&self, backdrop: Option<crate::rendering::TextBackdrop>) {
+        self.shared.text_backdrop.set(backdrop);
+    }
+
+    /// The text backdrop the application set (None: worked out from the canvas).
+    pub fn text_backdrop(&self) -> Option<crate::rendering::TextBackdrop> {
+        self.shared.text_backdrop.get()
+    }
+
     /// FOR TESTING ONLY (not an application feature): copies the layer's OWN pixels (what it
     /// drew, without the layers below) of the next frame and hands them to `done` a frame or
     /// two later as straight-alpha RGBA rows, with the width and height. Asynchronous: a
@@ -189,6 +207,7 @@ impl AnimationLayer {
         let shared = &self.control.shared;
         self.renderer.set_cache_budget(shared.cache_budget.get().unwrap_or(CACHE_BUDGET_BYTES));
         self.renderer.set_content_sized_targets(shared.content_sized.get());
+        self.renderer.set_backdrop(shared.text_backdrop.get());
     }
 }
 

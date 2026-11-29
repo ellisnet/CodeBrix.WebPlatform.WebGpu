@@ -67,6 +67,12 @@ use crate::rendering::core::paint::{self, PaintData, RampCache};
 use crate::rendering::core::target_window::{self, TargetWindow, WindowRule};
 use crate::rendering::vector_scene::{Hasher, Item, VectorScene};
 
+#[path = "glyph_build.rs"]
+mod glyph_build;
+pub(crate) use glyph_build::{GlyphDraw, GlyphInstance};
+#[cfg(test)]
+pub(crate) use glyph_build::{device_rect as glyph_device_rect, merge_coverage, quarter_turn, rasterize_face_glyph as glyph_build_rasterize, snap_pen, to_upright, PLAIN};
+
 /// Flattening tolerance, device pixels.
 pub(crate) const TOLERANCE: f64 = 0.25;
 pub(crate) const MAX_DEPTH: u32 = 7;
@@ -256,6 +262,9 @@ pub(crate) enum Op {
     Particles { instances: Range<u32> },
     /// A stroke set in one instanced draw (`draw` indexes the frame's stroke operations).
     Strokes { draw: u32 },
+    /// Coverage text (Not in C#): `draws` indexes the frame's glyph draws (instances of one
+    /// atlas page each), drawn in order.
+    Glyphs { draws: Range<u32> },
 }
 
 /// One stroke draw as the GPU half draws it: the set (its records uploaded once), the tips, the
@@ -462,6 +471,23 @@ pub struct RenderStats {
     pub live_picture_writes: usize,
     /// The bytes of those writes (4 per pixel). Not in C#.
     pub live_picture_write_bytes: usize,
+    /// Glyphs drawn as COVERAGE TEXT this frame (one quad each;
+    /// [`TextRendering::Coverage`](crate::text::TextRendering::Coverage)). Not in C#.
+    pub coverage_glyphs: usize,
+    /// Coverage-text runs (and single glyphs) drawn as outlines instead, because coverage text did
+    /// not apply to them (a turn that is not a quarter turn, a skew or uneven scale, a glyph
+    /// above [`COVERAGE_TEXT_MAX_SIZE`](crate::text::COVERAGE_TEXT_MAX_SIZE)). Not in C#.
+    pub coverage_fallbacks: usize,
+    /// Glyphs rasterised into the glyph atlas this frame (each new glyph, size and subpixel step
+    /// once; 0 for a still scene). Not in C#.
+    pub glyphs_rasterized: usize,
+    /// Pages of the glyph atlas held after this frame. Not in C#.
+    pub glyph_atlas_pages: usize,
+    /// The bytes those pages' texels take (one per texel; the same again on the GPU). Not in C#.
+    pub glyph_atlas_bytes: usize,
+    /// Glyph-atlas texels written to the GPU this frame (only the changed region of a page, or a
+    /// whole page that was made, grew or was emptied for reuse), bytes. Not in C#.
+    pub glyph_upload_bytes: usize,
 }
 
 impl RenderStats {
@@ -531,6 +557,20 @@ pub(crate) struct Builder {
     content_sized: bool,
     /// The effect passes whose texture size (v4.xy) is the window's at a level: (pass, level).
     pub(crate) fx_sized: Vec<(u32, u32)>,
+    /// Coverage text (Not in C#): the glyph atlas's pages, kept from frame to frame.
+    pub(crate) glyph_pages: crate::rendering::core::glyph_pages::GlyphPages,
+    /// The frame's glyph instances and their draws (one page each).
+    pub(crate) glyph_instances: Vec<GlyphInstance>,
+    pub(crate) glyph_draws: Vec<GlyphDraw>,
+    /// What lies under each draw of a frame with coverage text, per group level, for
+    /// CoverageBackground::Auto (glyph_notes.rs; idle in a frame without coverage text).
+    notes: crate::rendering::core::glyph_notes::BackdropNotes,
+    /// Per open push in a frame with coverage text, what it does to a rectangle filled under it
+    /// (glyph_build.rs ClipBox).
+    clip_boxes: Vec<glyph_build::ClipBox>,
+    /// What lies under the drawing where it leaves its target transparent (set for each frame by
+    /// the layer or the offscreen renderer; coverage text's Auto background falls back to it).
+    pub(crate) backdrop: crate::rendering::TextBackdrop,
 }
 
 /// Where a draw's fan is.
@@ -626,29 +666,54 @@ pub(crate) fn fan(out: &mut Vec<[f32; 2]>, elements: impl IntoIterator<Item = Pa
     Some(Rect::from_points(min, max))
 }
 
-/// The device rectangle a shape is, when it is an axis-aligned rectangle under the transform.
-fn device_rect(elements: &[PathEl], transform: Affine) -> Option<Rect> {
+/// The device rectangle a shape is, when it is an axis-aligned rectangle under the transform:
+/// ONE contour of exactly four distinct points (a closing point back on the first one allowed)
+/// that are the four corners of their box, in cyclic order (each edge, the closing one included,
+/// horizontal or vertical). A triangle with a point repeated, a bowtie, a degenerate (zero-width)
+/// rectangle or several contours are not rectangles (they are drawn and clipped through the
+/// stencil, as every other shape). Allocates nothing.
+pub(crate) fn device_rect(elements: &[PathEl], transform: Affine) -> Option<Rect> {
     let c = transform.as_coeffs();
     if c[1].abs() > 1e-9 || c[2].abs() > 1e-9 {
         return None;
     }
-    let mut pts = Vec::with_capacity(5);
-    for el in elements {
+    let mut pts = [Point::ZERO; 5];
+    let mut n = 0;
+    for (i, el) in elements.iter().enumerate() {
         match el {
-            PathEl::MoveTo(p) | PathEl::LineTo(p) => pts.push(transform * *p),
-            PathEl::ClosePath => {}
+            PathEl::MoveTo(p) if i == 0 => {
+                pts[0] = transform * *p;
+                n = 1;
+            }
+            PathEl::LineTo(p) if i > 0 && n < 5 => {
+                pts[n] = transform * *p;
+                n += 1;
+            }
+            PathEl::ClosePath if i + 1 == elements.len() && i > 0 => {}
             _ => return None,
         }
     }
-    if pts.len() < 4 || pts.len() > 5 {
+    if n == 5 && pts[4] == pts[0] {
+        n = 4;
+    }
+    if n != 4 {
         return None;
     }
+    let pts = &pts[..4];
     let mut r = Rect::from_points(pts[0], pts[0]);
-    for p in &pts {
+    for p in pts {
         r = r.union_pt(*p);
     }
+    if !(r.width() > 0.0 && r.height() > 0.0) || !r.is_finite() {
+        return None;
+    }
     let corner = |p: &Point| (p.x == r.x0 || p.x == r.x1) && (p.y == r.y0 || p.y == r.y1);
-    if pts.iter().all(corner) {
+    let distinct = (0..4).all(|i| ((i + 1)..4).all(|j| pts[i] != pts[j]));
+    let cyclic = (0..4).all(|i| {
+        let (a, b) = (pts[i], pts[(i + 1) % 4]);
+        a.x == b.x || a.y == b.y
+    });
+    if pts.iter().all(corner) && distinct && cyclic {
         Some(r)
     } else {
         None
@@ -715,6 +780,13 @@ impl Builder {
         self.fx_kernels.clear();
         self.fx_sized.clear();
         self.ripples.clear();
+        self.glyph_instances.clear();
+        self.glyph_draws.clear();
+        self.clip_boxes.clear();
+        self.glyph_pages.begin_frame(self.frame);
+        // The notes work only in a frame with coverage text (nothing extra in any other frame).
+        let coverage_text = !scene.glyphs.is_empty();
+        self.notes.begin(coverage_text, width, height);
         self.stack.clear();
         self.batch_boxes.clear();
         self.stats = RenderStats::default();
@@ -732,19 +804,43 @@ impl Builder {
             match &items[i] {
                 Item::PushLayer { blend, alpha, transform, shape } => {
                     let els = &scene.elements[shape.start as usize..shape.end as usize];
+                    if coverage_text {
+                        self.push_clip_box(&items[i], els, self.isolate[i]);
+                    }
                     let single = matches!(items.get(i + 1), Some(Item::Fill { .. } | Item::Stroke { .. })) && matches!(items.get(i + 2), Some(Item::Pop));
                     self.push_layer(*blend, *alpha, *transform, els, single, self.isolate[i]);
                 }
                 Item::PushClip { rule, transform, shape } => {
                     let els = &scene.elements[shape.start as usize..shape.end as usize];
+                    if coverage_text {
+                        self.push_clip_box(&items[i], els, false);
+                    }
                     let frame = self.clip_frame(els, *transform, *rule == Fill::EvenOdd);
                     self.stack.push(frame);
                 }
-                Item::PushEffects { params, alpha } => self.push_effects(*params, *alpha, &scene.water),
-                Item::Pop => self.pop(),
+                Item::PushEffects { params, alpha } => {
+                    if coverage_text {
+                        self.push_clip_box(&items[i], &[], false);
+                    }
+                    self.push_effects(*params, *alpha, &scene.water)
+                }
+                Item::Pop => {
+                    if coverage_text {
+                        self.clip_boxes.pop();
+                    }
+                    self.pop()
+                }
+                Item::Glyphs { transform, glyphs, background } => {
+                    self.draw_glyph_run(&scene.glyphs[glyphs.start as usize..glyphs.end as usize], &scene.faces, &scene.elements, *transform, *background);
+                }
                 Item::Fill { rule, transform, brush, brush_transform, path, key, tint } => {
                     let els = &scene.elements[path.start as usize..path.end as usize];
+                    if coverage_text {
+                        // Coverage text's automatic background (only in a frame with coverage text).
+                        self.note_opaque_fill(els, path.clone(), *transform, *rule == Fill::EvenOdd, &scene.brushes[*brush as usize], self.alpha_next, *tint);
+                    }
                     self.draw(els, *key, None, *rule == Fill::EvenOdd, *transform, &scene.brushes[*brush as usize], *brush_transform, *tint, None);
+                    self.notes.pending = None;
                 }
                 Item::FillNoise { transform, noise, brush, path, key } => {
                     let els = &scene.elements[path.start as usize..path.end as usize];
@@ -792,6 +888,10 @@ impl Builder {
         }
         self.checkpoint_keys();
         self.evict();
+        self.glyph_pages.end_frame();
+        self.stats.glyphs_rasterized = self.glyph_pages.rasterized;
+        self.stats.glyph_atlas_pages = self.glyph_pages.pages.len();
+        self.stats.glyph_atlas_bytes = self.glyph_pages.bytes();
     }
 
     /// Eviction by budget: while the cache is within it nothing goes, however long a fan has been
@@ -886,6 +986,9 @@ impl Builder {
     }
 
     fn grow_content(&mut self, r: Rect) {
+        // Every draw's device box passes here (a group's composite on the level below): the notes
+        // of a frame with coverage text keep it.
+        self.notes.note(r);
         for f in self.stack.iter_mut().rev() {
             if let Frame::Layer { content, .. } = f {
                 *content = if content.width() <= 0.0 { r } else { content.union(r) };
@@ -989,6 +1092,7 @@ impl Builder {
         let begin = self.ops.len();
         self.ops.push(Op::LayerBegin { clear: 0..0 });
         self.stack.push(Frame::Layer { mode, alpha, mix: blend.mix as u32, compose: blend.compose as u32, shape_rect, shape_els, content: Rect::ZERO, begin });
+        self.notes.push_level();
     }
 
     /// A group with effects: always offscreen (one level), composited through the effect passes.
@@ -1011,6 +1115,7 @@ impl Builder {
         let begin = self.ops.len();
         self.ops.push(Op::LayerBegin { clear: 0..0 });
         self.stack.push(Frame::Layer { mode: CompositeMode::Effect(index), alpha, mix: 0, compose: Compose::SrcOver as u32, shape_rect: Some(self.viewport), shape_els: None, content: Rect::ZERO, begin });
+        self.notes.push_level();
     }
 
     /// An effect group's water this frame (Not in C#): each slot's ripple records appended to the
@@ -1175,6 +1280,7 @@ impl Builder {
                 self.elide_rect = None;
             }
             Some(Frame::Layer { mode, alpha, mix, compose, shape_rect, shape_els, content, begin }) => {
+                self.notes.pop_level();
                 self.paints.push(paint::composite(alpha, mix, compose));
                 let mut paint = (self.paints.len() - 1) as u32;
                 let (clip, area) = match (shape_rect, shape_els) {
@@ -1630,7 +1736,8 @@ impl KeyHash {
 /// The words of plain `#[repr(C)]` data of f32 / u32 fields.
 fn as_words<T>(v: &[T]) -> &[u32] {
     // SAFETY: only called with #[repr(C)] plain-old-data structs of 4-byte f32/u32 fields
-    // (Vertex, PaintData, ParticleInstance, FxPassData): no padding, 4-byte aligned.
+    // (Vertex, PaintData, ParticleInstance, FxPassData, GlyphInstance): no padding, 4-byte
+    // aligned.
     unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u32, std::mem::size_of_val(v) / 4) }
 }
 
@@ -1722,6 +1829,16 @@ impl Builder {
                     }
                     if !matches!(mode, CompositeMode::Effect(_)) {
                         self.hash_cover(&mut prior, quad);
+                    }
+                }
+                Op::Glyphs { draws } => {
+                    // Coverage text (Not in C#): the instances and their pages (a page's texels
+                    // under a serial never change).
+                    prior.word(10);
+                    for d in &self.glyph_draws[draws.start as usize..draws.end as usize] {
+                        prior.word(d.page);
+                        prior.word(d.slot);
+                        prior.words(as_words(&self.glyph_instances[d.instances.start as usize..d.instances.end as usize]));
                     }
                 }
                 Op::Particles { instances } => {

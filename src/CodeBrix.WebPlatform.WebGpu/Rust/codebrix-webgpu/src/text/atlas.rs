@@ -355,6 +355,19 @@ impl GlyphAtlas {
         Ok(placed)
     }
 
+    /// Packs a bitmap the CALLER rasterised - an outline of its own (a glyph of another font
+    /// reader, a variable font's instance, a synthetic box) through
+    /// [`rasterize_outline`](crate::text::rasterize_outline) - growing the atlas when it must, and
+    /// writes its texels (marked dirty, as for any glyph). The atlas does NOT remember it under a
+    /// key: the caller keeps the returned [`AtlasGlyph`] under a key of its own (it is not counted
+    /// by [`glyph_count`](GlyphAtlas::glyph_count), and [`clear`](GlyphAtlas::clear) forgets it too).
+    /// An empty bitmap takes no room (an empty `rect`). The errors are those of
+    /// [`glyph`](GlyphAtlas::glyph): [`AtlasError::GlyphTooLarge`], [`AtlasError::Full`] (then
+    /// clear the atlas, or start another one). Not in C#.
+    pub fn insert_bitmap(&mut self, bitmap: &GlyphBitmap) -> Result<AtlasGlyph, AtlasError> {
+        self.insert(bitmap)
+    }
+
     /// Packs a bitmap (growing the atlas when it must) and writes its texels.
     pub(crate) fn insert(&mut self, bitmap: &GlyphBitmap) -> Result<AtlasGlyph, AtlasError> {
         if bitmap.is_empty() {

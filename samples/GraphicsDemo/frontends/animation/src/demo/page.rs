@@ -214,7 +214,15 @@ fn check_points(control: &AnimationLayerControl, state: &Rc<RefCell<DemoState>>,
         s.catalog.scenes[s.index].checks()
     };
     if points.is_empty() {
-        out.set("this scene has no sample points".to_string());
+        // A scene's own pixel check (the "coverage-text" scene), else nothing to check.
+        let own = {
+            let s = state.borrow();
+            s.catalog.scenes[s.index].pixel_check()
+        };
+        match own {
+            Some(check) => control.read_pixels_for_testing(move |pixels, w, h| out.set(if pixels.is_empty() { "no pixels were read".to_string() } else { check(&pixels, w, h) })),
+            None => out.set("this scene has no sample points".to_string()),
+        }
         return;
     }
     control.read_pixels_for_testing(move |pixels, w, h| {

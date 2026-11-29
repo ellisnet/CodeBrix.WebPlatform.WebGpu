@@ -308,7 +308,7 @@ dependencies = [
 
 [[package]]
 name = "codebrix-webgpu"
-version = "1.9.0"
+version = "1.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 dependencies = [
  "ab_glyph_rasterizer",
@@ -325,7 +325,7 @@ dependencies = [
 
 [[package]]
 name = "codebrix-webgpu-graphics"
-version = "1.10.2"
+version = "1.10.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 dependencies = [
  "bytemuck",

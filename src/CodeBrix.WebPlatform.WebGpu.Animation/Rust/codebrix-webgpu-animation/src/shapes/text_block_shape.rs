@@ -16,7 +16,7 @@ use crate::paths::{PathFillRule, PathGeometry, PathStrokeStyle};
 use crate::rendering::VectorScene;
 use crate::shapes::text_shape::glyph_key;
 use crate::shapes::EncodeContext;
-use crate::text::{TextCluster, TextLayoutResult, TextRunDescriptor, TextStrokePlacement, TextUnit};
+use crate::text::{TextCluster, TextLayoutResult, TextRendering, TextRunDescriptor, TextStrokePlacement, TextUnit};
 
 /// The optional arguments of C#'s outlined constructor `TextBlockShape(layout, x, y, strokeStyle,
 /// strokeColor = null, fillColor = null, fill = null)`.
@@ -78,6 +78,8 @@ pub struct TextBlockShape {
     reveal_softness: f32,
     stroke_placement: TextStrokePlacement,
     merge_overlaps: bool,
+    /// How a filled block is drawn (outlines by default; Not in C#).
+    rendering: TextRendering,
     /// Each cluster's merged outline at the block's place (MergeOverlaps), made once and shared
     /// by clones and pieces (same layout, same place). Made when merging is switched on (and by
     /// [`get_outline`](TextBlockShape::get_outline)), never while the block is recorded.
@@ -125,6 +127,7 @@ impl PartialEq for TextBlockShape {
             && self.reveal_softness == other.reveal_softness
             && self.stroke_placement == other.stroke_placement
             && self.merge_overlaps == other.merge_overlaps
+            && self.rendering == other.rendering
     }
 }
 
@@ -189,7 +192,7 @@ impl TextBlockShape {
         let total = layout.cluster_count();
         let first = first.min(total);
         let count = count.map_or(total - first, |c| c.min(total - first));
-        Ok(TextBlockShape { layout, x, y, stroke_style, color, fill_color, fill, is_filled, first, count, reveal_unit: TextUnit::Character, reveal: f32::INFINITY, reveal_softness: 0.0, stroke_placement: TextStrokePlacement::Center, merge_overlaps: false, merged: Rc::new(RefCell::new(HashMap::new())), batches: RefCell::new(None) })
+        Ok(TextBlockShape { layout, x, y, stroke_style, color, fill_color, fill, is_filled, first, count, reveal_unit: TextUnit::Character, reveal: f32::INFINITY, reveal_softness: 0.0, stroke_placement: TextStrokePlacement::Center, merge_overlaps: false, rendering: TextRendering::Outlines, merged: Rc::new(RefCell::new(HashMap::new())), batches: RefCell::new(None) })
     }
 
     /// The laid-out text it draws.
@@ -260,6 +263,21 @@ impl TextBlockShape {
     /// [`PathGeometry::simplify`] within [`TextBlockShape::MERGE_TOLERANCE`], one by one).
     pub fn merge_overlaps(&self) -> bool {
         self.merge_overlaps
+    }
+
+    /// How the block is drawn: [`TextRendering::Outlines`] (the default) or coverage text. Not in
+    /// C#.
+    pub fn text_rendering(&self) -> TextRendering {
+        self.rendering
+    }
+
+    /// Sets how the block is drawn (Not in C#). Coverage text ([`TextRendering::Coverage`]) applies
+    /// to a FILLED block without an outline and without merged overlaps, in a colour (a run or a
+    /// block with a gradient or picture fill draws those clusters as outlines); a partly revealed
+    /// cluster draws with its alpha, as with outlines. Its rules and its fallback to outlines are
+    /// on [`TextRendering`]. Pieces made from the block take it along.
+    pub fn set_text_rendering(&mut self, rendering: TextRendering) {
+        self.rendering = rendering;
     }
 
     /// Sets whether overlapping contours are merged. Switching it on merges the outlines of
@@ -589,10 +607,28 @@ impl TextBlockShape {
                 return;
             }
             let block = Affine::translate((self.x as f64, self.y as f64));
+            // Coverage text (Not in C#): runs of glyphs in their colours, a gradient-filled
+            // cluster as outlines between them (the order kept).
+            let coverage = match scene.text_rendering_for(self.rendering) {
+                TextRendering::Coverage(background) if scene.coverage_text_allowed() => Some(background),
+                _ => None,
+            };
+            let mut run = coverage.map(|b| scene.begin_glyph_run(b));
             for s in &shown {
                 let cluster = &clusters[s.cluster];
                 let alpha = opacity * s.alpha;
                 let (brush, is_gradient) = self.fill_brush(self.own_run(cluster), color, alpha);
+                if let (Some(_), Brush::Solid(c)) = (run, &brush) {
+                    let size = cluster.scale * cluster.face.units_per_em;
+                    for g in &cluster.glyphs {
+                        scene.push_run_glyph(&cluster.face, g.key, self.x + g.x, self.y + g.y, size, c.components);
+                    }
+                    continue;
+                }
+                if let Some(open) = run {
+                    scene.end_glyph_run(open, transform);
+                    run = coverage.map(|b| scene.begin_glyph_run(b));
+                }
                 for g in &cluster.glyphs {
                     let outline = cluster.face.outline(g.key);
                     let local = block * cluster.glyph_transform(g);
@@ -600,6 +636,9 @@ impl TextBlockShape {
                     let brush_transform = if is_gradient { Some(local.inverse()) } else { None };
                     scene.fill_cached(Fill::NonZero, transform, local, &brush, brush_transform, &outline.elements, glyph_key(cluster.face.id, g.key));
                 }
+            }
+            if let Some(open) = run {
+                scene.end_glyph_run(open, transform);
             }
             return;
         }

@@ -4,7 +4,10 @@
 //! rounded corners) lies over it. A session drawn as a layer leaves its background out by default,
 //! so its shapes and text float on the page: discs and a card move over it, translucent parts
 //! blend with it, and a half-transparent square and an opaque grey disc stay still (fixed places
-//! for a test tool to read). "Hide the canvas" makes the canvas invisible (a class, no inline style), so
+//! for a test tool to read). Top right, three flat patches of the PAGE (white, dark, a mid blue)
+//! carry still COVERAGE TEXT of the canvas (TextRendering::COVERAGE, nothing of the layer under it:
+//! the page through the transparent canvas, plain coverage), for a test tool to compare the page
+//! as composited with a browser's blend of the text over the patch. "Hide the canvas" makes the canvas invisible (a class, no inline style), so
 //! the page can be seen - or read back - without it, at the same place. The animation is OPTIONAL
 //! (`WebGpuBoundary` without a fallback): where WebGPU is not available the page shows its own
 //! background and text alone, with no message.
@@ -15,7 +18,7 @@ use std::rc::Rc;
 use codebrix_webgpu::{use_gpu, CanvasClock, CanvasFrame, CanvasLayers, CanvasRenderer, CanvasTarget, GpuContext, GpuErrorSubscription, RendererHandle, WebGpuBoundary, WebGpuCanvas};
 use codebrix_webgpu_animation::rendering::AnimationLayer;
 use codebrix_webgpu_animation::shapes::{CircleShape, RectangleShape, RectangleShapeOptions, ShapeOptions, TextShape, TextShapeOptions};
-use codebrix_webgpu_animation::text::{FontRegistry, TextAlign};
+use codebrix_webgpu_animation::text::{FontRegistry, TextAlign, TextRendering};
 use codebrix_webgpu_animation::{Color, DrawingSession, DrawingSessionOptions};
 use dioxus::prelude::*;
 
@@ -29,6 +32,12 @@ pub const STILL_COLOR: Color = Color::from_rgba(30, 60, 200, 128);
 /// A still, opaque mid-grey disc (centre x, y, radius): its anti-aliased edge over the bright page
 /// is where a premultiplication error would show as a light fringe.
 pub const STILL_DISC: (f32, f32, f32) = (1215.0, 120.0, 45.0);
+/// The page's flat patches under the still coverage text (x of each, then y; 126 x 80 CSS pixels
+/// of the page, white, (24, 26, 36) and (128, 150, 180) in the page's stylesheet classes) and the
+/// text's colour on each.
+pub const PATCHES_X: [f32; 3] = [760.0, 893.0, 1026.0];
+pub const PATCH_Y: f32 = 10.0;
+pub const PATCH_TEXT_COLORS: [Color; 3] = [Color::from_rgb(20, 40, 140), Color::from_rgb(250, 220, 120), Color::from_rgb(90, 10, 20)];
 
 /// The page's layer: the session rebuilt for the frame's time, drawn WITHOUT its background (the
 /// layer default), and the device's error count.
@@ -85,6 +94,15 @@ fn build(session: &mut DrawingSession, seconds: f64) {
     layer.add_shape(RectangleShape::new(x, y, size, size, RectangleShapeOptions { color: Some(STILL_COLOR), is_filled: true, ..RectangleShapeOptions::default() }).unwrap());
     let (cx, cy, r) = STILL_DISC;
     layer.add_shape(CircleShape::new(cx, cy, r, ShapeOptions { color: Some(Color::from_rgb(128, 128, 128)), is_filled: true, ..ShapeOptions::default() }).unwrap());
+    // Still coverage text over the page's flat patches: a 14 px line and 24 px "HIL" at full and
+    // half alpha.
+    for (i, x) in PATCHES_X.iter().enumerate() {
+        let c = PATCH_TEXT_COLORS[i];
+        let coverage = |color: Color| TextShapeOptions { color: Some(color), rendering: TextRendering::COVERAGE, ..TextShapeOptions::default() };
+        layer.add_shape(TextShape::new("HILT 1247", x + 8.0, PATCH_Y + 26.4, 14.0, &fonts, coverage(c)).unwrap());
+        layer.add_shape(TextShape::new("HIL", x + 8.0, PATCH_Y + 66.4, 24.0, &fonts, coverage(c)).unwrap());
+        layer.add_shape(TextShape::new("HIL", x + 66.0, PATCH_Y + 66.4, 24.0, &fonts, coverage(Color::from_rgba(c.r, c.g, c.b, 128))).unwrap());
+    }
     session.set_time(seconds);
 }
 
@@ -119,6 +137,10 @@ pub fn OnThePage() -> Element {
                 p { class: "mt-3 max-w-2xl text-lg", "This gradient, the checker pattern and this text belong to the page (HTML and CSS). The canvas over them has no frame and a transparent background; the drawing session leaves its background out, so only its shapes and text appear. The animation is optional: a browser without WebGPU leaves it out and shows this page alone, with no message." }
             }
             p { class: "absolute bottom-6 left-12 text-base text-slate-700", "Ordinary page text, under the canvas." }
+            // Flat patches of the page under the canvas's still coverage text (PATCHES_X).
+            div { id: "page-patch-white", class: "absolute left-[760px] top-[10px] h-[80px] w-[126px] bg-[#ffffff]" }
+            div { id: "page-patch-dark", class: "absolute left-[893px] top-[10px] h-[80px] w-[126px] bg-[#181a24]" }
+            div { id: "page-patch-mid", class: "absolute left-[1026px] top-[10px] h-[80px] w-[126px] bg-[#8096b4]" }
             // The animation: only where WebGPU works. Elsewhere the page is simply the page.
             WebGpuBoundary {
                 PageAnimation { clock: clock.clone(), hidden, error_count, frames }

@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 use std::ops::Range;
+use std::rc::Rc;
 
 use kurbo::{Affine, BezPath, PathEl, Shape, Stroke};
 use peniko::{BlendMode, Brush, Fill, ImageBrush, ImageData, ImageQuality, ImageSampler};
@@ -17,6 +18,8 @@ use crate::shapes::noise_shape::NoisePaintParams;
 use crate::shapes::ownership_shape::OwnersPaintParams;
 use crate::shapes::particles_shape::DrawnParticle;
 use crate::shapes::brush_strokes_shape::StrokeDraw;
+use crate::text::font_face::FontFace;
+use crate::text::{CoverageBackground, TextRendering};
 
 /// The tolerance at which kurbo's shapes (circles, ellipses, rounded rectangles) become curves.
 const SHAPE_TOLERANCE: f64 = 0.01;
@@ -41,6 +44,22 @@ pub(crate) enum Item {
     /// A group drawn offscreen and put down through its effects (blur, glow, shadow) at `alpha`.
     PushEffects { params: EffectParams, alpha: f32 },
     Pop,
+    /// A run of glyphs drawn as COVERAGE TEXT (Not in C#): `glyphs` indexes the scene's glyph
+    /// list; `transform` takes the run's units to canvas pixels.
+    Glyphs { transform: Affine, glyphs: Range<u32>, background: CoverageBackground },
+}
+
+/// One glyph of a coverage-text run (crate-internal; Not in C#): its face (an index into the
+/// scene's faces), its outline key in the face, its pen position on the baseline and its em
+/// size (the run's units, y down), and its straight sRGB colour with alpha (opacity included).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct SceneGlyph {
+    pub(crate) face: u32,
+    pub(crate) key: u32,
+    pub(crate) x: f32,
+    pub(crate) y: f32,
+    pub(crate) size: f32,
+    pub(crate) color: [f32; 4],
 }
 
 /// A frame's drawing: an ordered list of fills, strokes, clip layers and blended groups. Every
@@ -70,6 +89,13 @@ pub struct VectorScene {
     /// The water of the frame's effect groups (no C# equivalent): each refraction's and
     /// reflection's source as drawn this frame, named by the group's `EffectParams::water.draw`.
     pub(crate) water: Vec<WaterDraw>,
+    /// The glyphs of the frame's coverage-text runs (Not in C#).
+    pub(crate) glyphs: Vec<SceneGlyph>,
+    /// The font faces those glyphs are of (kept alive while the scene holds them).
+    pub(crate) faces: Vec<Rc<FontFace>>,
+    /// A session render's text-rendering override (SessionRenderOptions::text_rendering), set
+    /// while the session records; None: each text's own choice.
+    pub(crate) text_override: Option<TextRendering>,
 }
 
 /// One effect group's water this frame (crate-internal; no C# equivalent): the refraction's
@@ -96,6 +122,9 @@ impl VectorScene {
         self.particles.clear();
         self.stroke_draws.clear();
         self.water.clear();
+        self.glyphs.clear();
+        self.faces.clear();
+        self.text_override = None;
         self.look = None;
         self.open.clear();
         self.coverage_depth = 0;
@@ -435,7 +464,7 @@ impl VectorScene {
 
     /// The number of fills and strokes recorded.
     pub fn draw_count(&self) -> usize {
-        self.items.iter().filter(|i| matches!(i, Item::Fill { .. } | Item::Stroke { .. } | Item::FillNoise { .. } | Item::Particles { .. } | Item::FillOwners { .. } | Item::Strokes { .. })).count()
+        self.items.iter().filter(|i| matches!(i, Item::Fill { .. } | Item::Stroke { .. } | Item::FillNoise { .. } | Item::Particles { .. } | Item::FillOwners { .. } | Item::Strokes { .. } | Item::Glyphs { .. })).count()
     }
 
     /// The geometry keys of the recorded fills (tests).
@@ -445,10 +474,11 @@ impl VectorScene {
     }
 
     /// The kinds of the recorded items in order, one letter each: F fill, S stroke, L group,
-    /// C clip, E effects, P pop, N noise, Q particles, O ownership map, B stroke set (tests).
+    /// C clip, E effects, P pop, N noise, Q particles, O ownership map, B stroke set, G coverage
+    /// text run (tests).
     #[cfg(test)]
     pub(crate) fn item_kinds(&self) -> String {
-        self.items.iter().map(|i| match i { Item::Fill { .. } => 'F', Item::Stroke { .. } => 'S', Item::PushLayer { .. } => 'L', Item::PushClip { .. } => 'C', Item::PushEffects { .. } => 'E', Item::Pop => 'P', Item::FillNoise { .. } => 'N', Item::Particles { .. } => 'Q', Item::FillOwners { .. } => 'O', Item::Strokes { .. } => 'B' }).collect()
+        self.items.iter().map(|i| match i { Item::Fill { .. } => 'F', Item::Stroke { .. } => 'S', Item::PushLayer { .. } => 'L', Item::PushClip { .. } => 'C', Item::PushEffects { .. } => 'E', Item::Pop => 'P', Item::FillNoise { .. } => 'N', Item::Particles { .. } => 'Q', Item::FillOwners { .. } => 'O', Item::Strokes { .. } => 'B', Item::Glyphs { .. } => 'G' }).collect()
     }
 
     pub(crate) fn push_brush(&mut self, brush: &Brush) -> u32 {

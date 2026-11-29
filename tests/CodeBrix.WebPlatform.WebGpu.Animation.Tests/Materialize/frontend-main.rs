@@ -762,6 +762,8 @@ mod offscreen {
         let mut scene = VectorScene::new();
         session.render_with_background(&mut scene, width, height);
         let mut renderer = OffscreenRenderer::new(context, format);
+        // The texture is cleared to an opaque colour: coverage text over it is made for that colour.
+        renderer.set_text_backdrop(codebrix_webgpu_animation::rendering::TextBackdrop::Color(Color::from_rgb(20, 20, 30)));
         // The defaults: canvas-sized internal targets, the 32 MiB geometry cache (ANI-E).
         let _ = (renderer.content_sized_targets(), renderer.geometry_cache_budget());
         let mut encoder = context.device().create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("still") });
@@ -932,6 +934,64 @@ mod ani_b {
     }
 }
 // ---- ANI-B END ----
+
+// ---- COVERAGE TEXT BEGIN: text drawn as coverage text at every level - the text shape's option,
+// the text block's setting, a session render's override and the VectorScene door with each
+// background choice - and the counters it reports ----
+mod coverage_text {
+    use codebrix_webgpu_animation::kurbo::Affine;
+    use codebrix_webgpu_animation::peniko::Color as PenikoColor;
+    use codebrix_webgpu_animation::rendering::{AnimationLayer, CoverageRun, RenderStats, TextBackdrop};
+    use codebrix_webgpu_animation::shapes::{TextBlockShape, TextShapeOptions};
+    use codebrix_webgpu_animation::text::{CoverageBackground, FontRegistry, TextLayoutEngine, TextRendering, COVERAGE_SUBPIXEL_STEPS, COVERAGE_TEXT_MAX_SIZE};
+    use codebrix_webgpu_animation::{Color, DrawingSession, DrawingSessionOptions, SessionRenderOptions};
+
+    /// A layer drawing a session's text and a laid-out text through the door, as coverage text.
+    pub(super) fn layer(fonts: &FontRegistry) -> AnimationLayer {
+        let mut session = DrawingSession::new(DrawingSessionOptions { fonts: Some(fonts.clone()), ..DrawingSessionOptions::default() });
+        session.add_layer("Labels", Color::BLACK);
+        let shape = session.draw_text("12.5", 10.0, 40.0, 12.0, TextShapeOptions { rendering: TextRendering::COVERAGE, ..TextShapeOptions::default() }).ok();
+        let _ = shape.map(|s| (s.rendering(), s.rendering().is_coverage()));
+        if let Ok(layout) = session.layout_text("Axis title", 14.0, None, None) {
+            if let Ok(mut block) = TextBlockShape::new(layout, 10.0, 80.0, None) {
+                block.set_text_rendering(TextRendering::Coverage(CoverageBackground::FromTint));
+                let _ = block.text_rendering();
+                session.draw_shape(block);
+            }
+        }
+        let fonts = fonts.clone();
+        AnimationLayer::new(move |frame, scene| {
+            let options = SessionRenderOptions { text_rendering: Some(TextRendering::COVERAGE), pixel_ratio: frame.info.pixel_ratio, ..SessionRenderOptions::default() };
+            session.render_with(scene, frame.info.width, frame.info.height, &options);
+            if let Ok(layout) = TextLayoutEngine::layout(&fonts, "Tracker 3.25", 12.0 * frame.info.pixel_ratio as f32, None, None) {
+                let turn = Affine::translate((40.0, 300.0)) * Affine::rotate(-std::f64::consts::FRAC_PI_2);
+                scene.draw_text_layout(&layout, turn, PenikoColor::BLACK, TextRendering::Coverage(CoverageBackground::Color(Color::WHITE)));
+                scene.draw_text_layout(&layout, Affine::translate((60.0, 200.0)), PenikoColor::BLACK, TextRendering::Outlines);
+                scene.draw_text_layout(&layout, Affine::translate((60.0, 240.0)), PenikoColor::BLACK, TextRendering::Coverage(CoverageBackground::Page));
+            }
+            let runs: Vec<CoverageRun> = scene.coverage_runs();
+            let _ = runs.first().map(|r| (r.transform, r.glyphs, r.background));
+            let _ = (COVERAGE_SUBPIXEL_STEPS, COVERAGE_TEXT_MAX_SIZE, TextRendering::default(), CoverageBackground::Auto);
+        })
+    }
+
+    /// The text backdrop of a layer set and read back, and how a renderer drawing into a canvas
+    /// frame's texture works it out.
+    pub(super) fn backdrops(layer: &AnimationLayer) {
+        let control = layer.control();
+        control.set_text_backdrop(Some(TextBackdrop::Color(Color::WHITE)));
+        let _ = control.text_backdrop();
+        control.set_text_backdrop(None);
+        let _of: fn(&codebrix_webgpu::CanvasFrame<'_>) -> TextBackdrop = TextBackdrop::of_canvas_frame;
+        let _ = TextBackdrop::Unknown;
+    }
+
+    /// The coverage-text counters of a frame.
+    pub(super) fn counters(stats: &RenderStats) -> [usize; 6] {
+        [stats.coverage_glyphs, stats.coverage_fallbacks, stats.glyphs_rasterized, stats.glyph_atlas_pages, stats.glyph_atlas_bytes, stats.glyph_upload_bytes]
+    }
+}
+// ---- COVERAGE TEXT END ----
 
 // ---- ANI-C BEGIN: a picked-colour stroke set whose strokes lean towards their own colour by
 // weights of their own (the pickup's own weight 1, so the strokes' weights apply as they are) ----
@@ -1177,6 +1237,12 @@ fn Scene(context: GpuContext) -> Element {
         // ---- GPU TIMING AND LIVE PICTURE BEGIN: a timed layer drawing a live picture ----
         let live = live.into_iter().chain(timing_and_live::layer().ok().map(|(layer, _control, _live)| RendererHandle::new(layer))).collect::<Vec<_>>();
         // ---- GPU TIMING AND LIVE PICTURE END ----
+        // ---- COVERAGE TEXT BEGIN: a layer of coverage text, after the other layers ----
+        let covered = coverage_text::layer(&FontRegistry::new());
+        let _ = coverage_text::counters(&covered.control().stats());
+        coverage_text::backdrops(&covered);
+        let live = live.into_iter().chain(std::iter::once(RendererHandle::new(covered))).collect::<Vec<_>>();
+        // ---- COVERAGE TEXT END ----
         let control = direct.control();
         let stats = control.stats();
         let _ = (stats.record_ms, stats.build_ms, stats.encode_ms, stats.cpu_ms());

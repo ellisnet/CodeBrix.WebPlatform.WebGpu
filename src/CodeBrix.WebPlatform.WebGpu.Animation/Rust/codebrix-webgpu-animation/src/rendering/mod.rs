@@ -14,7 +14,9 @@ mod offscreen_renderer;
 pub(crate) mod picture_target;
 pub(crate) mod scene_look;
 pub(crate) mod hard_edge_rasterizer;
+mod text_backdrop;
 mod vector_scene;
+mod vector_scene_text;
 
 pub use animation_layer::{AnimationFrame, AnimationLayer, AnimationLayerControl};
 pub use canvas_calibration::CanvasCalibration;
@@ -22,7 +24,9 @@ pub use core::RenderStats;
 pub use debug_overlay::{DebugOverlay, DebugOverlayCorner};
 pub use offscreen_renderer::OffscreenRenderer;
 pub use picture_target::PictureTarget;
+pub use text_backdrop::TextBackdrop;
 pub use vector_scene::VectorScene;
+pub use vector_scene_text::CoverageRun;
 pub(crate) use vector_scene::WaterDraw;
 pub(crate) use vector_scene::Hasher as GeometryKey;
 #[cfg(test)]

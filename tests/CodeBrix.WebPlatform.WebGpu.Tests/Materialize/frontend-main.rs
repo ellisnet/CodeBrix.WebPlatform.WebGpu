@@ -220,6 +220,8 @@ impl Caption {
 
 impl CanvasRenderer for Caption {
     fn render(&mut self, frame: &mut CanvasFrame<'_>) {
+        // The host's clear colour this frame (linear, premultiplied).
+        let _ = (frame.clear_color.r, frame.clear_color.a);
         use codebrix_webgpu::text::{glyph_outline, measure_text, rasterize_glyph, rasterize_outline, shape_text, AtlasError, GlyphOutline, MissingCharacter, OutlineCommand, ShapingOptions, MAX_RASTER_SIZE};
         let Some(font) = self.font.clone() else { return };
         let size = 24.0 * frame.info.pixel_ratio as f32;
@@ -234,6 +236,8 @@ impl CanvasRenderer for Caption {
         let bitmap = rasterize_glyph(&font, glyph, size, 0.25);
         let own = rasterize_outline(&GlyphOutline::from_commands(outline.commands.clone()), font.units_per_em(), size.min(MAX_RASTER_SIZE), 0.0);
         let _ = (metrics.line_height, shaped.width, shaped.right_to_left, measured.line_widths, missing, moves, bitmap.is_empty(), own.left, font.family_name(), font.glyph_advance(glyph, size), font.has_char('?'));
+        // A bitmap of the caller's own packed under the caller's own key (insert_bitmap).
+        let _ = self.atlas.insert_bitmap(&own).map(|placed| (placed.rect, placed.left, placed.top));
         match self.atlas.layout_text(&font, "Score: 1200\nLives: 3", size, &options) {
             Ok(quads) => {
                 for quad in &quads.quads {

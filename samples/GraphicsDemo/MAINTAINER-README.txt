@@ -1179,6 +1179,20 @@ applications (there is no default one), under frontends/:
                           take it back (the floor's caustic light, a function
                           of the scene time, does follow the scrubber)
                           (SimulatedPondScene).
+                 coverage-text  (not a C# scene: the crate's coverage text,
+                          TextRendering::COVERAGE) the same small text drawn
+                          as outlines (left half of each panel) and as
+                          coverage text (right half) at 10, 12 and 14 px
+                          over white, over a dark colour and over a mid
+                          colour, 24 px lines at four alphas, a label turned
+                          a quarter turn and a clipped label (both through
+                          VectorScene::draw_text_layout), a label with a box
+                          drawn over it, a label in a filled box with its
+                          own outline and one crossed by gridlines; still, so its read-outs show a
+                          still frame rasterising and uploading nothing. Its
+                          PIXEL CHECK (DemoScene::pixel_check, run by "Check
+                          the sample points") reads the layer's own pixels
+                          (CoverageTextScene).
                The C# demo's scenes that are NOT ported, and why:
                  masks    it shows the Coverage and VisibleAlpha mask
                           exports and the float plane export of a drawing:
@@ -1719,7 +1733,19 @@ triangle-point-frame, overlay-point-frame):
     ("points=... passed=... failed=0"), at device pixel ratio 1 and 2, and
     in "missing-characters" its six points (ink over the missing cluster with
     ShowTofu in both fonts and FontDefault in Roboto, none with Blank and with
-    FontDefault in Open Sans); the header area (title and description, drawn
+    FontDefault in Open Sans); in "coverage-text" its pixel check reports
+    "passed=37 failed=0" at device pixel ratio 1, 1.25 and 2 (the coverage
+    rows' baselines on a whole device pixel - the row under the ink exactly the
+    panel's colour -, every partly covered pixel of a coloured row on the
+    browser's sRGB-value blend line of the text and panel colours within a few
+    steps, the 24 px lines' fully covered pixels equal to the browser's blend
+    of the colour at its alpha, the box drawn after a label exactly its own
+    colour, nothing of the clipped label past the clip, ink in the turned
+    label, and - on the white and the dark panel - the partly covered pixels
+    of a label in a filled box with its own outline and of a label crossed by
+    thin gridlines, away from the lines, on the browser's blend line of the
+    text and the fill holding it), its read-outs show "0" glyphs rasterised and "0" bytes uploaded
+    once it stands still, and runs drawn as outlines instead are 0; the header area (title and description, drawn
     by the crate) has text pixels and differs between scenes; D switches the
     debug overlay (demo-overlay on / off) and changes the bottom-right corner
     only while it is on; each page load requests each font once (200,
@@ -1735,7 +1761,18 @@ triangle-point-frame, overlay-point-frame):
     step; at the grey disc's anti-aliased edge every pixel lies between the
     grey and the page (no fringe); in graphics, after "Change the page's
     background" no pixel of the models changes and every other pixel is the
-    new page; page-error-count stays 0; the console is empty;
+    new page; page-error-count stays 0; the console is empty; COVERAGE TEXT
+    OVER THE PAGE: top right, three flat patches of the PAGE (white,
+    (24, 26, 36), (128, 150, 180); ids page-patch-white, -dark, -mid) carry
+    still coverage text of the canvas with nothing of the layer under it, so
+    it reaches the page through the transparent canvas: in the page as
+    composited (the clock paused), at device pixel ratio 1, 1.25 and 2, each
+    patch is its own colour beside the text, the 24 px "HIL" at full alpha
+    is its colour and at alpha 128 the browser's blend of it over the patch
+    at one half (within 3 steps; a text corrected as if blended in linear
+    light lands tens of steps darker), and every partly covered pixel of the
+    14 px line lies on the browser's blend line of text and patch (within 3
+    steps);
   - THE LAYERS AND THE CLOCK (graphics): triangle-point-frame and
     overlay-point-frame show the SAME frame number once the clock passes
     "title in"; with the clock paused (clock-toggle) the clock time, the

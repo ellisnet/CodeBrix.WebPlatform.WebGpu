@@ -741,6 +741,12 @@ THE CANVAS HOST.
         frame.points     the clock's named points (and the helpers below)
         frame.timeline   Option<FrameTimeline> (not in C#; see THE SHARED
                          TIMELINE)
+        frame.clear_color
+                         the colour the host cleared the frame to before the
+                         first layer (linear, premultiplied; not in C#): with
+                         target.alpha_mode it says what lies under what a
+                         layer draws where no lower layer drew (the Animation
+                         crate's coverage text reads it)
     Read what you need from `frame` before a render pass borrows
     `frame.encoder`.
 
@@ -1445,6 +1451,10 @@ TEXT: FONTS FROM BYTES, SHAPING, MEASURING AND A GLYPH ATLAS (not in C#).
             u1, v1), union(&r), is_empty(), AtlasRect::new(..)
         atlas.glyph(&font, glyph_id, size) / glyph_at_step(.., step)
             -> Result<AtlasGlyph { rect, left, top }, AtlasError>  // one glyph
+        atlas.insert_bitmap(&bitmap) -> Result<AtlasGlyph, AtlasError>
+                                           // packs a bitmap YOU rasterised (rasterize_outline of
+                                           // an outline of your own); keep the AtlasGlyph under
+                                           // a key of your own (the atlas keeps none for it)
         atlas.clear()                      // forget every glyph (lay out again)
         atlas.width() / height() / size() / format() / pixels() /
             glyph_count() / revision() / options()
@@ -1581,7 +1591,8 @@ TEXT: FONTS FROM BYTES, SHAPING, MEASURING AND A GLYPH ATLAS (not in C#).
     colour and bitmap glyphs (emoji), font variations (the default
     instance), and any drawing. The Animation crate's text (TEXT: FONTS FROM BYTES, NEVER FROM
     THE SYSTEM) is separate: it draws glyphs as vector paths in a drawing
-    session; both read fonts the same way and shape with the same crate.
+    session - or, opted in, as COVERAGE TEXT through this facility's rasteriser
+    and atlas; both read fonts the same way and shape with the same crate.
 
 THE MATHS: codebrix_webgpu::math is `glam` under its OWN names. There are no
 aliases for System.Numerics names, because the multiplication order differs.
@@ -1685,7 +1696,7 @@ for line, by these rules:
       PointerMove's movement_x, movement_y and pointer_locked; PointerUp's
       cancelled) and key events (code and modifiers on both, repeat on
       KeyDown) and its Wheel (x, y, modifiers), and its FrameInfo (timestamp_ms; css_width, css_height and
-      surface_scale).
+      surface_scale); CanvasFrame (clear_color) is #[non_exhaustive] and made only by the host.
     * C# PROPERTIES WITH A SETTER: a pub field on a plain value (Camera,
       SceneLighting, OrbitCamera's target and yaw), or a getter and a
       `set_*` method where C# clamps or tracks changes (OrbitCamera's pitch and
@@ -4029,12 +4040,13 @@ Option and the error says what to do; Drop for Dispose)
   major version does not change for it. Write every struct literal of an options type with
   `..Default::default()` (`SessionRenderOptions { include_background: true, ..Default::default() }`)
   and such code keeps compiling. Types that have gained fields this way: SessionRenderOptions (blend,
-  opacity, paint, effects, authored_layers, refraction, pixel_ratio, cull - and it is no longer Copy:
-  clone it to use it twice), PathStrokeStyleOptions (width_mode), the SVG scene's SvgStroke
+  opacity, paint, effects, authored_layers, refraction, pixel_ratio, cull, text_rendering - and it is
+  no longer Copy: clone it to use it twice), TextShapeOptions (rendering), PathStrokeStyleOptions
+  (width_mode), the SVG scene's SvgStroke
   (non_scaling) and SvgPathNode (non_scaling_stroke), WaterRefraction and WaterReflection
   (follows_layer; build them with `..WaterRefraction::new(source)` / `..WaterReflection::new(line)`),
-  and RenderStats (its timings, gpu_ms, and its upload, live-picture, stroke, checkpoint and ripple
-  counters). Enums gain variants the same way: DrawingNoiseKind has a third kind, Caustics,
+  and RenderStats (its timings, gpu_ms, and its upload, live-picture, stroke, checkpoint, ripple and
+  coverage-text counters). Enums gain variants the same way: DrawingNoiseKind has a third kind, Caustics,
   StrokeWidthMode a third mode, CssPixels, and BoundTrack a BoolFn, so an exhaustive `match` on them
   needs the new arm.
 
@@ -4128,6 +4140,135 @@ TEXT: FONTS FROM BYTES, NEVER FROM THE SYSTEM
   C#. TextAlign::Justify is refused for a single line (as C# does). Blocks of text - wrapped,
   aligned, trimmed, revealed, split into pieces - are TEXT BLOCKS, REVEALS, STAGGERS, CAPTIONS, TEXT
   ALONG A PATH below.
+
+COVERAGE TEXT: CRISP SMALL TEXT ON WHOLE DEVICE PIXELS (no C# equivalent; OPT-IN)
+  By default text is drawn as filled glyph OUTLINES (4x multisampling: five levels of edge coverage,
+  positions exactly as laid out, blended in linear light) - right for large, turned, animated-scale and
+  gradient-filled text, but small text (10 to 14 px on a 1x screen) looks thinner and rougher than a
+  browser's. COVERAGE TEXT draws each glyph as a mask from a glyph atlas instead: rasterised ONCE by
+  codebrix_webgpu::text::rasterize_outline (exact area coverage, 256 levels) at its size in DEVICE
+  pixels, placed on whole device pixels, drawn texel for texel in the text's colour (no filtering, no
+  blur), its edges made to a browser's weight (THE EDGE WEIGHT below). Nothing changes for an
+  application that does not ask for it.
+  ASKING FOR IT, at every level text is drawn (TextRendering::Outlines is the default everywhere):
+      TextShapeOptions { rendering: TextRendering::COVERAGE, .. }       // a line (session.draw_text too)
+      shape.set_rendering(TextRendering::COVERAGE) / shape.rendering()
+      block.set_text_rendering(TextRendering::COVERAGE) / block.text_rendering()   // a TextBlockShape
+      SessionRenderOptions { text_rendering: Some(TextRendering::COVERAGE), .. }   // EVERY text of a
+          // render, the overlays included (Some(TextRendering::Outlines): all as outlines; None, the
+          // default: each text's own choice)
+      scene.draw_text_layout(&layout, transform, color, TextRendering::COVERAGE)  // THE DOOR (below)
+  Types: codebrix_webgpu_animation::text::{TextRendering { Outlines (default),
+  Coverage(CoverageBackground) }, TextRendering::COVERAGE (= Coverage(CoverageBackground::Auto)),
+  is_coverage(), CoverageBackground { Auto (default), FromTint, Color(Color), Page },
+  COVERAGE_TEXT_MAX_SIZE, COVERAGE_SUBPIXEL_STEPS}; codebrix_webgpu_animation::rendering::{TextBackdrop
+  { Page, Color(Color), Unknown (default) }, CoverageRun}.
+  WHEN TO USE IT: upright text that does not change size from frame to frame, at small and medium sizes
+  - labels, axis and tick text, legends, read-outs, tooltips, captions in a fixed size. Keep outlines for
+  large titles, text that turns or scales over time, and gradient-filled text.
+  IT FALLS BACK TO OUTLINES BY ITSELF (nothing breaks; RenderStats::coverage_fallbacks counts it): a
+  transform that is not a uniform scale with a quarter turn and a move (another angle, a skew, an uneven
+  scale, a mirror); a glyph whose em size in DEVICE pixels is above COVERAGE_TEXT_MAX_SIZE (64) or
+  larger than an atlas page; a gradient or picture fill (TextShape::with_fill, a run with a fill of its
+  own: those clusters); a session paint look (line or flat drawing); text inside a mask (a
+  destination-in / -out group); an outlined or merged text block. QUARTER TURNS (90, 180, 270 degrees,
+  a turned axis title) ARE coverage text: the upright mask is drawn turned, which is exactly the turned
+  glyph's coverage. A text at a position that is not a number is not drawn (as outlines are not).
+  PLACEMENT: positions are rounded ONCE, from each glyph's exact device position: its baseline to a
+  whole pixel row, its pen to the nearest quarter pixel along the line (COVERAGE_SUBPIXEL_STEPS, each
+  step a glyph of its own in the atlas). So no glyph is more than half a pixel across, and an eighth of
+  a pixel along the line, from its exact place - also between separately drawn texts (a script against
+  its base).
+  THE PIXEL RATIO enters when the scene is DRAWN: the glyphs are rasterised at the em size the transform
+  gives in device pixels at that moment (a session's calibration, or your own scale by
+  frame.info.pixel_ratio - fractional ratios such as 1.25 and 1.5 included), so a scene recorded once
+  and drawn at another ratio is rasterised at the new size, never scaled or blurred.
+  GLYPHS THAT TOUCH: where the ink of glyphs of one text, in one colour, shares pixels (kerned pairs,
+  marks, tight letters), they are drawn as ONE merged mask (their coverage combined as glyphs drawn one
+  over the other combine), kept in the atlas like a glyph - exactly the browser's glyph-by-glyph blend.
+  Glyphs of different colours that touch are drawn one after the other (their shared pixels within a
+  few steps of the browser's).
+  THE EDGE WEIGHT - what makes it look like a browser's, and THE RULE OF THE BACKGROUND. A browser
+  blends text in sRGB-ENCODED values (over a background b, a pixel of coverage a becomes c a + b (1 - a),
+  per channel). Where a pixel of the drawing reaches the PAGE through a TRANSPARENT canvas, the canvas
+  host writes it in encoded values and the browser composites it over the page the same way, so PLAIN
+  coverage is already exactly the browser's blend over ANY page colour. Where a pixel is blended in
+  LINEAR light instead - over something drawn in the same layer, over an opaque canvas's clear colour,
+  a lower canvas layer, or in an application's texture - plain coverage is too light for dark text on a
+  light background; coverage text then works out the colour the browser's blend gives over the
+  background colour B and writes the alpha and colour that give EXACTLY that colour (8-bit rounding,
+  every channel, any colours) when blended over B; over another background the correction is tuned for
+  B, an approximation. CoverageBackground decides, per text:
+      Auto (the default)  a best estimate of the colour under the text, never plain where the layer
+                          has drawn something under it: (a) the topmost SOLID FILL at least 90 %
+                          opaque drawn earlier in the layer that HOLDS the whole text (a plot's,
+                          legend's or tooltip's background, a box under an annotation, a pie slice;
+                          looked for in the text's own group first, then below the group) - its
+                          colour (what shows through a nearly opaque one is left out). Draws that
+                          only CROSS the text are passed over: the box's own outline, gridlines,
+                          series lines, markers, other text, a bar the text only partly lies on.
+                          (b) Something of the layer under the text but no fill holding it: as
+                          FromTint (in-layer content of no one known colour). (c) Nothing of the
+                          layer under the text: the renderer's TextBackdrop - Page -> plain (exact
+                          over any page), Color(c) -> corrected for c, Unknown -> as FromTint.
+                          THE APPROXIMATIONS: the pixels where a crossing draw lies (a gridline, a
+                          bar the text crosses, a thick dark stroke) are corrected for the colour of
+                          the fill under it, not for that draw; a rectangle holds the text exactly,
+                          another shape holds it when it holds the text box's four corners and its
+                          centre (a concave shape dipping between them is not seen); a 64-pixel area
+                          crowded with more than 2,048 draws (thousands of markers) is taken as
+                          "something under the text" (the tint) rather than searched further
+      FromTint            corrected for white (dark text: an sRGB-encoded luminance of one half or
+                          less) or black (light text), as blended in linear light
+      Color(c)            corrected for c: says "the destination in the layer's targets - or the
+                          opaque colour the layer is blended over in linear light (an opaque canvas's
+                          clear colour, a lower layer, a texture cleared to it) - is c". NOT the page
+                          behind a transparent canvas: never pass the page's colour (Auto or Page is
+                          exact there; a correction would make the text too heavy)
+      Page                plain coverage, no correction (the page through a transparent canvas)
+  THE BACKDROP (TextBackdrop: what lies under the drawing where the drawing leaves its target
+  transparent; read only by coverage text's Auto). An AnimationLayer works it out from its canvas each
+  frame: Page on a transparent canvas cleared to transparent (the default for `transparent: true`),
+  Color(the clear colour) on an opaque canvas or one cleared to an opaque colour, else Unknown; a
+  picture target's layer: Unknown. Change it with control.set_text_backdrop(Some(..)) (for example
+  Color(c) when a LOWER layer draws one colour under the text; None: work it out again). An
+  OffscreenRenderer: Unknown unless told - renderer.set_text_backdrop(TextBackdrop::Color(c)) when it
+  renders into a texture cleared to c, renderer.set_text_backdrop(TextBackdrop::of_canvas_frame(&frame))
+  each frame when it renders into a canvas frame's texture (as a layer would). An application that draws
+  through these needs NO page colour: with Auto the text is right over (a) a rectangle it fills in the
+  scene, (b) the canvas's opaque clear colour, (c) the transparent part over any page.
+  ORDER, CLIPS, GROUPS: coverage text is a draw like any other: it keeps its place among the fills and
+  strokes around it, is cut by the clips pushed around it (anti-aliased clip edges included), and is
+  composited with the groups it is in.
+  THE LOW-LEVEL DOOR: VectorScene::draw_text_layout(&layout, transform, color, rendering) draws a
+  TextLayoutResult (TextLayoutEngine::layout / session.layout_text: its units, top-left origin, y down)
+  under `transform` (those units to canvas pixels) in a peniko colour - or each run's own colour where
+  the layout's runs give one; with TextRendering::Outlines it fills each glyph's outline from the
+  renderer's geometry cache (as text shapes do). The transform carries the device scale (for a drawing
+  in CSS pixels: Affine::scale(pixel_ratio) * Affine::translate((x, y))). scene.coverage_runs() lists the
+  coverage-text runs a scene holds (CoverageRun { transform, glyphs, background }, read-only) - for a
+  test that checks what was recorded without drawing.
+  THE ATLAS AND WHAT IT COSTS: each renderer (an AnimationLayer, a picture target's layer, an
+  OffscreenRenderer) keeps its own atlas: pages of one-byte texels (an R8 texture each), 256 x 256
+  growing to 1024 x 1024 (1 MiB, held once on the CPU and once on the GPU), at most 4 pages; when they
+  are full the page used least recently is emptied and reused (its texture kept and rewritten; never a
+  page used in the frame being drawn: such a frame gets an extra page, which goes later). A glyph is
+  kept per (font, glyph, size in 1/64 device pixel, quarter-pixel step), a merged mask per its members,
+  rasterised once and uploaded once (only the changed part of a page is written); a still scene
+  rasterises and uploads nothing; a glyph off the canvas is never rasterised. A font registered again is
+  a new font (its own glyphs). A NEW glyph costs one CPU rasterisation (a few microseconds natively for
+  a 12 px glyph); text whose size changes every frame makes new glyphs every frame - use outlines for it.
+  In a frame with coverage text the renderer also notes the box of every draw (for Auto; a frame of
+  40,000 rectangles and one label builds in about 1.3 times the time it takes with the label as
+  outlines, one of 30,000 markers and 50 labels in about 1.3 times); a frame without coverage text
+  does none of this. Read it in RenderStats: coverage_glyphs,
+  coverage_fallbacks, glyphs_rasterized, glyph_atlas_pages, glyph_atlas_bytes, glyph_upload_bytes. A
+  renderer that never draws coverage text makes no atlas, no texture and no pipeline for it.
+      let options = TextShapeOptions { color: Some(ink), rendering: TextRendering::COVERAGE, ..Default::default() };
+      session.draw_text("12.5", x, baseline, 12.0, options)?;
+      // or, through the door, in device pixels (a drawing in CSS pixels times the ratio):
+      let layout = TextLayoutEngine::layout(&fonts, "12.5", 12.0, None, None)?;
+      scene.draw_text_layout(&layout, Affine::scale(ratio) * Affine::translate((x, top)), ink, TextRendering::COVERAGE);
 
 THE DEBUG OVERLAY (C# DebugOverlay)
   A preview aid: the timecode, "frame N / COUNT" and, if asked, the active cues on a translucent plate
@@ -5647,12 +5788,14 @@ THE LOW-LEVEL DOOR: VectorScene
   What a session records itself into, and what any content the session API does not cover can draw
   with directly (peniko brushes, kurbo shapes): fill (non-zero or even-odd), stroke (kurbo's stroke: width,
   joins, caps, miter limit, dashes), push_layer (a group with a mix and compose mode and an alpha,
-  inside a shape), push_clip_layer / push_clip_layer_with_rule, pop_layer, draw_image. Brushes: solid
+  inside a shape), push_clip_layer / push_clip_layer_with_rule, pop_layer, draw_image, and (no C#
+  equivalent) draw_text_layout - a laid-out text as outlines or as COVERAGE TEXT. Brushes: solid
   colours, linear / radial (two-point) / sweep gradients with pad, repeat and reflect, images (RGBA or
   BGRA, straight or premultiplied, nearest or linear sampling, pad / repeat / reflect per axis).
 
 WHAT THE RENDERER DOES AND COSTS (so an application can plan)
-  - Paths are filled by stencil-then-cover with 4x MSAA (five levels of edge coverage). Strokes are
+  - Paths are filled by stencil-then-cover with 4x MSAA (five levels of edge coverage). Coverage text
+    (COVERAGE TEXT) is glyph masks from an atlas instead: 256 levels, on whole device pixels. Strokes are
     expanded by kurbo and filled; a stroke thinner than one device pixel is drawn one pixel wide at a
     proportionally lower alpha.
   - Flattened and stroked outlines are CACHED in the shape's own space: a shape that only moves,
@@ -6627,6 +6770,11 @@ QUICK REFERENCE CARD
     TextShape::with_fill(t, x, y, size, &fonts, fill.into(), opts)?; text.width() / left() / get_bounds()
     TextShapeOptions { missing_characters: MissingCharacterMode::ShowTofu (default) | FontDefault | Blank, .. }
     text.missing_characters(); fonts.get_missing_characters(t, None)?   // UTF-8 byte offsets
+    TextShapeOptions { rendering: TextRendering::COVERAGE, .. }   // crisp small text (COVERAGE TEXT); default Outlines
+    SessionRenderOptions { text_rendering: Some(TextRendering::COVERAGE), .. }; block.set_text_rendering(..)
+    scene.draw_text_layout(&layout, transform, peniko_color, TextRendering::COVERAGE)   // the door
+    // coverage text's background: Auto (default) needs nothing on a canvas; an OffscreenRenderer
+    // into a cleared texture: renderer.set_text_backdrop(TextBackdrop::Color(clear)); never pass a page colour
     session.set_debug_overlay(Some(DebugOverlay::new(Some(fonts), Some(timeline))))
     session.set_opacity(a) / layer.set_opacity(a); session.render_with(.., &SessionRenderOptions { include_background, target, ..Default::default() })
     SessionRenderOptions { blend: SessionBlendMode::Multiply, opacity, paint: SessionPaint::Line(LinePaint::new(style, ink).with_fill(paper)) | Flat, effects: false, authored_layers, refraction, .. }

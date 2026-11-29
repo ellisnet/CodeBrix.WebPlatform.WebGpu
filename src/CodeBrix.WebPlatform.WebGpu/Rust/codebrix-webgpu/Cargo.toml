@@ -14,7 +14,7 @@
 # a name and version from a vendor folder as unchanging.
 [package]
 name = "codebrix-webgpu"
-version = "1.10.0"
+version = "1.12.0"
 edition = "2021"
 publish = false
 description = "The WebGPU context, canvas host, frame loop, maths, PNG and JPEG decoding and text (fonts from bytes, shaping, measuring, glyph rasterising and a glyph atlas) of CodeBrix.WebPlatform frontends: wgpu and glam for a Dioxus page in the browser, without JavaScript."

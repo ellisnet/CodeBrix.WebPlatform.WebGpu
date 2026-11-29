@@ -43,6 +43,7 @@ pub struct OffscreenRenderer {
     format: wgpu::TextureFormat,
     gpu_timing: bool,
     gpu_timing_supported: bool,
+    text_backdrop: crate::rendering::TextBackdrop,
 }
 
 impl OffscreenRenderer {
@@ -58,12 +59,27 @@ impl OffscreenRenderer {
             timing.set_map_on_next_frame(false);
             gpu_timing_supported = timing.supported();
         }
-        OffscreenRenderer { renderer, format, gpu_timing: false, gpu_timing_supported }
+        OffscreenRenderer { renderer, format, gpu_timing: false, gpu_timing_supported, text_backdrop: crate::rendering::TextBackdrop::Unknown }
     }
 
     /// The format of the views it draws into.
     pub fn format(&self) -> wgpu::TextureFormat {
         self.format
+    }
+
+    /// Says what lies under the drawing in the application's texture where the drawing leaves it
+    /// transparent (Not in C#; default [`TextBackdrop::Unknown`](crate::rendering::TextBackdrop::Unknown)),
+    /// for coverage text's edges: the colour the texture was cleared to
+    /// ([`TextBackdrop::Color`](crate::rendering::TextBackdrop::Color)) makes coverage text there
+    /// exactly a browser's blend over it. From the next render on; nothing else changes.
+    pub fn set_text_backdrop(&mut self, backdrop: crate::rendering::TextBackdrop) {
+        self.text_backdrop = backdrop;
+        self.renderer.set_backdrop(Some(backdrop));
+    }
+
+    /// The text backdrop (Unknown unless set).
+    pub fn text_backdrop(&self) -> crate::rendering::TextBackdrop {
+        self.text_backdrop
     }
 
     /// Records the drawing of `scene` over `view` (`width` x `height` device pixels: the size of

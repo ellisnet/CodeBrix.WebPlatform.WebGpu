@@ -236,6 +236,26 @@ fn a_full_atlas_and_a_glyph_too_large_are_refused_with_what_to_do() {
 }
 
 #[test]
+fn insert_bitmap_packs_a_bitmap_of_the_callers_own_without_keeping_it_under_a_key() {
+    //Arrange
+    let mut atlas = GlyphAtlas::new(GlyphAtlasOptions { width: 16, height: 16, max_width: 16, max_height: 16, padding: 0, format: AtlasPixelFormat::Alpha8, ..GlyphAtlasOptions::default() });
+    let own = rasterize_outline(&GlyphOutline::from_commands(square(0.0, 0.0, 4.0, 4.0, false)), 1.0, 1.0, 0.0);
+    atlas.take_dirty();
+    //Act
+    let placed = atlas.insert_bitmap(&own).unwrap();
+    let empty = atlas.insert_bitmap(&GlyphBitmap { width: 0, height: 0, left: 3, top: -2, coverage: Vec::new() }).unwrap();
+    let full = atlas.insert_bitmap(&bitmap(16, 16)).unwrap_err();
+    //Assert
+    assert_eq!(placed.rect, AtlasRect::new(0, 0, own.width, own.height));
+    assert_eq!((placed.left, placed.top), (own.left, own.top));
+    assert_eq!(atlas.region_pixels(placed.rect), own.coverage, "the caller's coverage, texel for texel");
+    assert_eq!(atlas.take_dirty(), Some(placed.rect), "its texels are dirty, as any glyph's");
+    assert_eq!(atlas.glyph_count(), 0, "the atlas keeps no key for it");
+    assert!(empty.rect.is_empty() && (empty.left, empty.top) == (3, -2), "an empty bitmap takes no room: {empty:?}");
+    assert!(matches!(full, AtlasError::Full { .. }), "{full:?}");
+}
+
+#[test]
 fn the_options_are_kept_within_their_limits() {
     //Act
     let atlas = GlyphAtlas::new(GlyphAtlasOptions { width: 1, height: 0, max_width: 4, max_height: 4, subpixel_positions: 9, ..GlyphAtlasOptions::default() });

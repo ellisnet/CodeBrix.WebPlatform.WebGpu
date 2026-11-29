@@ -601,7 +601,10 @@ fixture because the bundle registry is process-wide:
     them, the cull rectangle and the culled wipe, water that follows its
     layer, point reduction, per-stroke own weights, the GPU timing and a
     live picture, and a size-less SVG symbol drawn once into a texture by
-    its natural source and clipped to its document box) with no warning from the crate or the frontend, and
+    its natural source and clipped to its document box, and COVERAGE TEXT at
+    every level - a text shape's option, a text block's setting, a render's
+    override, the VectorScene door with each background choice, a quarter
+    turn - and its counters) with no warning from the crate or the frontend, and
     `cargo test --offline` runs the crate's unit tests on the host from the
     copy in the materialized vendor folder;
   - then with GraphicsCrates.Register() as well: the three bundles are
@@ -705,7 +708,8 @@ NaN, a right-to-left line and missing characters, and that the exact glyph
 positions and the atlas quads describe the same layout; without a font: the shelf packer, coverage of outlines made in the
 test (a square, a hole, overlapping contours, an open contour, a half-pixel
 offset), the three texel formats, dirty regions, growth that moves nothing,
-the refusals and their messages, the size key. The upload helpers need a
+the refusals and their messages, the size key, a bitmap of the caller's own
+(insert_bitmap: placed, dirty, not counted, refused when full). The upload helpers need a
 device: they are compiled by the materialize test's wasm32 check and run by
 the GraphicsDemo "Text" scene in a browser. Whatever
 needs a browser cannot run on the host: there is no canvas surface outside a
@@ -1205,7 +1209,9 @@ Animation crate), and TEXT (src/text/, not in C#: Font from bytes - never a
 system font, no fallback font -, shape_text through harfrust, measure_text,
 glyph_outline, rasterize_glyph / rasterize_outline through
 ab_glyph_rasterizer, GlyphAtlas with layout_text - strings as quads with
-their metrics, the subpixel policy and the size key in src/text/mod.rs -,
+their metrics, the subpixel policy and the size key in src/text/mod.rs - and
+insert_bitmap (a bitmap the caller rasterised, kept under the caller's own key:
+how the Animation crate's coverage text packs the glyphs of its own font faces),
 the paragraph layout in src/text/paragraph.rs (layout_paragraph: word wrap
 measured by reshaping each candidate line, alignment, line and height
 limits; fit_paragraph by halving to 1/64 pixel; GlyphAtlas::paragraph_quads;
@@ -1370,7 +1376,12 @@ it is in AGENT-README.txt.
     writes it onto the surface (in the surface's own, non-sRGB format):
     un-premultiplied, sRGB-encoded, premultiplied again. The layer contract
     does not change; opaque canvases are untouched. compose_pixel is the
-    pass's arithmetic on the CPU, for the unit test. Proved in a browser by
+    pass's arithmetic on the CPU, for the unit test. Every layer is handed the
+    host's clear colour (CanvasFrame::clear_color; the struct is
+    #[non_exhaustive] and made only by the host, so the field is additive):
+    with target.alpha_mode it tells a layer whether its transparent parts
+    reach the page through this compose (in sRGB-encoded values) or lie over
+    an opaque colour (the Animation crate's coverage text reads it). Proved in a browser by
     the sample's two "on the page" scenes (a protocol screenshot of the page
     as composited: the page unchanged where nothing is drawn, a
     half-transparent square exactly the sRGB blend, no fringe at an edge).
@@ -1800,8 +1811,8 @@ tests; do not run cargo in its folder). In addition:
     src/shapes/ (TextShape and TextBlockShape among them, and
     brush_strokes_shape.rs: BrushStrokesShape), src/text/
     (FontRegistry, FontVariation and FontVariationAxis, TextAlign,
-    MissingCharacterMode, MissingCharacter,
-    ShapedCluster, the layout engine TextLayoutEngine and its results;
+    MissingCharacterMode, MissingCharacter, TextRendering and
+    CoverageBackground (text_rendering.rs), ShapedCluster, the layout engine TextLayoutEngine and its results;
     INTERNAL: the font face with its caches, the shaping step, and the text
     and layout tests), src/captions/ (CaptionTrack and its SRT / WebVTT
     parser, CaptionStyle, CaptionPresenter, CaptionPlacement, PlacedCaption),
@@ -1846,7 +1857,8 @@ tests; do not run cargo in its folder). In addition:
     SessionPaint, LinePaint -, drawing_session_wipe.rs - SessionWipe,
     WipeEdge -, and their tests drawing_session_looks_tests.rs),
     and src/rendering/ (CanvasCalibration;
-    VectorScene, the low-level door the session records into; AnimationLayer
+    VectorScene, the low-level door the session records into, and
+    vector_scene_text.rs - its text door and the coverage-text runs; AnimationLayer
     with its control handle and RenderStats; offscreen_renderer.rs -
     OffscreenRenderer, the renderer without a canvas: core/mod.rs's
     FrameOutput is what a draw needs of a frame, given by a canvas frame or by
@@ -2033,7 +2045,8 @@ targets, encoding, the testing readback), texture_ledger.rs (what the GPU half
 uploads and keeps), and the WGSL modules gpu.rs assembles from pieces:
 common.wgsl + noise.wgsl + paint.wgsl (the stencil and cover module),
 common.wgsl + noise.wgsl + strokes.wgsl (the stroke sets), common.wgsl +
-composite.wgsl (the compositing module) and effects.wgsl (the effect passes,
+composite.wgsl (the compositing module), common.wgsl + glyphs.wgsl (coverage
+text) and effects.wgsl (the effect passes,
 split by its `//@part` markers; the COMPOSITE part is built with noise.wgsl
 too, for the caustic light). noise.wgsl holds the noise functions every
 module shares (the 32-bit hash, the value and gradient noise, caustics_once):
@@ -2260,6 +2273,123 @@ one copy, so the paint, the strokes and the water draw the same noise.
     when it runs coarser than its input), composite 1 - a blur alone 3 to 4,
     glow or soft shadow alone 3 to 4, all three 9 to 10 (RenderStats
     effect_passes).
+  - COVERAGE TEXT (Not in C#; text/text_rendering.rs - TextRendering,
+    CoverageBackground and the limits -, rendering/text_backdrop.rs -
+    TextBackdrop -, rendering/vector_scene_text.rs - the door
+    VectorScene::draw_text_layout, coverage_runs and the recording of glyph
+    runs, which TextShape, TextBlockShape and the render's override use -,
+    and in rendering/core: glyph_build.rs, a child module of build.rs - the
+    placement, merged glyphs and Op::Glyphs -, glyph_notes.rs - what lies
+    under a run -, glyph_pages.rs - the atlas pages -, coverage_blend.rs -
+    the edge correction, the CPU mirror of glyphs.wgsl -, glyph_gpu.rs and
+    glyphs.wgsl - the pipeline, page textures and the shader;
+    tests_coverage_text.rs and tests_coverage_review.rs). THE DESIGN: a run of
+    glyphs is ONE scene item (Item::Glyphs: face, glyph, pen, em size, colour
+    per glyph; the scene holds the faces), so it keeps its place among the
+    other items and inside their clips and groups; the builder turns it, AT
+    RENDER TIME, into instances of ONE Op::Glyphs (consecutive runs share the
+    operation; one draw per atlas page) drawn in the level's ordinary pass by
+    an instanced pipeline into the 4x target, stencil compared with the clip
+    depth as every composite is, blended premultiplied "over". A quad
+    covering whole pixels has full sample coverage, so all four samples get
+    the value and the final average is the value: no blur; a clip edge
+    through a quad stays anti-aliased (the stencil is per sample).
+    THE PLACEMENT: a finite uniform scale with a quarter turn only
+    (glyph_build.rs quarter_turn), else the run is drawn as outlines through
+    the ordinary fill path (the builder's fallback; also a glyph above
+    COVERAGE_TEXT_MAX_SIZE device pixels or larger than a page); positions
+    rounded ONCE from each glyph's exact device pen (no rounding of the run's
+    origin before it): in the run's upright frame the baseline to a pixel row
+    and the pen to a quarter pixel, both half-way up (snap_pen), so a glyph is
+    within half a pixel across and an eighth along of its exact place; a
+    glyph whose outline box misses the canvas is skipped before it is
+    rasterised; the mask rasterised upright through codebrix_webgpu's
+    rasterize_outline (the Animation face's outline as OutlineCommands) and
+    drawn turned by permuting the quad's texel corners (glyphs.wgsl: device
+    corner k shows upright corner (k - q) mod 4), read with textureLoad, one
+    texel per pixel. MERGED GLYPHS: glyphs of one run in one colour whose INK
+    (the bitmap less its empty border) shares pixels with one of the 16
+    glyphs before them are grouped (union-find); a group is one mask - its
+    members' coverage texels, read from the atlas, combined a + b - a b, kept
+    under a key hashing the members (face, glyph, size, step, place relative
+    to the first) - so the edge correction is applied once, which is exactly
+    the browser's glyph-by-glyph blend (correcting each glyph as if the
+    background were under it missed it by up to 25/255 on coloured text).
+    THE EDGE RULE (coverage_blend.rs states the maths; glyph_build.rs
+    run_edges decides per run): PLAIN coverage where the run lies over the
+    page through a transparent canvas - codebrix-webgpu's page_compose.rs
+    writes the layers' pixels un-premultiplied, sRGB-encoded and
+    premultiplied again, and the browser composites them over the page in
+    encoded values, so a pixel of colour c at alpha a arrives as the
+    browser's own blend; a correction there would be applied twice (73/255
+    too dark at half coverage, black on white) -; CORRECTED for a background
+    B where the pixel is blended in linear light: the fragment writes P, A
+    such that P + lin(B)(1 - A) = lin(c a + B (1 - a)) in every channel. B
+    for Auto (glyph_notes.rs says it in full): in a frame with coverage text
+    the builder notes every draw's device box per group level (offscreen
+    groups are levels) through grow_content, marking SOLID FILLS at least
+    90 % opaque (NEARLY_OPAQUE) - colour, the part the rectangular clips
+    show, and for a fill that is not a rectangle (build.rs device_rect) its
+    path in the scene. For the run's box, from its level down: the topmost
+    solid fill that HOLDS the box decides (a rectangle exactly; another
+    shape when its box and clip hold the run's box and its path - winding by
+    its fill rule, kurbo's exact winding - holds the box's four corners and
+    centre); draws that only cross the box (strokes, lines, markers, text,
+    fills not holding it) are passed over. No holding fill but something of
+    the layer under the box -> the tint's white or black (in-layer, linear,
+    colour unknown: never plain); nothing of the layer -> the renderer's
+    TextBackdrop (Page -> plain, Color(c) -> c, Unknown -> the tint). Plain
+    is written ONLY where nothing of the layer lies under the text: a draw
+    that only crosses the text (the box's own outline, a gridline) must
+    never send it to plain, which over in-layer content is the thin linear
+    look. A uniform grid of 64-pixel cells per level lists every draw and,
+    apart, the solid fills of each cell: a lookup reads the solid fills of
+    one cell of the run and the draws of its cells, newest first, each list
+    for at most SCAN_LIMIT (2,048) entries - a cell crowded beyond that
+    answers "something under the text" (the tint); nothing is forgotten
+    (optimised host build: 40,000 rectangles and one label 7.6 ms against
+    5.9 ms as outlines; 30,000 markers in one cell and 50 labels 4.0 ms
+    against 3.1 ms). A frame without coverage text does none
+    of it (the notes, the clip boxes and the rectangle test are all gated on
+    the scene holding glyphs). The backdrop: AnimationLayer from its
+    CanvasFrame (target.alpha_mode and codebrix-webgpu's
+    CanvasFrame::clear_color, a field added for this; TextBackdrop::
+    of_canvas_frame), the control handle's setting overriding it;
+    OffscreenRenderer: its set_text_backdrop, Unknown by default; a picture
+    target's layer: Unknown. WHY NOT BLEND ON sRGB-ENCODED VALUES (a
+    non-sRGB view of the targets for text, view_formats): the internal
+    targets start transparent and are composited onto the canvas in linear
+    light at the end, so text over the layer's transparent parts would get
+    the linear look wherever the canvas is not transparent (an opaque canvas,
+    a lower layer, an application's texture), and every switch to such a
+    view is a render-pass break on the 4x targets (costly on tiling GPUs);
+    the correction is exact over its B in one draw with no pass break, and
+    where the page's own encoded compositing already gives the browser's
+    blend the rule writes plain coverage. THE ATLAS (glyph_pages.rs): pages
+    of codebrix_webgpu's GlyphAtlas in Alpha8 (256 growing to 1024 square),
+    at most MAX_PAGES (4), the least recently used page not used in the frame
+    emptied and reused under a new SERIAL (so a serial's texels never change:
+    the checkpoint keys hash instances, serials and slots) and the same SLOT
+    (glyph_gpu.rs keys textures by slot: the emptied page is written into the
+    texture it had), extra pages of a frame that needs them dropped at the
+    first frame that does not; a glyph larger than a page is refused before
+    any page is made and the refusal remembered; glyph_gpu.rs writes only a
+    page's dirty region, a whole page when it is new, grew or was reused.
+    Everything (pipeline, textures, instance buffer) is made on first use: a
+    renderer that never draws coverage text makes none of it, and a scene
+    without coverage text is recorded and built exactly as before (the
+    default-unchanged tests). THE RECTANGLE TEST (build.rs device_rect, used
+    by clips, folded groups and the notes): one contour of exactly four
+    distinct points that are the four corners of their box in cyclic order
+    (a closing point back on the first allowed; it allocates nothing). It
+    once took a closed triangle with its first point repeated, a bowtie, a
+    degenerate (zero-width) rectangle and several contours for rectangles:
+    a triangle clip whose box held the canvas was dropped. Those shapes now
+    clip and draw through the stencil like every other shape; real
+    rectangles are found as before (every existing test unchanged). The
+    shader is proved in Chrome by the GraphicsDemo "coverage-text" scene
+    (its pixel check of the layer) and its "on-the-page" page's patches (the
+    page as composited; the sample's MAINTAINER-README).
   - THE TESTING READBACK (AnimationLayerControl::read_pixels_for_testing):
     the layer's own pixels of a coming frame, asynchronously; it exists only
     for the sample's run-checks (the owner's ruling: kept for testing only).
@@ -2351,7 +2481,28 @@ and the SVG reader's vector-effect, the session's blend and opacity, the
 looks, the effects switch, the exceptions and the coverage rule, wipes,
 ownership uploads through the texture ledger, the sketch helper, and the
 painterly and water areas listed under PIXEL PLANES, THE GPU HALVES AND THE
-PAINTERLY PLAYBACK below. THE TEST FONTS are not in the crate (OFL fonts may never
+PAINTERLY PLAYBACK below; and COVERAGE TEXT (rendering/core/tests_coverage_text.rs, with
+Roboto: the edge correction against a browser's sRGB-value blend for every coverage level -
+black and greys over white, light text over black, coloured text over coloured and mid
+backgrounds, within 1/255 in every channel - and against the alpha-only curve of grey text; the
+background a colour implies; quarter turns, pen snapping, a turned mask equal to the turned
+glyph's own coverage and the shader's corner mapping; whole device pixels at ratios 1, 1.25 and
+2 from one session; quarter-pixel steps and the run's snapped origin; the atlas pages - packing,
+growth, the least recently used page reused, never one used in the frame, extra pages dropped
+later, a refused oversize glyph -; every fallback; order and clips; the automatic background;
+the render's override; a still scene rasterising nothing; a new face never meeting old glyphs;
+and that the default records and builds exactly what it did before; and tests_coverage_review.rs:
+plain coverage over the page through a transparent canvas against page_compose's arithmetic and
+the browser's blend, the canvas backdrop, an in-layer rectangle against a later shape over it,
+rectangles in and under an offscreen group, a fade's group, a background under 600 rectangles and
+the cost of 40,000, the rectangle test (a closed triangle, a bowtie, two contours), the pen snap
+either side of the origin, runs off the canvas and at no number, a glyph larger than a page, the
+correction where luminances meet, merged glyphs against the browser's glyph-by-glyph blend, a nearly
+opaque box, a page's slot kept on reuse, a scene's coverage runs, and the background a holding
+fill gives through what only crosses the text - a box and its own outline, gridlines and series
+lines over the plot background, legend entries in and out of a legend box, a pie slice, a label
+partly on a bar, a line alone (the tint, never plain) and a cell crowded beyond the scan limit
+with its cost). THE TEST FONTS are not in the crate (OFL fonts may never
 be in a package or a crate): they are
 tests/CodeBrix.WebPlatform.WebGpu.Animation.Tests/Fonts/ (Roboto - the
 static Roboto-Regular.ttf and the variable Roboto.ttf, which the

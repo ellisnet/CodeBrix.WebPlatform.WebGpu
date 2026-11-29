@@ -13,11 +13,13 @@ use crate::paths::{PathFillRule, PathGeometry};
 use crate::rendering::VectorScene;
 use crate::text::font_face::{FontFace, TOFU_KEY};
 use crate::text::text_shaping;
-use crate::text::{check_size_and_tracking, FontRegistry, MissingCharacter, MissingCharacterMode, ShapedCluster, TextAlign};
+use crate::text::{check_size_and_tracking, FontRegistry, MissingCharacter, MissingCharacterMode, ShapedCluster, TextAlign, TextRendering};
 
 /// The options of a [`TextShape`] (C#'s default arguments: the layer's colour, left aligned, no
 /// tracking, the registry's first font, kerning on) and the missing-character choice this crate
-/// adds (default [`MissingCharacterMode::ShowTofu`]).
+/// adds (default [`MissingCharacterMode::ShowTofu`]), and how the text is drawn (default
+/// outlines; Not in C#). Write literals with `..Default::default()`: the struct gains fields as
+/// the crate grows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextShapeOptions {
     /// The text's colour; None (the default) for the owning layer's colour. Not used by
@@ -34,11 +36,16 @@ pub struct TextShapeOptions {
     pub kerning: bool,
     /// What a character the font lacks shows (default ShowTofu: always a visible box).
     pub missing_characters: MissingCharacterMode,
+    /// How the text is drawn (default [`TextRendering::Outlines`]): filled glyph outlines, or
+    /// coverage text ([`TextRendering::Coverage`]: crisp small text on whole device pixels with
+    /// a browser's weight; its rules and its fallback to outlines are on [`TextRendering`]). A
+    /// line made with a fill ([`TextShape::with_fill`]) is always drawn as outlines. Not in C#.
+    pub rendering: TextRendering,
 }
 
 impl Default for TextShapeOptions {
     fn default() -> TextShapeOptions {
-        TextShapeOptions { color: None, align: TextAlign::Left, tracking: 0.0, family_name: None, kerning: true, missing_characters: MissingCharacterMode::ShowTofu }
+        TextShapeOptions { color: None, align: TextAlign::Left, tracking: 0.0, family_name: None, kerning: true, missing_characters: MissingCharacterMode::ShowTofu, rendering: TextRendering::Outlines }
     }
 }
 
@@ -71,6 +78,7 @@ pub struct TextShape {
     kerning: bool,
     family_name: String,
     missing_mode: MissingCharacterMode,
+    rendering: TextRendering,
     pub(crate) color: Option<Color>,
     pub(crate) fill: Option<ShapeFill>,
     face: Rc<FontFace>,
@@ -93,6 +101,7 @@ impl PartialEq for TextShape {
             && self.tracking == other.tracking
             && self.kerning == other.kerning
             && self.missing_mode == other.missing_mode
+            && self.rendering == other.rendering
             && self.color == other.color
             && self.fill == other.fill
     }
@@ -169,6 +178,7 @@ impl TextShape {
             kerning: options.kerning,
             family_name,
             missing_mode: options.missing_characters,
+            rendering: options.rendering,
             color: options.color,
             fill,
             face,
@@ -234,6 +244,16 @@ impl TextShape {
     /// What a character the font lacks shows in this line.
     pub fn missing_character_mode(&self) -> MissingCharacterMode {
         self.missing_mode
+    }
+
+    /// How the line is drawn (outlines or coverage text). Not in C#.
+    pub fn rendering(&self) -> TextRendering {
+        self.rendering
+    }
+
+    /// Sets how the line is drawn (outlines or coverage text). Not in C#.
+    pub fn set_rendering(&mut self, rendering: TextRendering) {
+        self.rendering = rendering;
     }
 
     /// The line's advance width - from the pen's start to its end, tracking included - in
@@ -309,10 +329,23 @@ impl TextShape {
     }
 
     /// Records the glyphs: each glyph's cached outline under its own transform (the renderer
-    /// keeps its flattened geometry by face and glyph), in the colour or fill.
+    /// keeps its flattened geometry by face and glyph), in the colour or fill - or, as coverage
+    /// text (Not in C#), one run of glyphs in the colour.
     pub(crate) fn encode(&self, scene: &mut VectorScene, transform: Affine, layer_color: Color, opacity: f32) {
         if self.glyphs.is_empty() {
             return;
+        }
+        if let (TextRendering::Coverage(background), None) = (scene.text_rendering_for(self.rendering), &self.fill) {
+            if scene.coverage_text_allowed() {
+                let color = self.color.unwrap_or(layer_color).to_peniko(opacity).components;
+                let run = scene.begin_glyph_run(background);
+                let left = self.left();
+                for glyph in &self.glyphs {
+                    scene.push_run_glyph(&self.face, glyph.key, left + glyph.x, self.y + glyph.y, self.size, color);
+                }
+                scene.end_glyph_run(run, transform);
+                return;
+            }
         }
         let brush = match &self.fill {
             Some(fill) => fill.to_brush(opacity),

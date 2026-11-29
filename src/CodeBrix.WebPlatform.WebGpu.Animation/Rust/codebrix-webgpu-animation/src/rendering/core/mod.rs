@@ -11,6 +11,10 @@
 //! (the session and its shapes) and [`VectorScene`](crate::rendering::VectorScene).
 
 mod build;
+pub(crate) mod coverage_blend;
+mod glyph_gpu;
+pub(crate) mod glyph_notes;
+pub(crate) mod glyph_pages;
 mod gpu;
 mod gpu_timer;
 mod paint;
@@ -18,6 +22,10 @@ mod target_window;
 mod texture_ledger;
 #[cfg(test)]
 mod tests_checkpoints;
+#[cfg(test)]
+mod tests_coverage_review;
+#[cfg(test)]
+mod tests_coverage_text;
 #[cfg(test)]
 mod tests_gpu_half;
 #[cfg(test)]
@@ -67,6 +75,8 @@ pub(crate) struct VectorRenderer {
     builder: build::Builder,
     gpu: Option<gpu::Gpu>,
     target: Option<CanvasTarget>,
+    /// The application's text backdrop (None: worked out from the canvas, or Unknown offscreen).
+    backdrop: Option<crate::rendering::TextBackdrop>,
 }
 
 impl VectorRenderer {
@@ -89,12 +99,30 @@ impl VectorRenderer {
     /// Draws the scene over the frame - or, for a picture target's layer, into the picture (at
     /// its size). `read` also copies the layer's own pixels for [`VectorRenderer::map_readback`].
     pub(crate) fn render(&mut self, frame: &mut CanvasFrame<'_>, scene: &VectorScene, read: bool, picture: Option<&PictureTarget>) -> RenderStats {
+        use crate::rendering::TextBackdrop;
+        // What lies under the drawing (coverage text's backdrop): the application's, else the
+        // canvas's - the page through a transparent canvas cleared to transparent, the host's
+        // opaque clear colour - and not known for a picture target's layer.
+        let canvas = TextBackdrop::of_canvas_frame(frame);
+        let backdrop = self.backdrop.unwrap_or(if picture.is_some() { TextBackdrop::Unknown } else { canvas });
         let mut output = FrameOutput { context: frame.context, encoder: &mut *frame.encoder, view: frame.view, width: frame.info.width, height: frame.info.height };
-        self.render_output(&mut output, scene, read, picture)
+        self.render_with_backdrop(&mut output, scene, read, picture, backdrop)
     }
 
-    /// [`VectorRenderer::render`] into any output: a canvas frame's, or an offscreen texture's.
+    /// [`VectorRenderer::render`] into any output: a canvas frame's, or an offscreen texture's
+    /// (whose backdrop is the application's, else Unknown).
     pub(crate) fn render_output(&mut self, frame: &mut FrameOutput<'_>, scene: &VectorScene, read: bool, picture: Option<&PictureTarget>) -> RenderStats {
+        let backdrop = self.backdrop.unwrap_or_default();
+        self.render_with_backdrop(frame, scene, read, picture, backdrop)
+    }
+
+    /// Sets the application's text backdrop (None: worked out as `render` says).
+    pub(crate) fn set_backdrop(&mut self, backdrop: Option<crate::rendering::TextBackdrop>) {
+        self.backdrop = backdrop;
+    }
+
+    fn render_with_backdrop(&mut self, frame: &mut FrameOutput<'_>, scene: &VectorScene, read: bool, picture: Option<&PictureTarget>, backdrop: crate::rendering::TextBackdrop) -> RenderStats {
+        self.builder.backdrop = backdrop;
         let Some(gpu) = self.gpu.as_mut() else {
             return RenderStats::default();
         };
