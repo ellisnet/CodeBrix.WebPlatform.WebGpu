@@ -111,13 +111,22 @@ pub enum CanvasInput {
         /// drag and act on nothing. `button` is then [`PointerButton::Other`]. Not in C#.
         cancelled: bool,
     },
-    /// The wheel turned over the canvas (the page does not scroll): positive `delta_y` is
-    /// towards the visitor ("scroll down"), in CSS pixels.
+    /// The wheel turned over the canvas: positive `delta_y` is towards the visitor ("scroll
+    /// down"), in CSS pixels. The page does not scroll (nor, with Ctrl, zoom) while a layer CLAIMS
+    /// the turn ([`CanvasRenderer::claims_wheel`](crate::CanvasRenderer::claims_wheel); by default
+    /// every layer does).
     Wheel {
         /// Horizontal distance.
         delta_x: f64,
         /// Vertical distance.
         delta_y: f64,
+        /// Where the pointer was over the canvas, CSS pixels from its top left. Not in C#.
+        x: f64,
+        /// Where the pointer was over the canvas, CSS pixels from its top left. Not in C#.
+        y: f64,
+        /// The modifier keys held (Ctrl + wheel is the browser's page zoom unless claimed). Not
+        /// in C#.
+        modifiers: ModifierKeys,
     },
     /// A key went down while the canvas has the focus (it takes the focus when clicked) - also
     /// again and again while it is held, with `repeat` true.

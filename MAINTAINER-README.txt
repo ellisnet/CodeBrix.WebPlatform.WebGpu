@@ -1259,7 +1259,15 @@ it is in AGENT-README.txt.
     canvas always keeps (arrows, space - not with Alt, Ctrl or Meta held, so
     that Alt+Left stays the browser's Back; Shift does not count); KeyClaims is the browser-free set a
     layer answers from, with the browser-shortcut rule (Ctrl / Meta held,
-    F5, F11, F12). FrameInfo::timestamp_ms is the frame loop's
+    F5, F11, F12). WHEEL CLAIMS: the wheel handler asks every layer's
+    CanvasRenderer::claims_wheel (default TRUE, so that a canvas whose layers
+    do not answer keeps every turn from the page, as before the method
+    existed; a busy layer counts as claiming) and prevents the default only
+    when one claims it; the Wheel event carries the pointer's element
+    coordinates and the modifiers (added fields, a minor version). Dioxus
+    registers the wheel listener on the application's root element, not on
+    the window or the body, so Chrome does not make it passive and
+    prevent_default takes effect. FrameInfo::timestamp_ms is the frame loop's
     requestAnimationFrame argument as it is (also through a layer's time
     scale). THE SURFACE'S SIZE (src/sizing.rs): a surface beyond the device's
     max_texture_dimension_2d is made smaller by ONE factor on both sides

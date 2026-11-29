@@ -655,10 +655,13 @@ THE CANVAS HOST.
         sets `touch-action: none` on the element through its style object
         (allowed under a strict policy), so a touch drag reaches the layers.
         The canvas takes the focus when pressed; while it has it, the arrow
-        keys, the space bar and the wheel do not scroll the page (an arrow
+        keys and the space bar do not scroll the page (an arrow
         or the space bar with Alt, Ctrl or Meta held keeps the browser's
         meaning - Alt+Left is Back; with Shift it is still the canvas's),
-        and neither do the keys a layer CLAIMS (CLAIMING KEYS below). Pressing
+        and neither do the keys a layer CLAIMS (CLAIMING KEYS below). The
+        wheel over the canvas scrolls (or, with Ctrl, zooms) nothing while a
+        layer claims the turn - by default every layer claims every turn
+        (CLAIMING THE WHEEL below). Pressing
         the middle button on the canvas starts no browser autoscroll, and
         with `suppress_context_menu` (default true) a right-click opens no
         browser context menu over it, so that middle- and right-button
@@ -704,6 +707,10 @@ THE CANVAS HOST.
         fn claims_key(&mut self, code: &str, modifiers: ModifierKeys) -> bool { false }
             // (not in C#) asked for every key press before `input`: true keeps
             // the press from the page (CLAIMING KEYS below)
+        fn claims_wheel(&mut self, x: f64, y: f64, modifiers: ModifierKeys) -> bool { true }
+            // (not in C#) asked for every turn of the wheel before `input`:
+            // false from every layer leaves the turn to the page (CLAIMING
+            // THE WHEEL below)
         fn surface_failed(&mut self, failure: &SurfaceFailure) {}
             // default: the reason, which says what to do, on the console
     RendererHandle::new(renderer) wraps one; two handles are equal when they
@@ -759,10 +766,11 @@ THE CANVAS HOST.
     modifiers }, PointerMove { x, y, dx, dy, pressed, pointer_id, buttons,
     kind, modifiers, movement_x, movement_y, pointer_locked }, PointerUp { x,
     y, pointer_id, button, buttons, kind, modifiers, cancelled }, Wheel {
-    delta_x, delta_y } (CSS pixels, positive y towards the visitor), KeyDown {
+    delta_x, delta_y, x, y, modifiers } (CSS pixels, positive y towards the
+    visitor; x and y where the pointer was over the canvas), KeyDown {
     key, code, repeat, modifiers }, KeyUp { key, code, modifiers } (not in
     C#: code, repeat and the keys' modifiers; movement_x, movement_y and
-    pointer_locked; cancelled).
+    pointer_locked; cancelled; the wheel's x, y and modifiers).
     PointerDown also has tap_count (not in C#): 1 for a single press, 2 for
     the second press of a double-click or a double tap, 3 for a triple. A
     press continues the previous press's series when it follows within
@@ -817,8 +825,8 @@ THE CANVAS HOST.
     not count), and every key a layer claims.
     A SECOND mouse button pressed (or released) while another is down
     arrives as a PointerMove whose `buttons` changed: the browser sends no
-    second PointerDown for the same pointer. Wheel events carry no
-    modifiers.
+    second PointerDown for the same pointer. Wheel events carry the
+    pointer's place and the modifiers held (Ctrl + wheel: a fine zoom).
 
     CLAIMING KEYS (not in C#). A layer that uses keys the page would
     otherwise act on (Tab moves the focus, Page Down and the space bar
@@ -860,6 +868,26 @@ THE CANVAS HOST.
     answers claims_key itself decides all of this alone. Claims work only
     while the CANVAS has the focus (it takes it when pressed): a key pressed
     elsewhere on the page never reaches the canvas.
+
+    CLAIMING THE WHEEL (not in C#). By default the canvas keeps EVERY turn of
+    the wheel over it from the page: the page does not scroll and Ctrl +
+    wheel does not zoom it, as it always did. A layer that uses the wheel
+    only in part of the canvas - a plot inside a long scrolling page, which
+    zooms only over its plot area - leaves the rest to the page by answering
+    claims_wheel itself:
+        fn claims_wheel(&mut self, x: f64, y: f64, modifiers: ModifierKeys) -> bool {
+            self.plot_area.contains(x, y)       // elsewhere the page scrolls
+        }
+    THE RULES: the host asks the layers, bottom first, as each wheel event
+    arrives - BEFORE it reaches any layer's `input` - and prevents the
+    browser's default when one of them claims it; a busy layer counts as
+    claiming (the default). So the page gets the turn only when EVERY layer
+    declines it: a layer that keeps the trait's default claims every turn
+    for the canvas. Every layer still gets the Wheel event, claimed or not,
+    exactly as before: decide in `input` from the same rule (the turn the
+    layer declined is the page's - acting on it as well would scroll the
+    page AND move the drawing). Each turn is asked anew, so the answer may
+    change at any time.
 
     POINTER LOCK AND RELATIVE MOVEMENT (not in C#). Every PointerMove
     carries the browser's OWN movement since that pointer's previous move
@@ -1656,7 +1684,7 @@ for line, by these rules:
       events (button, buttons, kind, modifiers; PointerDown's tap_count;
       PointerMove's movement_x, movement_y and pointer_locked; PointerUp's
       cancelled) and key events (code and modifiers on both, repeat on
-      KeyDown), and its FrameInfo (timestamp_ms; css_width, css_height and
+      KeyDown) and its Wheel (x, y, modifiers), and its FrameInfo (timestamp_ms; css_width, css_height and
       surface_scale).
     * C# PROPERTIES WITH A SETTER: a pub field on a plain value (Camera,
       SceneLighting, OrbitCamera's target and yaw), or a getter and a
@@ -6485,6 +6513,8 @@ QUICK REFERENCE CARD
     atlas.take_dirty() / atlas.upload_to(queue, &tex)?   // the caller uploads
     CanvasInput::KeyDown { code, repeat, modifiers, .. }  // physical key, auto-repeat, Shift/Ctrl/Alt/Meta
     fn claims_key(&mut self, code, modifiers) -> bool   // KeyClaims::of(["Tab"]).claims(code, modifiers)
+    fn claims_wheel(&mut self, x, y, modifiers) -> bool // default true; false leaves the turn to the page
+    CanvasInput::Wheel { delta_y, x, y, modifiers, .. }  // where it turned, Ctrl held or not
     CanvasInput::PointerMove { movement_x, movement_y, pointer_locked, .. }  // mouse look
     CanvasInput::PointerUp { cancelled: true, .. }     // cancelled: no click, no tap
     frame.info.timestamp_ms                    // the rAF timestamp: audio.update(ts)

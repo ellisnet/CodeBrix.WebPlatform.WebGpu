@@ -256,11 +256,16 @@ pub fn WebGpuCanvas(
         let host = host.clone();
         let layers = layers.clone();
         move |event: WheelEvent| {
-            // The wheel is the layers' over the canvas: the page does not scroll.
-            event.prevent_default();
             let (delta_x, delta_y) = wheel_in_pixels(event.delta());
+            let point = event.element_coordinates();
+            let modifiers = modifier_keys(event.modifiers());
             let layers = host.borrow().input_layers(&layers);
-            send(&layers, &CanvasInput::Wheel { delta_x, delta_y });
+            // Decided before any layer sees the turn: while a layer claims it (by default every
+            // layer does) the page does not scroll or zoom.
+            if wheel_claimed(&layers, point.x, point.y, modifiers) {
+                event.prevent_default();
+            }
+            send(&layers, &CanvasInput::Wheel { delta_x, delta_y, x: point.x, y: point.y, modifiers });
         }
     };
     let key_down = {
@@ -330,6 +335,13 @@ fn send(layers: &CanvasLayers, input: &CanvasInput) {
 /// until one does; a layer that is busy (an event that arrives while it draws) claims nothing.
 fn claimed(layers: &CanvasLayers, code: &str, modifiers: ModifierKeys) -> bool {
     layers.snapshot().iter().any(|layer| layer.with(|r| r.claims_key(code, modifiers)).unwrap_or(false))
+}
+
+/// True when a layer claims the turn of the wheel ([`CanvasRenderer::claims_wheel`]), asked bottom
+/// first until one does; a layer that is busy (an event that arrives while it draws) counts as
+/// claiming, the trait's default.
+fn wheel_claimed(layers: &CanvasLayers, x: f64, y: f64, modifiers: ModifierKeys) -> bool {
+    layers.snapshot().iter().any(|layer| layer.with(|r| r.claims_wheel(x, y, modifiers)).unwrap_or(true))
 }
 
 /// A pointer went up (`cancelled` false) or the browser cancelled it (true): the drag ends and the
@@ -649,7 +661,7 @@ impl Presenter {
 
 #[cfg(test)]
 mod tests {
-    use super::{claimed, Host};
+    use super::{claimed, wheel_claimed, Host};
     use crate::input::{KeyClaims, ModifierKeys};
     use crate::layers::CanvasLayers;
     use crate::renderer::{CanvasFrame, CanvasRenderer, RendererHandle};
@@ -701,6 +713,33 @@ mod tests {
         assert!(!claimed(&one, "KeyA", ModifierKeys::NONE));
         assert!(!claimed(&one, "Tab", ModifierKeys { ctrl: true, ..ModifierKeys::NONE }));
         assert_eq!(busy.with(|_| claimed(&with_busy, "Tab", ModifierKeys::NONE)), Some(false), "a busy layer claims nothing");
+    }
+
+    struct LeavesTheWheelOutsideItsBox;
+
+    impl CanvasRenderer for LeavesTheWheelOutsideItsBox {
+        fn render(&mut self, _frame: &mut CanvasFrame<'_>) {}
+
+        fn claims_wheel(&mut self, x: f64, y: f64, modifiers: ModifierKeys) -> bool {
+            (0.0..100.0).contains(&x) && (0.0..100.0).contains(&y) && !modifiers.alt
+        }
+    }
+
+    #[test]
+    fn the_wheel_is_claimed_by_default_and_left_to_the_page_only_when_every_layer_declines() {
+        //Arrange
+        let defaults = CanvasLayers::new(vec![RendererHandle::new(Nothing), RendererHandle::new(Nothing)]);
+        let boxed = CanvasLayers::single(RendererHandle::new(LeavesTheWheelOutsideItsBox));
+        let mixed = CanvasLayers::new(vec![RendererHandle::new(LeavesTheWheelOutsideItsBox), RendererHandle::new(Nothing)]);
+        let busy = RendererHandle::new(LeavesTheWheelOutsideItsBox);
+        let with_busy = CanvasLayers::single(busy.clone());
+        //Act + Assert
+        assert!(wheel_claimed(&defaults, 500.0, 500.0, ModifierKeys::NONE), "the default: the canvas keeps the wheel, as it always did");
+        assert!(wheel_claimed(&boxed, 50.0, 50.0, ModifierKeys::NONE));
+        assert!(!wheel_claimed(&boxed, 150.0, 50.0, ModifierKeys::NONE), "outside the box the page scrolls");
+        assert!(!wheel_claimed(&boxed, 50.0, 50.0, ModifierKeys { alt: true, ..ModifierKeys::NONE }));
+        assert!(wheel_claimed(&mixed, 150.0, 50.0, ModifierKeys::NONE), "a layer with the default still claims");
+        assert_eq!(busy.with(|_| wheel_claimed(&with_busy, 150.0, 50.0, ModifierKeys::NONE)), Some(true), "a busy layer counts as claiming");
     }
 
     #[test]

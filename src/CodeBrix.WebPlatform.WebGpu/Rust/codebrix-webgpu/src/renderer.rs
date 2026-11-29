@@ -236,6 +236,20 @@ pub trait CanvasRenderer {
         false
     }
 
+    /// Whether this layer CLAIMS a turn of the wheel at (`x`, `y`) - CSS pixels from the canvas's
+    /// top left - with the modifiers held (Not in C#). The host asks the layers, bottom first, as
+    /// each wheel event arrives - before it reaches any layer's `input` - and when one claims it,
+    /// the canvas keeps the turn from the page (the browser's default action is prevented: the
+    /// page does not scroll, and Ctrl + wheel does not zoom it). Every layer still gets the
+    /// `Wheel` as before; a claim only decides what the BROWSER does with it. The DEFAULT CLAIMS
+    /// EVERY TURN (true), which is what the canvas always did: a layer that leaves the wheel to
+    /// the page where it does not use it (a plot inside a long page, outside its plot area)
+    /// answers false there. A busy layer (one drawing at that moment) counts as claiming. Keep it
+    /// quick and do not draw from it.
+    fn claims_wheel(&mut self, _x: f64, _y: f64, _modifiers: ModifierKeys) -> bool {
+        true
+    }
+
     /// The canvas did not become a drawable surface and nothing will be drawn into it. By
     /// default the reason (which says what to do) is written to the browser's console as an
     /// error; a renderer may show it on the page instead.

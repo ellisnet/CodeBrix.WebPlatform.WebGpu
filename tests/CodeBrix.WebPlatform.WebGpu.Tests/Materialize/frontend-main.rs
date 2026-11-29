@@ -92,12 +92,19 @@ impl CanvasRenderer for Spinner {
             CanvasInput::PointerMove { movement_x, movement_y, pointer_locked: true, .. } => self.look = (self.look.0 + movement_x, self.look.1 + movement_y),
             // A cancelled pointer ends its press without a click.
             CanvasInput::PointerUp { cancelled: true, .. } => self.shown = false,
+            // The wheel's place over the canvas and the modifiers held with it.
+            CanvasInput::Wheel { delta_y, x, y, modifiers, .. } if modifiers.ctrl => self.look = (self.look.0 + x * delta_y, self.look.1 + y),
             _ => {}
         }
     }
 
     fn claims_key(&mut self, code: &str, modifiers: ModifierKeys) -> bool {
         self.claims.claims(code, modifiers)
+    }
+
+    // The wheel is left to the page outside the left half and with Alt held.
+    fn claims_wheel(&mut self, x: f64, _y: f64, modifiers: ModifierKeys) -> bool {
+        x < 400.0 && !modifiers.alt
     }
 
     fn surface_failed(&mut self, failure: &SurfaceFailure) {

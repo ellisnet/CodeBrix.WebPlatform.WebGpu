@@ -461,7 +461,7 @@ mod tests {
     }
 
     fn wheel(delta_y: f64) -> CanvasInput {
-        CanvasInput::Wheel { delta_x: 0.0, delta_y }
+        CanvasInput::Wheel { delta_x: 0.0, delta_y, x: 0.0, y: 0.0, modifiers: ModifierKeys::NONE }
     }
 
     const SHIFT: ModifierKeys = ModifierKeys { shift: true, ctrl: false, alt: false, meta: false };
