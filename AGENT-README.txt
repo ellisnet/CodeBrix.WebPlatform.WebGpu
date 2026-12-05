@@ -3492,7 +3492,11 @@ EFFECTS: FRAME TIMINGS, GLOW, BLOOM AND PARTICLES (not in C#).
     the default threshold is above a white surface under the default key
     light, so ordinary lit surfaces do not glow. The scene texture must be
     a float format with RENDER_ATTACHMENT and TEXTURE_BINDING (an error says
-    so otherwise), and the resolved one at 4 samples. It makes bright
+    so otherwise), and the resolved one at 4 samples. Use RGBA16Float: an
+    RGBA32Float scene is taken only on a device with BOTH the
+    float32-filterable and float32-blendable features (bloom samples the
+    scene with a linear filter and blends the halo into it), and refused
+    with a message otherwise. It makes bright
     things look bright; it lights no surface. With the tone mapper's
     preserve_alpha the halo shows only over what the scene drew.
     BloomRenderer::bright_pass(..) and chain_sizes(..) are its arithmetic
@@ -5025,12 +5029,16 @@ SVG DOCUMENTS: PARTS, AND THE DOCUMENT'S OWN ANIMATION (SMIL, CSS)
       transform (translate/X/Y, scale/X/Y, rotate, skew/X/Y, matrix; px, %, deg, rad, grad, turn),
       opacity, fill, stroke, fill-opacity, stroke-opacity, stroke-width, stroke-dashoffset,
       stroke-dasharray, visibility; transform-origin (keywords, px, %) and transform-box (view-box,
-      fill-box); missing 0% / 100% keyframes take the static value; selectors: type, #id, .class,
-      compounds, descendant and '>' combinators, selector lists, by specificity then order; style=""
-      wins. A CSS animation wins over SMIL on the same property. Transform lists of the same shape
-      interpolate per function argument; lists of different shapes through CSS's 2D matrix
-      decomposition.
-    APPROXIMATED: fill-box is the element's loaded box.
+      fill-box); missing 0% / 100% keyframes take the static value (for transform: the element's
+      transform attribute, or none without one - so to { transform: rotate(360deg) } turns a full
+      turn); selectors: type, #id, .class, compounds, descendant and '>' combinators, selector
+      lists, by specificity then order; style="" wins. A CSS animation wins over SMIL on the same
+      property. Transform lists of the same shape interpolate per function argument; lists of
+      different shapes through CSS's 2D matrix decomposition.
+    APPROXIMATED: fill-box is the element's loaded box; a transform attribute standing in for a
+      missing keyframe is one matrix, so it interpolates with the keyframe through the matrix
+      decomposition even when both are the same function (a browser turns rotate(10) to
+      rotate(360deg) the long way; here it is the short way).
     IGNORED (reported): other at-rules (@media, @supports, @import, @font-face ...) with everything
       inside them; rules with animations whose selectors use attributes, pseudo-classes or other
       combinators; animation names with no @keyframes; animations without a positive duration;
@@ -5244,7 +5252,9 @@ THE GPU VERSIONS: FRAME OPERATIONS, LAYER TRANSITIONS, NOISE AND PARTICLES DRAWN
     layer's content blurred by sigma, times the gain, ADDED). The layer is drawn offscreen once, as
     for effects; on a layer that also has a glow, the bloom is not drawn.
   - session.set_layer_transition("Outgoing", "Incoming", transition, fraction)? (set it every frame;
-    clear_layer_transition ends it): the INCOMING layer over the OUTGOING one - dissolve and wipe
+    clear_layer_transition ends it): the INCOMING layer over the OUTGOING one, whichever of the two
+    is listed higher (an incoming layer listed below the outgoing one is composited right after it
+    while the transition is set; layers listed above both stay on top) - dissolve and wipe
     weigh the incoming layer per pixel, a fade through a colour shows the colour over the outgoing
     layer and then fades it into the incoming one, slides and pushes move the layers by whole device
     pixels inside the session's frame. EXACT FOR OPAQUE LAYERS (the planes transition whole frames);
@@ -5913,6 +5923,16 @@ LOTTIE ANIMATIONS (module lottie)
   nothing for them), old-format keyframes completed; and the element applies TOP-LEVEL layer blend
   modes, which velato stores and never applies.
 
+  PRECOMPOSITIONS THAT HOLD THEMSELVES. velato draws a precomposition layer by drawing its asset's
+  layers with no guard, so a precomposition that holds itself - directly or through other
+  precompositions, in a broken or crafted file - would be entered without end (a page that never
+  finishes a frame, or a stack overflow). The pass cuts every such cycle when the document is read:
+  a precomposition already being drawn on the current path is not entered again, so it is drawn
+  once on each path into it (the rule of the .NET CodeBrix.Imaging.Drawing Lottie renderer). It
+  does so by pointing precomposition layers at copies of the precompositions for the paths that
+  need them (a bounded number; past it, further entries draw nothing) and reports each cut
+  (PrecompositionCycleCut). A document without such a cycle is not changed at all.
+
   WHAT IS DRAWN AND WHAT IS NOT (exact)
   SUPPORTED - drawn as written:
     Document     w, h, fr, ip, op; precomposition assets; image assets; markers.
@@ -5951,6 +5971,9 @@ LOTTIE ANIMATIONS (module lottie)
     per-dimension easing (different curves per dimension): the first curve EasingApproximated
     3D layers (ddd) and 3D rotation: drawn flat, Z rotation only .......... ThreeDimensionalIgnored
     repeaters with more copies than max_repeater_copies: limited .......... RepeaterCopiesLimited
+    a precomposition that holds itself, directly or through other precompositions: drawn once on
+    each path into it, not entered again inside itself (the layer that would enter it again draws
+    nothing) ............................................................. PrecompositionCycleCut
   NOT DRAWN - ignored (each reported by report()):
     text layers (ty 5) - kept as null layers so that children still move .. TextLayerNotDrawn
     audio, video, image sequence, image and video placeholder, guide, adjustment, camera, light and

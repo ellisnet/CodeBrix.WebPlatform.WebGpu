@@ -1,6 +1,6 @@
 //! The crate's pass over a document's JSON BEFORE velato reads it (crate-internal).
 //!
-//! It does three things, all on `serde_json::Value`:
+//! It does four things, all on `serde_json::Value`:
 //! 1. REPORTS what the document uses that velato does not draw or draws differently
 //!    (every warning of [`DrawingLottieWarningKind`]).
 //! 2. KEEPS velato FROM STOPPING on a document Lottie allows: velato's importer panics on a
@@ -14,6 +14,8 @@
 //!    into a rectangle (velato draws nothing for them), old-format keyframes without `s`
 //!    completed from the previous keyframe's `e`, scalar keyframe values written as numbers
 //!    wrapped in an array, repeaters limited.
+//! 4. CUTS PRECOMPOSITION CYCLES (`precomp_cycles`): a precomposition that holds itself, which
+//!    velato would enter without end, is drawn once on each path into it and not entered again.
 //!
 //! It also collects what velato does not keep: the markers, the image assets and the top-level
 //! layers' blend modes (velato stores them and never applies them; the recording sink does).
@@ -25,6 +27,7 @@ use crate::lottie::drawing_lottie_warning::{DrawingLottieWarningKind as K, Warni
 use crate::lottie::lottie_blend_mode::LottieBlendMode;
 use crate::lottie::lottie_image_asset::LottieImageAsset;
 use crate::lottie::lottie_marker::LottieMarker;
+use crate::lottie::precomp_cycles;
 
 /// What the pass collected besides the warnings.
 #[derive(Debug, Default)]
@@ -97,6 +100,7 @@ pub(crate) fn check(root: &mut Value, options: &DrawingLottieOptions, warnings: 
 
     let layers = map.get_mut("layers").and_then(Value::as_array_mut).expect("checked above");
     checked.layer_blends = check_layers(layers, None, options, warnings);
+    precomp_cycles::cut(map, warnings);
     Ok(checked)
 }
 
@@ -119,7 +123,7 @@ fn whole_numbers(v: &mut Value) {
     }
 }
 
-fn layer_label(layer: &Map<String, Value>, precomp: Option<&str>) -> String {
+pub(crate) fn layer_label(layer: &Map<String, Value>, precomp: Option<&str>) -> String {
     let name = layer.get("nm").and_then(Value::as_str).unwrap_or("(unnamed)");
     match precomp {
         Some(id) => format!("layer '{name}' of precomposition '{id}'"),

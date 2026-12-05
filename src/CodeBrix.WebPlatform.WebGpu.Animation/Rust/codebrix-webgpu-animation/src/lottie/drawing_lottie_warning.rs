@@ -64,6 +64,10 @@ pub enum DrawingLottieWarningKind {
     EasingApproximated,
     /// A repeater with more copies than the load options allow: limited to that number.
     RepeaterCopiesLimited,
+    /// A precomposition that holds itself, directly or through other precompositions: it is
+    /// drawn once on each path into it and not entered again inside itself (the layer that would
+    /// enter it again draws nothing), instead of being entered without end.
+    PrecompositionCycleCut,
 }
 
 /// One warning: its kind and a sentence that says what was found and what happens to it.

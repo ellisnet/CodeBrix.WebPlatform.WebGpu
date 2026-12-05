@@ -109,3 +109,116 @@ fn missing_transform_keyframes_start_from_the_transform_attribute() {
     assert!(maps(at(&svg, "r", 0.0).transform.unwrap(), (0.0, 0.0), (30.0, 0.0)));
     assert!(maps(at(&svg, "r", 1.0).transform.unwrap(), (0.0, 0.0), (20.0, 10.0)));
 }
+
+/// Keyframes rules missing their 0% or 100% keyframe, linear over 4 s on elements without a
+/// transform attribute (the transform origin is the view box's 0 0).
+fn missing_endpoints() -> DrawingSvg {
+    DrawingSvg::from_svg(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><style>
+        #spin { animation: spin 4s linear; } @keyframes spin { to { transform: rotate(360deg); } }
+        #unspin { animation: unspin 4s linear; } @keyframes unspin { from { transform: rotate(360deg); } }
+        #half { animation: half 4s linear; } @keyframes half { to { transform: rotate(180deg); } }
+        #late { animation: late 4s linear; } @keyframes late { 50% { transform: rotate(180deg); } to { transform: rotate(360deg); } }
+        #move { animation: move 4s linear; } @keyframes move { to { transform: translate(10px, 20px); } }
+        #grow { animation: grow 4s linear; } @keyframes grow { to { transform: scale(3); } }
+        #fade { animation: fade 4s linear; } @keyframes fade { to { opacity: 0; } }
+        #paint { animation: paint 4s linear; } @keyframes paint { to { fill: #ff0000; } }
+        #unpaint { animation: unpaint 4s linear; } @keyframes unpaint { from { fill: #ff0000; } }
+        </style>
+        <rect id="spin" width="5" height="5"/><rect id="unspin" width="5" height="5"/><rect id="half" width="5" height="5"/>
+        <rect id="late" width="5" height="5"/><rect id="move" width="5" height="5"/><rect id="grow" width="5" height="5"/>
+        <rect id="fade" width="5" height="5" opacity="0.8"/><rect id="paint" width="5" height="5" fill="#0000ff"/>
+        <rect id="unpaint" width="5" height="5" fill="#0000ff"/></svg>"##,
+        &DrawingSvgOptions::default(),
+    )
+    .unwrap()
+}
+
+/// The angle (degrees, -180..180) the part's transform turns the x axis to at `t`.
+fn turned(svg: &DrawingSvg, id: &str, t: f64) -> f64 {
+    let m = at(svg, id, t).transform.unwrap_or_else(|| panic!("{id} has no transform at {t}"));
+    let d = m * Point::new(1.0, 0.0) - m * Point::new(0.0, 0.0);
+    d.y.atan2(d.x).to_degrees()
+}
+
+fn same_angle(a: f64, b: f64) -> bool {
+    let d = (a - b).rem_euclid(360.0);
+    d < 1e-6 || 360.0 - d < 1e-6
+}
+
+#[test]
+fn to_only_full_turn_starts_from_none_and_turns() {
+    //Arrange
+    let svg = missing_endpoints();
+    //Act
+    let angles: Vec<f64> = [1.0, 2.0, 3.0].iter().map(|t| turned(&svg, "spin", *t)).collect();
+    //Assert: none -> rotate(360deg) is rotate(0deg) -> rotate(360deg): 90, 180, 270 degrees.
+    assert!(same_angle(angles[0], 90.0) && same_angle(angles[1], 180.0) && same_angle(angles[2], 270.0), "{angles:?}");
+}
+
+#[test]
+fn from_only_full_turn_ends_at_none_and_turns() {
+    //Arrange
+    let svg = missing_endpoints();
+    //Act
+    let angles: Vec<f64> = [1.0, 2.0, 3.0].iter().map(|t| turned(&svg, "unspin", *t)).collect();
+    //Assert: rotate(360deg) -> none: 270, 180, 90 degrees.
+    assert!(same_angle(angles[0], 270.0) && same_angle(angles[1], 180.0) && same_angle(angles[2], 90.0), "{angles:?}");
+}
+
+#[test]
+fn to_only_half_turn_goes_the_positive_way() {
+    //Arrange
+    let svg = missing_endpoints();
+    //Act
+    let angles: Vec<f64> = [1.0, 2.0, 3.0].iter().map(|t| turned(&svg, "half", *t)).collect();
+    //Assert: none -> rotate(180deg): 45, 90, 135 degrees (not -45, -90, -135).
+    assert!(same_angle(angles[0], 45.0) && same_angle(angles[1], 90.0) && same_angle(angles[2], 135.0), "{angles:?}");
+}
+
+#[test]
+fn keyframes_starting_at_half_start_from_none() {
+    //Arrange
+    let svg = missing_endpoints();
+    //Act
+    let angles: Vec<f64> = [1.0, 2.0, 3.0].iter().map(|t| turned(&svg, "late", *t)).collect();
+    //Assert: none -> rotate(180deg) over the first half, then on to rotate(360deg): 90, 180, 270.
+    assert!(same_angle(angles[0], 90.0) && same_angle(angles[1], 180.0) && same_angle(angles[2], 270.0), "{angles:?}");
+}
+
+#[test]
+fn to_only_translate_and_scale_start_from_none() {
+    //Arrange
+    let svg = missing_endpoints();
+    //Act
+    let moved = at(&svg, "move", 2.0).transform.unwrap();
+    let grown = at(&svg, "grow", 2.0).transform.unwrap();
+    //Assert: halfway to translate(10px, 20px) and to scale(3).
+    assert!(maps(moved, (0.0, 0.0), (5.0, 10.0)), "{moved:?}");
+    assert!(maps(grown, (1.0, 1.0), (2.0, 2.0)), "{grown:?}");
+}
+
+#[test]
+fn to_only_and_from_only_opacity_and_fill_use_the_static_value() {
+    //Arrange
+    let svg = missing_endpoints();
+    //Act
+    let fade = at(&svg, "fade", 2.0).opacity.unwrap();
+    let paint = at(&svg, "paint", 1.0).fill;
+    let unpaint = at(&svg, "unpaint", 1.0).fill;
+    //Assert: 0.8 -> 0 at the half; #0000ff -> #ff0000 a quarter in; #ff0000 -> #0000ff a quarter in.
+    assert!(near(fade, 0.4), "{fade}");
+    assert_eq!(paint, Some(Some(crate::Color::from_rgb(64, 0, 191))));
+    assert_eq!(unpaint, Some(Some(crate::Color::from_rgb(191, 0, 64))));
+}
+
+#[test]
+fn a_transform_attribute_standing_in_for_a_missing_keyframe_is_one_matrix() {
+    //Arrange
+    let svg = DrawingSvg::from_svg(r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><style>#r { animation: spin 4s linear; } @keyframes spin { to { transform: rotate(360deg); } }</style><rect id="r" width="5" height="5" transform="rotate(10)"/></svg>"##, &DrawingSvgOptions::default()).unwrap();
+    //Act
+    let angles: Vec<f64> = [0.0, 2.0].iter().map(|t| turned(&svg, "r", *t)).collect();
+    //Assert: matrix(rotate 10) -> rotate(360deg) through the decomposition, the short way back:
+    // 10 then 5 degrees (the documented approximation; a browser turns the long way, 10 -> 185).
+    assert!(same_angle(angles[0], 10.0) && same_angle(angles[1], 5.0), "{angles:?}");
+}

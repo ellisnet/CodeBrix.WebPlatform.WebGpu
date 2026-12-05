@@ -860,9 +860,12 @@ impl CssAnimation {
             if prop == "transform" {
                 let (origin, box_size) = self.origin_matrix(scene);
                 // A missing (or unparsable) keyframe takes the element's static transform attribute,
-                // expressed so that the origin conjugation below gives it back exactly.
+                // expressed so that the origin conjugation below gives it back exactly. Without one
+                // it is `none` (an empty list, interpolated as the identity functions of the other
+                // side), as in a browser: an identity MATRIX would go through the decomposition,
+                // where rotate(360deg) is no turn and rotate(180deg) turns the negative way.
                 let attr = scene.part(&self.target).map(|i| i.transform_attribute).unwrap_or(Affine::IDENTITY);
-                let static_list = || vec![("matrix".to_string(), (origin.inverse() * attr * origin).as_coeffs().to_vec())];
+                let static_list = || if attr == Affine::IDENTITY { Vec::new() } else { vec![("matrix".to_string(), (origin.inverse() * attr * origin).as_coeffs().to_vec())] };
                 let pa = a.1.and_then(|v| parse_transform(v, box_size)).unwrap_or_else(static_list);
                 let pb = b.1.and_then(|v| parse_transform(v, box_size)).unwrap_or_else(static_list);
                 let m = lerp_transform(&pa, &pb, eased);

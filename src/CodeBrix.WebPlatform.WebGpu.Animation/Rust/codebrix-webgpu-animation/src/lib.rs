@@ -125,6 +125,8 @@ mod drawing_session_cull_tests;
 mod drawing_session_options;
 mod drawing_session_painting;
 mod drawing_session_transitions;
+#[cfg(test)]
+mod drawing_session_transitions_tests;
 pub mod effects;
 pub mod fills;
 pub mod formations;

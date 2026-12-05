@@ -763,7 +763,9 @@ impl DrawingSession {
             if whole {
                 scene.push_layer(BlendMode::default(), opacity, Affine::IDENTITY, &area);
             }
-            for layer in &self.layers {
+            // In the composite order: during a transition the incoming layer is drawn over the
+            // outgoing one even when it is listed below it.
+            for layer in self.composite_order() {
                 if !layer.is_visible_at(self.time) {
                     continue;
                 }

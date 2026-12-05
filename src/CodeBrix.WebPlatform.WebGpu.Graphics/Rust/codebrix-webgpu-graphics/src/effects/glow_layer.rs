@@ -150,6 +150,51 @@ struct Drawing {
     time: f64,
 }
 
+/// The glows a [`GlowLayer`] collects for its current begin/end pair, and the count of the adds
+/// that arrived outside a pair.
+#[derive(Debug, Default)]
+struct PendingGlows {
+    glows: Vec<GlowInstance>,
+    oriented: Vec<GlowInstance>,
+    oriented_axes: Vec<GlowAxes>,
+    /// Adds outside begin/end since an `end` last reported them.
+    ignored: usize,
+}
+
+impl PendingGlows {
+    /// A new pair starts with no glows. The count of adds outside begin/end is KEPT: the next
+    /// `end` reports them, and only taking them there starts it over.
+    fn start_pair(&mut self) {
+        self.glows.clear();
+        self.oriented.clear();
+        self.oriented_axes.clear();
+    }
+
+    /// Collects `glow` when the layer is `drawing` (camera-facing without `axes`, oriented with
+    /// them; one of no size or no intensity draws nothing and is left out), or counts it as
+    /// added outside begin/end.
+    fn add(&mut self, drawing: bool, glow: &Glow, axes: Option<GlowAxes>) {
+        if !drawing {
+            self.ignored += 1;
+            return;
+        }
+        if glow.size > 0.0 && glow.intensity > 0.0 {
+            match axes {
+                None => self.glows.push(glow.to_instance()),
+                Some(axes) => {
+                    self.oriented.push(glow.to_instance());
+                    self.oriented_axes.push(axes);
+                }
+            }
+        }
+    }
+
+    /// The adds outside begin/end since they were last taken; the count starts over.
+    fn take_ignored(&mut self) -> usize {
+        std::mem::take(&mut self.ignored)
+    }
+}
+
 /// SOFT ADDITIVE GLOWS IN THE 3D SCENE (Not in C#). Used like the
 /// [`ModelRenderer`](crate::ModelRenderer): [`GlowLayer::begin`] with the pass, the camera and the
 /// frame's clock time, [`GlowLayer::add`] each glow, [`GlowLayer::end`] - which draws every glow
@@ -180,9 +225,7 @@ struct Drawing {
 /// region of the layer's buffer, started over when a new frame begins.
 pub struct GlowLayer {
     drawing: GlowDrawing,
-    glows: Vec<GlowInstance>,
-    oriented: Vec<GlowInstance>,
-    oriented_axes: Vec<GlowAxes>,
+    pending: PendingGlows,
     buffer: GpuBuffer,
     capacity: u64,
     cursor: u64,
@@ -195,7 +238,6 @@ pub struct GlowLayer {
     current: Option<Drawing>,
     camera: Option<Camera>,
     texture: Option<GpuTexture>,
-    ignored: usize,
     last_glow_count: usize,
     last_draw_call_count: usize,
 }
@@ -218,9 +260,7 @@ impl GlowLayer {
         let buffer = context.create_buffer(capacity * INSTANCE_SIZE, wgpu::BufferUsages::VERTEX, Some("glow layer"))?;
         Ok(GlowLayer {
             drawing,
-            glows: Vec::new(),
-            oriented: Vec::new(),
-            oriented_axes: Vec::new(),
+            pending: PendingGlows::default(),
             buffer,
             capacity,
             cursor: 0,
@@ -232,7 +272,6 @@ impl GlowLayer {
             current: None,
             camera: None,
             texture: None,
-            ignored: 0,
             last_glow_count: 0,
             last_draw_call_count: 0,
         })
@@ -295,10 +334,7 @@ impl GlowLayer {
             self.cursor = 0;
             self.axes_cursor = 0;
         }
-        self.glows.clear();
-        self.oriented.clear();
-        self.oriented_axes.clear();
-        self.ignored = 0;
+        self.pending.start_pair();
         self.camera = Some(*camera);
         self.current = Some(Drawing { frame_id: pass.frame_id(), time });
         Ok(())
@@ -306,13 +342,7 @@ impl GlowLayer {
 
     /// Adds a glow. Outside begin/end it is ignored, and the next `end` reports it.
     pub fn add(&mut self, glow: &Glow) {
-        if self.current.is_none() {
-            self.ignored += 1;
-            return;
-        }
-        if glow.size > 0.0 && glow.intensity > 0.0 {
-            self.glows.push(glow.to_instance());
-        }
+        self.pending.add(self.current.is_some(), glow, None);
     }
 
     /// Adds a glow that faces as `facing` says (Not in C#): [`GlowFacing::Camera`] is
@@ -320,18 +350,7 @@ impl GlowLayer {
     /// axes. Oriented glows are drawn after the camera-facing ones of the pair, in one more
     /// instanced draw. Outside begin/end it is ignored, and the next `end` reports it.
     pub fn add_oriented(&mut self, glow: &Glow, facing: GlowFacing) {
-        let Some(axes) = facing.axes() else {
-            self.add(glow);
-            return;
-        };
-        if self.current.is_none() {
-            self.ignored += 1;
-            return;
-        }
-        if glow.size > 0.0 && glow.intensity > 0.0 {
-            self.oriented.push(glow.to_instance());
-            self.oriented_axes.push(axes);
-        }
+        self.pending.add(self.current.is_some(), glow, facing.axes());
     }
 
     /// Adds several glows.
@@ -354,9 +373,9 @@ impl GlowLayer {
         if current.frame_id != pass.frame_id() {
             return Err(GraphicsException::new("The glow layer's end was given a pass of another frame; end in the pass that begin was given."));
         }
-        let ignored = std::mem::take(&mut self.ignored);
-        let count = self.glows.len() as u64;
-        let oriented = self.oriented.len() as u64;
+        let ignored = self.pending.take_ignored();
+        let count = self.pending.glows.len() as u64;
+        let oriented = self.pending.oriented.len() as u64;
         if count + oriented > 0 {
             let needed = self.cursor + count + oriented;
             if needed > self.capacity {
@@ -370,7 +389,7 @@ impl GlowLayer {
             let look = GlowLook { near_fade: self.near_fade.map(GlowNearFade::shader_terms).unwrap_or(Vec2::ZERO), ..GlowLook::plain(GlowBlend::Additive, self.texture.as_ref()) };
             if count > 0 {
                 let offset = self.cursor * INSTANCE_SIZE;
-                self.buffer.write(&self.glows, offset)?;
+                self.buffer.write(&self.pending.glows, offset)?;
                 self.drawing.draw(pass, &camera, current.time, GlowStream { instances: &self.buffer, offset, count: count as u32, axes: None }, &look)?;
                 self.cursor += count;
                 self.last_draw_call_count += 1;
@@ -389,8 +408,8 @@ impl GlowLayer {
                 };
                 let offset = self.cursor * INSTANCE_SIZE;
                 let axes_offset = self.axes_cursor * AXES_SIZE;
-                self.buffer.write(&self.oriented, offset)?;
-                axes.write(&self.oriented_axes, axes_offset)?;
+                self.buffer.write(&self.pending.oriented, offset)?;
+                axes.write(&self.pending.oriented_axes, axes_offset)?;
                 self.drawing.draw(pass, &camera, current.time, GlowStream { instances: &self.buffer, offset, count: oriented as u32, axes: Some((axes, axes_offset)) }, &look)?;
                 self.cursor += oriented;
                 self.axes_cursor += oriented;
@@ -409,8 +428,45 @@ impl GlowLayer {
 mod tests {
     use glam::{Vec2, Vec3, Vec4};
 
-    use super::{Glow, GlowFacing, GlowNearFade, GlowPulse};
+    use super::{Glow, GlowFacing, GlowNearFade, GlowPulse, PendingGlows};
     use crate::effects::glow_drawing::GlowAxes;
+
+    #[test]
+    fn glows_added_outside_begin_and_end_are_reported_by_the_next_end() {
+        // The layer's sequence: add (outside), begin = start_pair, add (inside), end = take_ignored.
+        let glow = Glow::new(Vec3::ZERO, 1.0, Vec3::ONE, 1.0);
+        let fixed = GlowFacing::flat(Vec3::Y, 1.0).axes();
+        let mut pending = PendingGlows::default();
+        pending.add(false, &glow, None);
+        pending.add(false, &glow, fixed);
+        pending.start_pair();
+        pending.add(true, &glow, None);
+        assert_eq!(pending.take_ignored(), 2, "begin keeps the count of adds made before it");
+        assert_eq!(pending.glows.len(), 1);
+        pending.start_pair();
+        pending.add(true, &glow, fixed);
+        assert_eq!(pending.take_ignored(), 0, "once reported, the count starts over");
+        pending.add(false, &glow, None);
+        pending.start_pair();
+        assert_eq!(pending.take_ignored(), 1, "an add between two pairs is reported by the second end");
+        assert!(pending.glows.is_empty() && pending.oriented.is_empty() && pending.oriented_axes.is_empty(), "a new pair starts with no glows");
+    }
+
+    #[test]
+    fn a_pair_collects_drawable_glows_by_how_they_face() {
+        let mut pending = PendingGlows::default();
+        pending.start_pair();
+        let glow = Glow::new(Vec3::ZERO, 1.0, Vec3::ONE, 1.0);
+        let fixed = GlowFacing::flat(Vec3::Z, 2.0).axes();
+        pending.add(true, &glow, None);
+        pending.add(true, &glow, fixed);
+        pending.add(true, &Glow { size: 0.0, ..glow }, None);
+        pending.add(true, &Glow { intensity: 0.0, ..glow }, fixed);
+        assert_eq!(pending.glows, vec![glow.to_instance()]);
+        assert_eq!(pending.oriented, vec![glow.to_instance()]);
+        assert_eq!(pending.oriented_axes, vec![fixed.expect("fixed")]);
+        assert_eq!(pending.take_ignored(), 0, "glows of no size or intensity are left out, not counted");
+    }
 
     #[test]
     fn a_glow_packs_into_the_shaders_record() {

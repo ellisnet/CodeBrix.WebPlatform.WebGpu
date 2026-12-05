@@ -2640,7 +2640,8 @@ src/lottie/ of codebrix-webgpu-animation reads a Lottie document's
 JSON through velato 0.12.0 (DEFAULT FEATURES OFF: its `vello` feature is never
 turned on) and plays it as an element of a session. It is built in two halves,
 as the other areas are: THE DATA HALF (document_check.rs - the crate's OWN pass
-over the JSON before velato reads it; drawing_lottie.rs; recording_sink.rs -
+over the JSON before velato reads it, with precomp_cycles.rs - its cut of
+precomposition cycles; drawing_lottie.rs; recording_sink.rs -
 velato's RenderSink onto a plain-data LottieDrawList; group_folding.rs; the
 playback options, ranges and markers) and THE DRAWING HALF (lottie_element.rs:
 DrawingSession::draw_lottie, ShapeKind::Lottie, DrawingShape::as_lottie, and
@@ -2659,11 +2660,31 @@ reports it; tests_load.rs runs velato ALONE on three such documents and sees
 it panic - if a newer velato stops panicking, that test says so. What the
 module draws, approximates and leaves out is listed exactly in AGENT-README;
 report() names what a given file uses that is not drawn as written. dotLottie
-archives are not read (the backend unpacks them). The tests: tests_load.rs,
-tests_playback.rs, tests_draw.rs (the data half, values computed by hand from
-the JSON) and tests_element.rs (the drawing half: one renderer call per
-command, the element's transform and opacity, image pixels, Hold, markers on
-a CanvasClock, the sample's features file).
+archives are not read (the backend unpacks them).
+
+velato's renderer also has NO GUARD against a precomposition that holds itself
+(directly or through other precompositions): it enters it again without end -
+work that doubles at every level when two layers hold it, or a stack overflow.
+precomp_cycles.rs cuts every such cycle in the JSON, before velato reads it, by
+the rule of the .NET CodeBrix.Imaging.Drawing Lottie renderer: a precomposition
+already being drawn on the current path is not entered again. The rule depends
+on the path and velato's model has none, so the pass points precomposition
+layers at copies of the precompositions, one per set of open precompositions
+that matters to each (at most MAX_COPIES; past that, further entries are cut),
+and a cut layer names an asset id that does not exist (velato draws nothing for
+it, its masks and matte still applied, as in .NET). A document without a cycle
+gets no copy and no change. tests_precomp_cycles.rs keeps every test BOUNDED
+(precomposition layers that start a frame early and end at frame 60, so
+velato's recursion stops by time; a sink that stops velato after a fixed number
+of layers; the one unbounded-in-time document checked for a cycle before it is
+drawn) and runs velato ALONE on the cyclic documents to show the flaw is still
+there - if a newer velato guards itself, that test says so.
+
+The tests: tests_load.rs, tests_playback.rs, tests_draw.rs (the data half,
+values computed by hand from the JSON), tests_precomp_cycles.rs (above) and
+tests_element.rs (the drawing half: one renderer call per command, the
+element's transform and opacity, image pixels, Hold, markers on a CanvasClock,
+the sample's features file).
 
 
 NOTICES

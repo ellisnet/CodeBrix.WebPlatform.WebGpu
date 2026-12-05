@@ -154,14 +154,16 @@ impl BloomRenderer {
     /// [`crate::HeadlessRenderTarget::color`]) - in render passes of its own on `frame`, outside
     /// any pass. Call it after the scene pass and before tone mapping. An intensity of 0, or a
     /// target smaller than 4 x 4, draws nothing. Err for a scene texture that is not a float
-    /// format or cannot be drawn into and sampled, or that is multisampled: on a 4-sample target
+    /// format or cannot be drawn into and sampled, for an RGBA32Float one on a device without
+    /// the `float32-filterable` and `float32-blendable` features (bloom samples the scene with a
+    /// linear filter and adds the halo into it by blending), or that is multisampled: on a 4-sample target
     /// give it the RESOLVED [`crate::HeadlessRenderTarget::color`], after the target's last scene
     /// pass (a later pass on the target would resolve over the bloom). Its own passes are always
     /// single-sampled.
     pub fn apply(&mut self, frame: &mut GraphicsFrame<'_>, scene: &GpuTexture) -> Result<(), GraphicsException> {
         self.last_level_count = 0;
         check_scene_sample_count(scene.sample_count())?;
-        check_scene(scene.format(), scene.handle().usage())?;
+        check_scene(scene.format(), scene.handle().usage(), self.context.features())?;
         let settings = self.settings;
         if settings.intensity <= 0.0 {
             return Ok(());
@@ -351,11 +353,19 @@ pub(crate) fn check_scene_sample_count(sample_count: u32) -> Result<(), Graphics
     Ok(())
 }
 
-/// The checks of the scene texture `apply` is given.
-pub(crate) fn check_scene(format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> Result<(), GraphicsException> {
+/// The checks of the scene texture `apply` is given. `features` are the device's: bloom samples
+/// the scene with a linear filter and adds the halo into it by blending, which RGBA32Float allows
+/// only with `float32-filterable` and `float32-blendable`. (An RG11B10Ufloat texture that can be
+/// drawn into exists only on a device with `rg11b10ufloat-renderable`, and is filterable and
+/// blendable there, so its usage check is enough.)
+pub(crate) fn check_scene(format: wgpu::TextureFormat, usage: wgpu::TextureUsages, features: wgpu::Features) -> Result<(), GraphicsException> {
     let float = matches!(format, wgpu::TextureFormat::Rgba16Float | wgpu::TextureFormat::Rgba32Float | wgpu::TextureFormat::Rg11b10Ufloat);
     if !float {
         return Err(GraphicsException::new(format!("Bloom works on the HDR path: the scene texture is {format:?}, which holds nothing brighter than 1. Draw the scene into an RGBA16Float target (HeadlessTargetOptions {{ format: Rgba16Float, .. }}), bloom it, then tone map it into the canvas.")));
+    }
+    let wide_needs = wgpu::Features::FLOAT32_FILTERABLE | wgpu::Features::FLOAT32_BLENDABLE;
+    if format == wgpu::TextureFormat::Rgba32Float && !features.contains(wide_needs) {
+        return Err(GraphicsException::new("Bloom samples the scene with a linear filter and adds the halo into it by blending, which an RGBA32Float texture allows only on a device with the float32-filterable and float32-blendable features, and this device does not have both. Draw the scene into an RGBA16Float target (HeadlessTargetOptions { format: Rgba16Float, .. }), or ask for both features where the adapter offers them."));
     }
     if !usage.contains(wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING) {
         return Err(GraphicsException::new("The scene texture given to bloom must be drawable and sampled (RENDER_ATTACHMENT and TEXTURE_BINDING): use the colour of a HeadlessRenderTarget or a texture from create_render_texture."));
@@ -437,10 +447,23 @@ mod tests {
     #[test]
     fn only_float_scene_textures_that_can_be_drawn_and_sampled_are_taken() {
         let usage = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC;
-        assert!(check_scene(wgpu::TextureFormat::Rgba16Float, usage).is_ok());
-        assert!(check_scene(wgpu::TextureFormat::Rgba32Float, usage).is_ok());
-        assert!(check_scene(wgpu::TextureFormat::Rgba8UnormSrgb, usage).unwrap_err().message().contains("HDR path"));
-        assert!(check_scene(wgpu::TextureFormat::Rgba16Float, wgpu::TextureUsages::TEXTURE_BINDING).unwrap_err().message().contains("RENDER_ATTACHMENT"));
+        let none = wgpu::Features::empty();
+        assert!(check_scene(wgpu::TextureFormat::Rgba16Float, usage, none).is_ok());
+        assert!(check_scene(wgpu::TextureFormat::Rg11b10Ufloat, usage, none).is_ok());
+        assert!(check_scene(wgpu::TextureFormat::Rgba8UnormSrgb, usage, none).unwrap_err().message().contains("HDR path"));
+        assert!(check_scene(wgpu::TextureFormat::Rgba16Float, wgpu::TextureUsages::TEXTURE_BINDING, none).unwrap_err().message().contains("RENDER_ATTACHMENT"));
+    }
+
+    #[test]
+    fn an_rgba32float_scene_needs_the_filterable_and_blendable_features() {
+        let usage = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING;
+        let format = wgpu::TextureFormat::Rgba32Float;
+        let both = wgpu::Features::FLOAT32_FILTERABLE | wgpu::Features::FLOAT32_BLENDABLE;
+        assert!(check_scene(format, usage, both).is_ok());
+        for features in [wgpu::Features::empty(), wgpu::Features::FLOAT32_FILTERABLE, wgpu::Features::FLOAT32_BLENDABLE] {
+            let message = check_scene(format, usage, features).unwrap_err().to_string();
+            assert!(message.contains("float32-filterable") && message.contains("float32-blendable") && message.contains("RGBA16Float"), "{message}");
+        }
     }
 
     #[test]

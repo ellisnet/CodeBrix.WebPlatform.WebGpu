@@ -28,6 +28,7 @@ mod lottie_play_options;
 mod lottie_playback;
 mod lottie_range;
 mod lottie_stroke;
+mod precomp_cycles;
 mod recording_sink;
 
 #[cfg(test)]
@@ -40,6 +41,8 @@ mod tests_element;
 mod tests_load;
 #[cfg(test)]
 mod tests_playback;
+#[cfg(test)]
+mod tests_precomp_cycles;
 
 pub use drawing_lottie::DrawingLottie;
 pub use drawing_lottie_aspect::DrawingLottieAspect;

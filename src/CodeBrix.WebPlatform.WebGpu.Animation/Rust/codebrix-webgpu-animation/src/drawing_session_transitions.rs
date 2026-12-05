@@ -56,8 +56,11 @@ impl LayerTransition {
 impl DrawingSession {
     /// Runs a transition between two of the session's layers, drawn on the GPU: the INCOMING
     /// layer over the OUTGOING one at `fraction` (0 = only the outgoing layer, 1 = only the
-    /// incoming one; clamped) - compute the fraction from the frame's time, for example by easing a
-    /// track, and set it every frame. The planes' formulas and parameters (C#'s
+    /// incoming one; clamped), whichever of the two is listed higher: an incoming layer listed
+    /// below the outgoing one is composited right after it while the transition is set (layers
+    /// listed above both stay on top; clearing the transition restores the listed order) -
+    /// compute the fraction from the frame's time, for example by easing a track, and set it
+    /// every frame. The planes' formulas and parameters (C#'s
     /// `DrawingTransition.Apply` on two frames): a dissolve weighs the incoming layer by the
     /// fraction; a wipe by the hard or soft edge moving from the side it starts at (softness in
     /// calibrated units); slides and pushes move the layers by whole device pixels,
@@ -83,6 +86,28 @@ impl DrawingSession {
     /// Ends the transition between layers: both layers are drawn as they are again.
     pub fn clear_layer_transition(&mut self) {
         self.transition = None;
+    }
+
+    /// The layers in the order they are composited (crate-internal): the listed order - except
+    /// that during a transition whose INCOMING layer is listed below its OUTGOING one, the
+    /// incoming layer is composited right after the outgoing one (so it is drawn over it, as the
+    /// transition says; layers above both stay on top). Without a transition, or with the
+    /// incoming layer above the outgoing one, nothing changes.
+    pub(crate) fn composite_order(&self) -> impl Iterator<Item = &crate::models::DrawingLayer> {
+        let moved = self.transition.as_ref().and_then(|t| {
+            let outgoing = self.layers().iter().position(|l| l.name() == t.outgoing)?;
+            let incoming = self.layers().iter().position(|l| l.name() == t.incoming)?;
+            (incoming < outgoing).then_some((outgoing, incoming))
+        });
+        let layers = self.layers();
+        layers.iter().enumerate().flat_map(move |(i, layer)| {
+            let (first, second) = match moved {
+                Some((_, incoming)) if i == incoming => (None, None),
+                Some((outgoing, incoming)) if i == outgoing => (Some(layer), Some(&layers[incoming])),
+                _ => (Some(layer), None),
+            };
+            first.into_iter().chain(second)
+        })
     }
 
     /// The device shift a slide or push gives the layer `name` within the frame `frame`

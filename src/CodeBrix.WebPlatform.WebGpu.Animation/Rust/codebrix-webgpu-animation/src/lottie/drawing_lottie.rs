@@ -56,6 +56,12 @@ impl DrawingLottie {
         Ok(DrawingLottie { composition, markers: checked.markers, images: checked.images, layer_blends, warnings: warnings.items })
     }
 
+    /// velato's composition, as the tests walk and render it.
+    #[cfg(test)]
+    pub(crate) fn composition(&self) -> &velato::Composition {
+        &self.composition
+    }
+
     /// The width in document units (Lottie `w`).
     pub fn width(&self) -> f64 {
         self.composition.width as f64
