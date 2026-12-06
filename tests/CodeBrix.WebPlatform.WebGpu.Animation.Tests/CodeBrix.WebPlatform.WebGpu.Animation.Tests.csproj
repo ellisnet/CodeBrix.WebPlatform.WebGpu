@@ -10,11 +10,11 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="xunit.v3" Version="4.0.3" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
     <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
   </ItemGroup>
 
@@ -44,18 +44,9 @@
     test frontends' main.rs files.
   -->
   <ItemGroup>
-    <None Include="..\..\src\CodeBrix.WebPlatform.WebGpu.Animation\Rust\codebrix-webgpu-animation\Cargo.toml"
-          Link="codebrix-webgpu-animation\Cargo.toml"
-          CopyToOutputDirectory="PreserveNewest"
-          Visible="false" />
-    <None Include="..\..\src\CodeBrix.WebPlatform.WebGpu\Rust\codebrix-webgpu\Cargo.toml"
-          Link="codebrix-webgpu\Cargo.toml"
-          CopyToOutputDirectory="PreserveNewest"
-          Visible="false" />
-    <None Include="..\..\src\CodeBrix.WebPlatform.WebGpu.Graphics\Rust\codebrix-webgpu-graphics\Cargo.toml"
-          Link="codebrix-webgpu-graphics\Cargo.toml"
-          CopyToOutputDirectory="PreserveNewest"
-          Visible="false" />
+    <None Include="..\..\src\CodeBrix.WebPlatform.WebGpu.Animation\Rust\codebrix-webgpu-animation\Cargo.toml" Link="codebrix-webgpu-animation\Cargo.toml" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="..\..\src\CodeBrix.WebPlatform.WebGpu\Rust\codebrix-webgpu\Cargo.toml" Link="codebrix-webgpu\Cargo.toml" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="..\..\src\CodeBrix.WebPlatform.WebGpu.Graphics\Rust\codebrix-webgpu-graphics\Cargo.toml" Link="codebrix-webgpu-graphics\Cargo.toml" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Update="Materialize\frontend-main.rs" CopyToOutputDirectory="PreserveNewest" />
     <!--
       THE TEST FONTS (SIL Open Font License 1.1 - allowed in tests and samples only, never in a
@@ -72,10 +63,7 @@
       that use them read them from the folder CODEBRIX_ANIMATION_TEST_LOTTIE names, which the cargo test above sets
       to this copy beside the test assembly.
     -->
-    <None Include="..\..\samples\GraphicsDemo\backend\GraphicsDemo.Assets\Lottie\*.json"
-          Link="Lottie\%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest"
-          Visible="false" />
+    <None Include="..\..\samples\GraphicsDemo\backend\GraphicsDemo.Assets\Lottie\*.json" Link="Lottie\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <None Update="Materialize\frontend-both-main.rs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

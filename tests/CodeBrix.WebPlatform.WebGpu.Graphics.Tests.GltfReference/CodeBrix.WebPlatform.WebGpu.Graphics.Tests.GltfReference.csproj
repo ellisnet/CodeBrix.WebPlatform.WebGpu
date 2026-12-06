@@ -22,7 +22,7 @@
 
   <ItemGroup>
     <!-- glTF 2.0 reading. -->
-    <PackageReference Include="CodeBrix.Graphics3D.Gltf2.MitLicenseForever" Version="1.0.290.996" />
+    <PackageReference Include="CodeBrix.Graphics3D.Gltf2.MitLicenseForever" Version="1.0.340.1047" />
     <!-- Image decoding: model textures become RGBA8 pixels. -->
     <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.340.453" />
   </ItemGroup>
@@ -38,15 +38,8 @@
   <ItemGroup>
     <None Remove="Models\**" />
     <None Include="Models\README.txt" />
-    <None Include="..\..\samples\GraphicsDemo\backend\GraphicsDemo.Assets\Models\**\*"
-          Link="gltf-reference-models\%(RecursiveDir)%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest"
-          Visible="false" />
-    <None Include="Models\**\*"
-          Exclude="Models\README.txt"
-          Link="gltf-reference-models\%(RecursiveDir)%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest"
-          Visible="false" />
+    <None Include="..\..\samples\GraphicsDemo\backend\GraphicsDemo.Assets\Models\**\*" Link="gltf-reference-models\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="Models\**\*" Exclude="Models\README.txt" Link="gltf-reference-models\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
 </Project>
