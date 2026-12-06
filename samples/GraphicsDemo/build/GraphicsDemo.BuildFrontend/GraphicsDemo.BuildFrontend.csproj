@@ -19,7 +19,7 @@
       consumes them exactly as any application does.
     -->
     <WebPlatformPackageVersion>1.0.340.542</WebPlatformPackageVersion>
-    <WebGpuPackageVersion>1.0.333.1244</WebGpuPackageVersion>
+    <WebGpuPackageVersion>1.0.340.1091</WebGpuPackageVersion>
   </PropertyGroup>
 
   <ItemGroup>
