@@ -2359,12 +2359,10 @@ reader (GraphicsContext::load_model).
 
 THE PACKAGES
 ============
-Every package the sample takes is a PACKAGE: published, from nuget.org, or -
-ahead of a publish - an unpublished build in a package folder outside the
-repository, named with -p:RestoreAdditionalProjectSources=<folder> (THE
-PLATFORM'S PACKAGES in the root MAINTAINER-README.txt). There is no local
-package feed in the repository: no nuget.config, here or at the repository
-root.
+Every package the sample takes is a PUBLISHED PACKAGE from nuget.org only
+(THE PLATFORM'S PACKAGES in the root MAINTAINER-README.txt). There is no
+local package feed: no nuget.config, no folder of local .nupkg files and no
+RestoreAdditionalProjectSources, here or at the repository root.
 
   - The CodeBrix.WebPlatform packages: the Backend package
     (backend/GraphicsDemo.Api), and FrontendBuilder with the host-tools

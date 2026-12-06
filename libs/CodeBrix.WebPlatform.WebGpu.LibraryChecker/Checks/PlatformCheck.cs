@@ -83,13 +83,12 @@ public static class PlatformCheck
     }
 
     /// <summary>The note <see cref="CorePin(RepositoryLayout, string)"/> adds about where the platform's packages come from.</summary>
-    public const string PackageSourceNote = "the platform's packages are packages (nuget.org, or ahead of a publish a package folder outside the repository named with RestoreAdditionalProjectSources)";
+    public const string PackageSourceNote = "the platform's packages are published packages, from nuget.org only (no local package feed)";
 
     /// <summary>
     /// Confirms that every package of this repository that references the platform's Core pins it
     /// to exactly the platform version this tool compares against. The platform's packages are
-    /// packages, never projects: published ones from nuget.org, or, ahead of a publish,
-    /// unpublished builds restored from a package folder outside the repository.
+    /// packages, never projects: published ones, from nuget.org only.
     /// </summary>
     /// <param name="layout">The repository's folders.</param>
     public static CheckResult CorePin(RepositoryLayout layout) => CorePin(layout, PlatformRelease.Version);

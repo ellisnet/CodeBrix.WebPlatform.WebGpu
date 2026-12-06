@@ -2800,17 +2800,11 @@ build output).
 THE PLATFORM'S PACKAGES
 =======================
 The CodeBrix.WebPlatform packages are PACKAGES, never projects or source:
-this repository never builds against the platform's source tree. Normally
-they are published and come from nuget.org, like every other package. Ahead
-of a publish (the owner's ruling: temporary, unpublished builds of the
-CodeBrix.WebPlatform and CodeBrix.WebPlatform.* packages may be used for a
-while) they are the packages of ONE platform build in a package folder
-OUTSIDE the repository, named on the command line:
-    dotnet build CodeBrix.WebPlatform.WebGpu.slnx -p:RestoreAdditionalProjectSources=<folder>
-(the same argument on restore, test and run) - never a nuget.config or a
-feed folder in the repository, and never two different builds under one
-version. Publish nothing of this repository that pins a platform version
-nuget.org does not serve. Their version is set in:
+this repository never builds against the platform's source tree. They are
+PUBLISHED packages and come from nuget.org only, like every other package:
+there is no local package feed (no nuget.config, no folder of local .nupkg
+files, no RestoreAdditionalProjectSources), and nothing here ever names a
+platform version that nuget.org does not serve. Their version is set in:
   - the Core pin of the three library projects (exact: Version="[...]");
   - every FrontendBuilder reference: the maintainer tool's project and the
     test projects that reference it;
@@ -2832,11 +2826,9 @@ PACKAGES, below).
 THE SAMPLE'S PACKAGES
 =====================
 samples/GraphicsDemo takes this repository's three packages, like the
-platform's, as PACKAGES - published ones from nuget.org, or, ahead of a
-publish, unpublished builds in a package folder outside the repository named
-with -p:RestoreAdditionalProjectSources=<folder> (THE PLATFORM'S PACKAGES).
-There is no local package feed in the repository: no nuget.config and no
-temp-packages/, here or in the sample. Their
+platform's, as PUBLISHED PACKAGES from nuget.org only. There is no local
+package feed: no nuget.config, no temp-packages/ and no
+RestoreAdditionalProjectSources, here or in the sample. Their
 ONE version is set in WebGpuPackageVersion in
 samples/GraphicsDemo/build/GraphicsDemo.BuildFrontend/GraphicsDemo
 .BuildFrontend.csproj and in
@@ -2845,11 +2837,9 @@ samples/GraphicsDemo/backend/GraphicsDemo.Assets/GraphicsDemo.Assets.csproj
 
 WHEN A LIBRARY OF THIS REPOSITORY CHANGES, the sample does not see it until
 the three packages are built again: publish them from ONE build
-(PACKAGING AND PUBLISHING) and wait until nuget.org serves all three - or,
-ahead of a publish, put that build's three .nupkg files in the package folder
-outside the repository (THE PLATFORM'S PACKAGES) - then set the new version
-in both of the sample's project files, and build and test the sample with
-that folder named. If a crate's version changed, the sample's next build brings
+(PACKAGING AND PUBLISHING) and wait until nuget.org serves all three, then
+set the new version in both of the sample's project files, and build and
+test the sample. If a crate's version changed, the sample's next build brings
 its two marked Cargo.lock files in step by itself and says so (THE
 FIRST-PARTY CRATE, ITS VERSION); check that line in the build's output.
 A crate published AGAIN under the SAME crate version (its content changed

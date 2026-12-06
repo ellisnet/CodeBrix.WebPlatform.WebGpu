@@ -80,7 +80,7 @@
     Every republish of Core means a rebuild and republish of this package against that Core.
   -->
   <ItemGroup>
-    <PackageReference Include="CodeBrix.WebPlatform.Core.ApacheLicenseForever" Version="[1.0.333.404]" />
+    <PackageReference Include="CodeBrix.WebPlatform.Core.ApacheLicenseForever" Version="[1.0.340.542]" />
   </ItemGroup>
 
   <!--

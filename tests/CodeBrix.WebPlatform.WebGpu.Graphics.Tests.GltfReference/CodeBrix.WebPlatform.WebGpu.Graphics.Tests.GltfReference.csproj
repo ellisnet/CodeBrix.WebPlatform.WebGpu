@@ -24,7 +24,7 @@
     <!-- glTF 2.0 reading. -->
     <PackageReference Include="CodeBrix.Graphics3D.Gltf2.MitLicenseForever" Version="1.0.290.996" />
     <!-- Image decoding: model textures become RGBA8 pixels. -->
-    <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.320.279" />
+    <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.340.453" />
   </ItemGroup>
 
   <!--

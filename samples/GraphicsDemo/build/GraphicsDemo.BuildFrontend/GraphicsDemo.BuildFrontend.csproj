@@ -18,7 +18,7 @@
       takes this repository's packages as PACKAGES, never as project references into src/: it
       consumes them exactly as any application does.
     -->
-    <WebPlatformPackageVersion>1.0.333.404</WebPlatformPackageVersion>
+    <WebPlatformPackageVersion>1.0.340.542</WebPlatformPackageVersion>
     <WebGpuPackageVersion>1.0.333.1244</WebGpuPackageVersion>
   </PropertyGroup>
 

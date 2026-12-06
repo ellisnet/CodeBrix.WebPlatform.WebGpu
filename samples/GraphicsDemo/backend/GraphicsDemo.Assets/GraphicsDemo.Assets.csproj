@@ -39,7 +39,7 @@
       Pets colour map decoded here, shown beside the same PNG file decoded in the browser). The models are NOT decoded or
       converted here: their files are served unchanged and the graphics crate's glTF loader reads them in the browser.
     -->
-    <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.320.279" />
+    <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.340.453" />
   </ItemGroup>
 
   <ItemGroup>
