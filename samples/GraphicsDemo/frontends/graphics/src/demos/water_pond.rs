@@ -1,8 +1,7 @@
 //! "Water pond": a pool of simulated water (the graphics crate's `WaveField`, drawn by its
-//! `WaterRenderer` as a `WaterSurface`) over the pool floor of the repository owner's palm
-//! visualizer sample - the pastel glass MOSAIC of an eight-petalled ROSETTE (pool_mosaic.wgsl:
-//! his `hash2`, `petal`, `rosette` and `tesserae`, combined with the grout as his pool's shader
-//! does), drawn ONCE into a mipmapped sRGB texture and laid, unlit, on the pool's floor.
+//! `WaterRenderer` as a `WaterSurface`) over a pool floor that is the pastel glass MOSAIC of an
+//! eight-petalled ROSETTE (pool_mosaic.wgsl: `hash2`, `petal`, `rosette` and `tesserae`, combined
+//! with the grout by `floor_color`), drawn ONCE into a mipmapped sRGB texture and laid, unlit, on the pool's floor.
 //!
 //! The water is stirred by the POINTER (a left drag that starts on the water: `WaveField::stir`
 //! through `WaterSurface::field_point` and the camera's ray) and by seeded RAIN; its walls reflect
@@ -10,9 +9,9 @@
 //! surface refracts the mosaic, lays the caustic net on it, tints it by the depth of a floor that
 //! slopes from shallow to deep, reflects the sky (and, on the screen, the trees on the deck), shows
 //! the sun's glints and the thin-film SHEEN (on in this scene, strength 0.4). THE DEFAULTS of the
-//! controls are the palm pool's own look, derived value by value from his shader (THE PALM POOL'S
-//! LOOK below): the camera straight down, an even floor, his refraction, rain, wave speed and
-//! damping, absorption, caustic net, glints, reflection, sheen and swell, bloom off. The
+//! controls are the scene's REFERENCE LOOK, worked out value by value (THE REFERENCE LOOK below):
+//! the camera straight down, an even floor, its refraction, rain, wave speed and damping,
+//! absorption, caustic net, glints, reflection, sheen and swell, bloom off. The
 //! frame order is the guide's: the floor, walls, deck and models with the sky (pass A), the
 //! sun's shadow map, the scene capture, then the water and the blended parts (pass B), bloom,
 //! tone mapping.
@@ -20,7 +19,7 @@
 //! "Water effects: off" turns every look effect off (no refraction, absorption, caustics,
 //! reflection, glints, sheen, ripples or shore fade): the water then shows the floor exactly as it
 //! is, which is how the mosaic is checked against a CPU rendering of the same rosette functions at
-//! the probe points the read-outs give (canvas position, the palm colour, the colour expected on
+//! the probe points the read-outs give (canvas position, the mosaic colour, the colour expected on
 //! screen after tone mapping). The GPU-vs-CPU panel under the scene steps a small probe field and
 //! its CPU twin (`CpuWaveField`) with the same calls for 200 steps and reads the difference.
 
@@ -35,87 +34,88 @@ use dioxus::prelude::*;
 use crate::demos::kit::Kit;
 use crate::demos::{placed, Control, Demo, DemoFrame, DrawContext, Framing, Readout, Settings};
 
-/// The pool's inside, scene units (x across, z down the top-down view): the palm pool's shape,
-/// 1.75 wide for 1 high, 8 units high.
+/// The pool's inside, scene units (x across, z down the top-down view): 1.75 wide for 1 high,
+/// 8 units high.
 pub const POOL_SIZE: Vec2 = Vec2::new(14.0, 8.0);
 /// The floor texture's size in texels (pool_mosaic.wgsl's RESOLUTION).
 pub const FLOOR_TEXTURE: (u32, u32) = (2800, 1600);
 /// The pool's coping and deck: their top, above the water level (y = 0).
 const DECK_TOP: f32 = 0.12;
-/// The wave field's grid (square cells of 1/32 unit, the palm pool's 448 x 256).
+/// The wave field's grid (448 x 256 square cells of 1/32 unit).
 const FIELD_GRID: (u32, u32) = (448, 256);
 /// The field's steps per clock second (wave speeds up to 3.75 units per second hold).
 const STEPS_PER_SECOND: f32 = 240.0;
 /// Where the island rock stands (x, z) and the radius of the water it takes.
 const ISLAND: (f32, f32, f32) = (5.6, -2.4, 0.55);
-/// The palm pool's sun, as the direction its light travels in this scene (its `toSun`
-/// (-0.35, -0.55, 0.76) in the view's x right, y down, z up is (-0.35, 0.76, -0.55) here).
+/// The sun of the reference look, as the direction its light travels in this scene (a `toSun`
+/// of (-0.35, -0.55, 0.76) in the view's x right, y down, z up is (-0.35, 0.76, -0.55) here).
 const SUN_DIRECTION: Vec3 = Vec3::new(0.35, -0.76, 0.55);
 
-// THE PALM POOL'S LOOK (the defaults of this scene; the owner called his original pool
-// beautiful). Each value is derived from his RippleWebGpuRenderer.cs / RippleRain.cs (palm
-// visualizer sample), whose view is 1 view height = 8 units of this pool (14 x 8, his 1.75 : 1):
-// - refraction (control, 0.95): he moves the floor by `0.07 x slope` view heights = 0.56 units per
-//   unit of slope, with no depth; the library moves it by `refraction x path x slope`; over the
-//   even 0.6-deep floor (control default) that is 0.56 / 0.6 = 0.93 -> 0.95.
-// - rain: 1.6 drops / s (his calm rate), radius 0.008-0.016 view heights = 0.064-0.128 units; his
-//   drop presses `depth 0.18-0.38` into BOTH steps of its frame, and his surface is `0.010 x` the
-//   simulated height in view heights, so the dent is 2 x 0.18-0.38 x 0.010 x 8 = 0.029-0.061 units;
-//   with the wave height (the field's height scale, control) at 2 that is a drop depth of
-//   0.0144-0.0304.
-// - wave speed 1.9 (control): his weights 0.25 / 0.25 move a wave 0.5 cell (1/256 view height) per
+// THE REFERENCE LOOK (the defaults of this scene). Each value is worked out from a reference pool
+// shader and its rain, whose view is 1 view height = 8 units of this pool (14 x 8, 1.75 : 1):
+// - refraction (control, 0.95): the reference moves the floor by `0.07 x slope` view heights =
+//   0.56 units per unit of slope, with no depth; the library moves it by
+//   `refraction x path x slope`; over the even 0.6-deep floor (control default) that is
+//   0.56 / 0.6 = 0.93 -> 0.95.
+// - rain: 1.6 drops / s (a calm rate), radius 0.008-0.016 view heights = 0.064-0.128 units; a
+//   reference drop presses `depth 0.18-0.38` into BOTH steps of its frame, and the reference
+//   surface is `0.010 x` the simulated height in view heights, so the dent is
+//   2 x 0.18-0.38 x 0.010 x 8 = 0.029-0.061 units; with the wave height (the field's height scale,
+//   control) at 2 that is a drop depth of 0.0144-0.0304.
+// - wave speed 1.9 (control): weights 0.25 / 0.25 move a wave 0.5 cell (1/256 view height) per
 //   step at 120 steps / s = 1.875 units / s; damping 0.66 (control): 0.9965 per step, 120 steps /
 //   s = 0.656 kept per second.
-// - water (control "as the palm pool"): his floor is multiplied by (0.74, 0.81, 0.90) and mixed
+// - water (control "reference look"): the floor is multiplied by (0.74, 0.81, 0.90) and mixed
 //   92 : 8 with (0.08, 0.26, 0.46); at the floor's 0.6 depth that is absorption -ln(0.92 x
 //   (0.74, 0.81, 0.90)) / 0.6 = (0.64, 0.49, 0.315) per unit, and turbidity 0.14 / scattering
-//   colour (0.032, 0.104, 0.184) give his 8 % scatter under this scene's sun (key light 3 x its
+//   colour (0.032, 0.104, 0.184) give the 8 % scatter under this scene's sun (key light 3 x its
 //   elevation + the sky, about 2.5).
-// - caustics: his net (`pow(1 - |sin x sin y|, 7)` of `p x 6` view heights) has a cell about 4.2
-//   units across -> scale 0.25 cells / unit (control); he adds `0.18 x light` to colours about 0.6
-//   (+30 %), the library multiplies by `1 + strength x net x exp(-depth / 4) x facing (0.76)` ->
-//   strength 0.45 (control); his warp turns at 0.45-0.55 rad / s -> speed 0.08 cycles / s.
-// - glints: his `pow(R.V, 140) x 1.4` Phong lobe is a Blinn lobe of exponent 560 = GGX alpha
+// - caustics: the reference net (`pow(1 - |sin x sin y|, 7)` of `p x 6` view heights) has a cell
+//   about 4.2 units across -> scale 0.25 cells / unit (control); the reference adds
+//   `0.18 x light` to colours about 0.6 (+30 %), the library multiplies by
+//   `1 + strength x net x exp(-depth / 4) x facing (0.76)` -> strength 0.45 (control); the
+//   reference warp turns at 0.45-0.55 rad / s -> speed 0.08 cycles / s.
+// - glints: a `pow(R.V, 140) x 1.4` Phong lobe is a Blinn lobe of exponent 560 = GGX alpha
 //   sqrt(2 / 562) = 0.06 -> roughness sqrt(0.06) = 0.24 (control); its peak (F 0.02 x D x pi / 4
-//   x key light 3 = 4.2 x sun_glint) equals his 1.4 at sun_glint 0.35.
-// - reflection: his Fresnel is 0.05 straight down (+ 1.6 x steepness^2, at most 0.45); the
-//   library's Schlick is 0.02 x reflectivity -> reflection strength 2.5 (control).
-// - sheen: his `(sheen - 0.45) x (0.10 + 0.9 steep) x 0.5` is the library's formula at strength 1
-//   times the light (about 2.5 here) -> strength 0.4 (control); his `0.6 x` simulated height is 7.5
-//   per unit of surface height; his band `sin(p . (2.2, 1.7))` with p in view heights is scale
+//   x key light 3 = 4.2 x sun_glint) equals 1.4 at sun_glint 0.35.
+// - reflection: the reference Fresnel is 0.05 straight down (+ 1.6 x steepness^2, at most 0.45);
+//   the library's Schlick is 0.02 x reflectivity -> reflection strength 2.5 (control).
+// - sheen: `(sheen - 0.45) x (0.10 + 0.9 steep) x 0.5` is the library's formula at strength 1
+//   times the light (about 2.5 here) -> strength 0.4 (control); a `0.6 x` simulated height is 7.5
+//   per unit of surface height; a band `sin(p . (2.2, 1.7))` with p in view heights is scale
 //   1 / 8 = 0.125.
-// - fine ripples: his swell adds four travelling slopes of 0.25 x 0.045 each (0.045 in all) of
+// - fine ripples: a swell of four travelling slopes of 0.25 x 0.045 each (0.045 in all) of
 //   wavelengths 2 pi / (23, 31, 41, 57) view heights = 2.19, 1.62, 1.23, 0.88 units (the library's
 //   detail has the ratios 1, 0.71, 0.53, 0.37 of its wavelength) at about 0.4 units / s.
-// - camera straight down and bloom off (controls), as his view (no bloom; glints clip at 1).
-/// "as the palm pool": absorption per unit.
-const PALM_ABSORPTION: Vec3 = Vec3::new(0.64, 0.49, 0.315);
-/// "as the palm pool": turbidity.
-const PALM_TURBIDITY: f32 = 0.14;
-/// "as the palm pool": scattering colour.
-const PALM_SCATTERING: Vec3 = Vec3::new(0.032, 0.104, 0.184);
-/// His caustic net's drift (cycles per second).
-const PALM_CAUSTICS_SPEED: f32 = 0.08;
-/// His glints' strength (with roughness 0.24).
-const PALM_SUN_GLINT: f32 = 0.35;
-/// His sheen's band scale and height gain.
-const PALM_SHEEN_SCALE: f32 = 0.125;
-/// His sheen's film change per unit of surface height.
-const PALM_SHEEN_HEIGHT_GAIN: f32 = 7.5;
-/// His swell, as the fine ripples ("Fine ripples" on).
-const PALM_DETAIL: WaterDetail = WaterDetail { strength: 0.045, wavelength: 2.19, speed: 0.4, seed: 1 };
-/// His rain's drop radius (units).
-const PALM_RAIN_RADIUS: (f32, f32) = (0.064, 0.128);
-/// His rain's dent (units of the field; x the wave height 2).
-const PALM_RAIN_DEPTH: (f32, f32) = (0.0144, 0.0304);
+// - camera straight down and bloom off (controls): the reference view (no bloom; glints clip at 1).
+/// "reference look": absorption per unit.
+const LOOK_ABSORPTION: Vec3 = Vec3::new(0.64, 0.49, 0.315);
+/// "reference look": turbidity.
+const LOOK_TURBIDITY: f32 = 0.14;
+/// "reference look": scattering colour.
+const LOOK_SCATTERING: Vec3 = Vec3::new(0.032, 0.104, 0.184);
+/// The caustic net's drift (cycles per second).
+const LOOK_CAUSTICS_SPEED: f32 = 0.08;
+/// The glints' strength (with roughness 0.24).
+const LOOK_SUN_GLINT: f32 = 0.35;
+/// The sheen's band scale.
+const LOOK_SHEEN_SCALE: f32 = 0.125;
+/// The sheen's film change per unit of surface height.
+const LOOK_SHEEN_HEIGHT_GAIN: f32 = 7.5;
+/// The swell, as the fine ripples ("Fine ripples" on).
+const LOOK_DETAIL: WaterDetail = WaterDetail { strength: 0.045, wavelength: 2.19, speed: 0.4, seed: 1 };
+/// The rain's drop radius (units).
+const LOOK_RAIN_RADIUS: (f32, f32) = (0.064, 0.128);
+/// The rain's dent (units of the field; x the wave height 2).
+const LOOK_RAIN_DEPTH: (f32, f32) = (0.0144, 0.0304);
 
-/// The pointer's stirring: twice the library's default drop and wake (the palm pool's hands
-/// rocked its water hard).
+/// The pointer's stirring: twice the library's default drop and wake, so a drag rocks the water
+/// hard.
 const STIR: WaveStir = WaveStir { drop: WaveDrop { position: Vec2::ZERO, radius: 0.14, depth: 0.08 }, wake: WaveWake { position: Vec2::ZERO, radius: 0.15, strength: 0.16, bob: 0.0, bob_rate: 1.2 } };
 
 /// The controls.
 pub const CONTROLS: &[Control] = &[
-    Control::Choice { key: "view", label: "Camera", options: &[("above the pool, tilted (orbit freely)", 0.0), ("straight down, as the palm pool", 1.0)], default: 1.0 },
+    Control::Choice { key: "view", label: "Camera", options: &[("above the pool, tilted (orbit freely)", 0.0), ("straight down (reference look)", 1.0)], default: 1.0 },
     Control::Choice { key: "drag", label: "Left drag", options: &[("stirs the water (when it starts on the water)", 0.0), ("orbits the camera", 1.0)], default: 0.0 },
     Control::Slider { key: "rain", label: "Rain (drops / s)", min: 0.0, max: 20.0, step: 0.2, default: 1.6 },
     Control::Slider { key: "wave-speed", label: "Wave speed", min: 0.3, max: 3.5, step: 0.1, default: 1.9 },
@@ -123,7 +123,7 @@ pub const CONTROLS: &[Control] = &[
     Control::Slider { key: "wave-height", label: "Wave height (the field's height scale)", min: 0.5, max: 4.0, step: 0.1, default: 2.0 },
     Control::Slider { key: "refraction", label: "Refraction", min: 0.0, max: 1.0, step: 0.05, default: 0.95 },
     Control::Choice { key: "floor", label: "Floor", options: &[("sloping 0.3 to 1.2 deep", 0.0), ("even, 0.6 deep", 1.0), ("sloping 0.3 to 2 deep", 2.0)], default: 1.0 },
-    Control::Choice { key: "water", label: "Water (absorption, depth tint)", options: &[("clear pool", 0.0), ("library default", 1.0), ("murky", 2.0), ("as the palm pool", 3.0)], default: 3.0 },
+    Control::Choice { key: "water", label: "Water (absorption, depth tint)", options: &[("clear pool", 0.0), ("library default", 1.0), ("murky", 2.0), ("reference look", 3.0)], default: 3.0 },
     Control::Slider { key: "caustics", label: "Caustics strength", min: 0.0, max: 1.5, step: 0.05, default: 0.45 },
     Control::Slider { key: "caustics-scale", label: "Caustics scale", min: 0.2, max: 4.0, step: 0.05, default: 0.25 },
     Control::Slider { key: "roughness", label: "Glint sharpness (roughness, lower = sharper)", min: 0.02, max: 0.3, step: 0.01, default: 0.24 },
@@ -140,15 +140,15 @@ pub const CONTROLS: &[Control] = &[
 
 /// What to look at.
 pub const LEGEND: &[&str] = &[
-    "The owner's mosaic rosette (eight pastel glass petals, gold outlines and ring, cream heart, sea glass) seen through the water: crisp in the shallows, deeper in colour toward the deep end.",
+    "A mosaic rosette (eight pastel glass petals, gold outlines and ring, cream heart, sea glass) seen through the water: crisp in the shallows, deeper in colour toward the deep end.",
     "Drag across the water: rings spread at a steady speed, bounce off the walls and the island, and fade; the tiles wobble under them and not where the water is still. Light rain keeps it alive.",
-    "A caustic net drifts on the floor and gathers under the crests; the sky (and, tilted, the trees) show in the water; sun glints sparkle (bloom is a switch, off as in the palm pool); the thin-film sheen shimmers on the slopes.",
-    "The defaults are the palm pool's look, worked out from its shader: straight down, refraction 0.95 over an even floor, its rain, waves, colour, caustics, glints, reflection and sheen.",
+    "A caustic net drifts on the floor and gathers under the crests; the sky (and, tilted, the trees) show in the water; sun glints sparkle (bloom is a switch, off in the reference look); the thin-film sheen shimmers on the slopes.",
+    "The defaults are the reference look, worked out value by value: straight down, refraction 0.95 over an even floor, its rain, waves, colour, caustics, glints, reflection and sheen.",
     "Pause freezes everything exactly. \"Calm the water\" flattens the field. 4x and Off look the same apart from smoother edges.",
 ];
 
 /// The probe points of the mosaic check: the read-out's key and the point relative to the
-/// rosette's centre, in the palm pool's units (the floor's height is 1): the heart, the middle of
+/// rosette's centre, in floor units (the floor's height is 1): the heart, the middle of
 /// one petal of each colour, the sea glass outside the ring, and the gold ring at eight angles (a
 /// grout line can run along the ring at any one of them).
 pub const PROBES: [(&str, Vec2); 14] = [
@@ -211,7 +211,7 @@ fn depth_at(choice: f32, x: f32) -> f32 {
     }
 }
 
-/// A point of the floor in the palm pool's units (0..1.75 across, 0..1 down) in the world.
+/// A point of the floor in floor units (0..1.75 across, 0..1 down) in the world.
 fn floor_point(choice: f32, p: Vec2) -> Vec3 {
     let x = p.x / (POOL_SIZE.x / POOL_SIZE.y) * POOL_SIZE.x - POOL_SIZE.x * 0.5;
     let z = p.y * POOL_SIZE.y - POOL_SIZE.y * 0.5;
@@ -288,8 +288,8 @@ fn tile_pixels(size: u32) -> Vec<u8> {
     pixels
 }
 
-/// The rosette's colour at a point relative to its centre, on the CPU: the palm pool's `rosette`
-/// function, line for line (for the mosaic check's expected colours).
+/// The rosette's colour at a point relative to its centre, on the CPU: pool_mosaic.wgsl's
+/// `rosette` function, line for line (for the mosaic check's expected colours).
 pub fn rosette_cpu(q: Vec2) -> Vec3 {
     let palette = [Vec3::new(0.92, 0.50, 0.64), Vec3::new(0.98, 0.64, 0.36), Vec3::new(0.60, 0.48, 0.90), Vec3::new(0.40, 0.80, 0.66)];
     let gold = Vec3::new(0.80, 0.58, 0.18);
@@ -358,20 +358,20 @@ impl WaterPondDemo {
                 look.turbidity = 0.4;
             }
             3 => {
-                look.absorption = PALM_ABSORPTION;
-                look.turbidity = PALM_TURBIDITY;
-                look.scattering_color = PALM_SCATTERING;
+                look.absorption = LOOK_ABSORPTION;
+                look.turbidity = LOOK_TURBIDITY;
+                look.scattering_color = LOOK_SCATTERING;
             }
             _ => {}
         }
-        look.caustics = (s.get("caustics") > 0.0).then(|| WaterCaustics { strength: s.get("caustics"), scale: s.get("caustics-scale"), speed: PALM_CAUSTICS_SPEED, ..WaterCaustics::default() });
+        look.caustics = (s.get("caustics") > 0.0).then(|| WaterCaustics { strength: s.get("caustics"), scale: s.get("caustics-scale"), speed: LOOK_CAUSTICS_SPEED, ..WaterCaustics::default() });
         look.roughness = s.get("roughness");
         look.refraction = s.get("refraction");
         look.reflectivity = s.get("reflectivity");
-        look.sun_glint = PALM_SUN_GLINT;
+        look.sun_glint = LOOK_SUN_GLINT;
         look.screen_reflections = s.on("ssr");
-        look.sheen = WaterSheen { strength: s.get("sheen"), scale: PALM_SHEEN_SCALE, height_gain: PALM_SHEEN_HEIGHT_GAIN, ..WaterSheen::default() };
-        let mut detail = PALM_DETAIL;
+        look.sheen = WaterSheen { strength: s.get("sheen"), scale: LOOK_SHEEN_SCALE, height_gain: LOOK_SHEEN_HEIGHT_GAIN, ..WaterSheen::default() };
+        let mut detail = LOOK_DETAIL;
         if !s.on("detail") {
             detail.strength = 0.0;
         }
@@ -415,7 +415,7 @@ impl Demo for WaterPondDemo {
         let graphics = kit.graphics.clone();
         self.graphics = Some(graphics.clone());
         let e = |e: GraphicsException| e.to_string();
-        // THE FLOOR: the owner's mosaic, drawn once, unlit (the pool shows its glass colours).
+        // THE FLOOR: the mosaic, drawn once, unlit (the pool shows its glass colours).
         let texture = mosaic_texture(&graphics).map_err(e)?;
         let sampler = graphics.create_sampler(&SamplerDescription { mipmap_filter: wgpu::MipmapFilterMode::Linear, max_anisotropy: 8, ..SamplerDescription::linear_clamp() });
         let meshes = graphics.create_mesh_renderer().map_err(e)?;
@@ -482,7 +482,7 @@ impl Demo for WaterPondDemo {
         }
         if let Some(field) = self.field.as_mut() {
             let rate = settings.get("rain");
-            field.set_rain((rate > 0.0).then_some(WaveRain { rate, radius: PALM_RAIN_RADIUS, depth: PALM_RAIN_DEPTH, area: None, seed: 1 }));
+            field.set_rain((rate > 0.0).then_some(WaveRain { rate, radius: LOOK_RAIN_RADIUS, depth: LOOK_RAIN_DEPTH, area: None, seed: 1 }));
             self.speed_message = match field.set_wave_speed(settings.get("wave-speed")) {
                 Ok(()) => "accepted".to_string(),
                 Err(error) => error.to_string(),
@@ -503,7 +503,7 @@ impl Demo for WaterPondDemo {
             sun_shadows: SunShadowSettings::covering(Vec3::new(-17.0, -2.5, -13.0), Vec3::new(17.0, 7.0, 13.0)),
             ..SceneLighting::default()
         };
-        // The mosaic check's probe points: where each lies on the canvas, the palm colour there
+        // The mosaic check's probe points: where each lies on the canvas, the mosaic colour there
         // and the colour expected on screen with the water's effects off (sRGB decoded by the
         // texture, the Khronos PBR Neutral curve at exposure 1, sRGB encoded).
         self.probes.clear();
@@ -511,11 +511,11 @@ impl Demo for WaterPondDemo {
             let p = q + Vec2::new(POOL_SIZE.x / POOL_SIZE.y * 0.5, 0.5);
             let world = floor_point(self.floor_choice, p);
             let at = frame.camera.world_to_canvas(world, frame.css.0, frame.css.1);
-            let palm = rosette_cpu(q);
-            let linear = Vec3::new(decode(palm.x), decode(palm.y), decode(palm.z));
+            let mosaic = rosette_cpu(q);
+            let linear = Vec3::new(decode(mosaic.x), decode(mosaic.y), decode(mosaic.z));
             let shown = ToneMapper::map(linear, ToneMapOperator::KhronosPbrNeutral, 1.0);
             let shown = Vec3::new(encode(shown.x), encode(shown.y), encode(shown.z));
-            self.probes.push(Readout::new(key, "Mosaic probe: canvas x,y (CSS px); palm colour; expected on screen with the effects off", format!("{:.1},{:.1};{};{}", at.x, at.y, bytes(palm), bytes(shown))));
+            self.probes.push(Readout::new(key, "Mosaic probe: canvas x,y (CSS px); mosaic colour; expected on screen with the effects off", format!("{:.1},{:.1};{};{}", at.x, at.y, bytes(mosaic), bytes(shown))));
         }
         Ok(())
     }
@@ -585,8 +585,8 @@ impl Demo for WaterPondDemo {
 
     fn place_camera(&mut self, _time: f64, settings: &Settings, camera: &mut Camera) {
         if settings.get("view") >= 0.5 {
-            // Straight down over the pool's middle, the screen's up toward -Z: the palm pool's
-            // view (its picture's top is the floor texture's first row).
+            // Straight down over the pool's middle, the screen's up toward -Z: the reference view
+            // (the picture's top is the floor texture's first row).
             camera.position = Vec3::new(0.0, 9.6, 0.0);
             camera.target = Vec3::ZERO;
             camera.up = Vec3::NEG_Z;

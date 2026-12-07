@@ -1,14 +1,13 @@
-//! "images" (AnimationDemoApp's ImageScene): pictures as elements. Pictures painted in code (a
+//! "images": pictures as elements. Pictures painted in code (a
 //! landscape, a round emblem with a transparent surround, a 13 x 11 pixel heart - pictures.rs)
-//! and ONE PICTURE DECODED ON THE BACKEND (the Kenney "Cube Pets" colour map, sent as pixels -
-//! the C# scene's "encoded bytes" source, whose decoding stays on the backend here). Top: the
+//! and ONE PICTURE DECODED ON THE BACKEND (the Kenney "Cube Pets" colour map, sent as pixels).
+//! Top: the
 //! landscape turning and scaling through its transform while its opacity pulses; a slow zoom and
 //! pan made by rebuilding an ImageShape with a moving source rectangle; a tint bound to a colour
 //! track (day, dusk, night). Bottom: the tiny heart drawn large with nearest and with bilinear
 //! sampling, the backend's picture between them (decoded on the backend, and as a PNG file and a JPEG file decoded by the crate); emblems over transparency (on a checkerboard)
-//! in a group that turns, one appearing at 2 s (a time window). The C# scene exports the emblem
-//! panel from a second session; here the turning group sits inside a still group whose mask
-//! keeps it to the panel.
+//! in a group that turns, one appearing at 2 s (a time window). The turning group sits inside a
+//! still group whose mask keeps it to the panel.
 
 use codebrix_webgpu_animation::animation::{ColorTrack, EasingKind, TrackLoopMode};
 use codebrix_webgpu_animation::effects::DrawingMask;

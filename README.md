@@ -162,6 +162,9 @@ The NuGet packages include `AGENT-README.txt`, a complete API reference and usag
 Additional sample code and usage examples are available in the test projects:
 https://github.com/ellisnet/CodeBrix.WebPlatform.WebGpu/tree/main/tests
 
+Blueprints - how-to recipes drawn from the GraphicsDemo sample application, one file per topic, each with the code and the file it came from - start at `BLUEPRINTS-Index.md` in the repository:
+https://github.com/ellisnet/CodeBrix.WebPlatform.WebGpu/blob/main/BLUEPRINTS-Index.md
+
 ## License
 
 CodeBrix.WebPlatform.WebGpu is licensed under the Apache License 2.0 - see the

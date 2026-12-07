@@ -1,4 +1,4 @@
-//! "sprites" (AnimationDemoApp's SpriteScene): sprites from sheets GENERATED in code - a
+//! "sprites": sprites from sheets GENERATED in code - a
 //! bouncing-ball sheet of eight 96 x 96 cells and a pixel-art flame of twelve 16 x 24 cells (see
 //! pictures.rs). Top: the ball sheet itself, the loop's current cell outlined. Middle: the sheet
 //! played by time as a loop, a ping-pong and a "hold" (it waits, plays once and stops), and one
@@ -19,7 +19,7 @@ use crate::demo::pictures::{ball_sheet, flame_sheet};
 use crate::demo::{create_frame_session, label, DemoScene, ACCENT, DIM, INK};
 
 const TITLE: &str = "Sprites from generated sheets";
-const DESCRIPTION: &str = "ImageSource.FromRgba, SpriteSheet.FromGrid, SpriteShape (fps, Loop/PingPong/Hold, FrameIndex, PlaybackStartTime, Tint, sampling)";
+const DESCRIPTION: &str = "ImageSource::from_rgba, SpriteSheet::from_grid, SpriteShape (fps, Loop/PingPong/Hold, FrameIndex, a start time, Tint, sampling)";
 const CELL: f32 = 96.0;
 
 pub struct SpriteScene {

@@ -1,4 +1,4 @@
-//! "water-ripples" (water A1 + A2, Not in C#): a pool floor MADE IN CODE (grout, two blues of
+//! "water-ripples": a pool floor MADE IN CODE (grout, two blues of
 //! tiles, a dark lane line, a ring of cream discs and a small rosette of coloured petals in the
 //! middle) seen THROUGH WATER: the floor's layer carries a `WaterRefraction` whose source is a
 //! `RippleField` over the pool - three seeded opening drops, seeded RAIN, a gentle SWELL and WALLS
@@ -60,7 +60,7 @@ const LEGEND: &[&str] = &[
     "Rain keeps rings coming; the swell sways the whole floor gently; glints sparkle on ring slopes facing the light; a pale caustic net drifts over the tiles, brighter under crests.",
     "DRAG THE SCENE TIME BACK before a stone: its ring is gone. Forward again: the SAME ring, pixel for pixel - the water is a function of time. Pause freezes everything; a stone dropped while paused rings when the clock runs.",
     "The leaf lies on top of the water (not refracted) and rides it through the field's CPU twin. Refraction strength 0 with shading 0 and no glints or caustics draws the floor as without water (a few anti-aliased edge pixels apart).",
-    "For the owner's eye (library defaults): strength 12, shading 0.3, light 225 / 45, glints 0.8 / 80, caustics 0.5 / 0.02 / focus 0.5, rings speed 90 / wavelength 16 / 3 rings / decay 1.8, rain 2 / s; the ring height is 1.5 here (library 1), so the rings read.",
+    "Library defaults, to judge by eye: strength 12, shading 0.3, light 225 / 45, glints 0.8 / 80, caustics 0.5 / 0.02 / focus 0.5, rings speed 90 / wavelength 16 / 3 rings / decay 1.8, rain 2 / s; the ring height is 1.5 here (library 1), so the rings read.",
 ];
 
 /// The opening drops (so the pool moves from the first second): place across / down the pool,

@@ -6,9 +6,8 @@ namespace GraphicsDemo.Assets.BuiltModels;
 
 /// <summary>
 /// The ground of the Viewer scene, BUILT IN CODE (no asset file): a 180 x 180 grass-green plane (reaching nearly to the
-/// horizon) facing up, one quad with a rough, non-metallic material - the desktop model viewer's ground. It is made
-/// directly as model data (the Graphics package's types), exactly as the glTF loader reads the desktop viewer's ground
-/// document (four vertices with an upward normal and no texture coordinates, one node, one material), and written by
+/// horizon) facing up, one quad with a rough, non-metallic material. It is made directly as model data (the Graphics
+/// package's types), exactly as the glTF loader would read a glTF document of that ground (four vertices with an upward normal and no texture coordinates, one node, one material), and written by
 /// ModelDataWriter; the frontend loads it with the graphics crate's blob reader.
 /// </summary>
 public static class GroundModel

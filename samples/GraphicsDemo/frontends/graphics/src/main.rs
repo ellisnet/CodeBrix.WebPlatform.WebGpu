@@ -1,9 +1,9 @@
 //! The graphics application of the GraphicsDemo sample, served below /graphics. It asks the
 //! browser for a WebGPU adapter and device (WebGPU only: no WebGL fallback) through the
 //! codebrix-webgpu crate - with `timestamp-query` where the browser grants it, for the GPU timer
-//! of the "More" scene - then shows one of eighteen SCENES, chosen with the buttons at the top:
+//! of the "More" scene - then shows one of its SCENES, chosen with the buttons at the top:
 //!
-//! - "Viewer" (the first, shown when the page opens): the desktop model viewer's complete scene -
+//! - "Viewer" (the first, shown when the page opens): a complete model-viewer scene -
 //!   its ground, static props and animated actors (the chest, the animals and the Avian, each
 //!   instance played by the graphics crate's AnimationPlayer on the page's clock), the kits' .glb
 //!   files the backend serves unchanged, fetched through the generated client's `_bytes` calls and
@@ -11,7 +11,7 @@
 //!   blob of a model the backend builds in code, drawn by the ModelRenderer with physically
 //!   based shading under the viewer's orbit camera, lit by image-based light from its procedural
 //!   sky (or from an HDR panorama the backend serves), with the skybox, rendered through an HDR
-//!   target and tone mapped; `?ldr` and `?no-skybox` are the desktop viewer's switches
+//!   target and tone mapped; `?ldr` and `?no-skybox` switch the HDR path and the skybox off
 //!   (viewer_scene.rs, viewer.rs).
 //! - "Layers": one canvas with TWO LAYERS on ONE clock: a triangle (triangle.rs), and
 //!   over it a translucent (or, with a button, solid) square (overlay.rs) that knows nothing of
@@ -61,7 +61,7 @@
 //!   system, picking and world-to-canvas labels, multisampling (1 or 4 samples, switched while
 //!   the page runs, beside a second canvas held at 1; the HDR path and the direct path over a
 //!   layer below), level of detail with a fade band, and water (a simulated wave field over the
-//!   owner's mosaic rosette pool floor, stirred by the pointer and rain; open-water waves on a lake
+//!   mosaic rosette pool floor, stirred by the pointer and rain; open-water waves on a lake
 //!   with a floating barrel and a wake), each with its controls, read-outs and the frame timer's
 //!   timings.
 //!

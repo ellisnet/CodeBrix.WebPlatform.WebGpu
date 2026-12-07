@@ -2,11 +2,9 @@
 //! reaches the crate, both shown here: (1) from the BACKEND, decoded there with CodeBrix.Imaging
 //! and sent as pixels (the generated `cube_pets_colormap_bytes` call; the sample's pixel form:
 //! width and height as two little-endian u32, then straight RGBA) - kept by `set_backend_picture`
-//! for the scenes; (2) made in the frontend's own code as RGBA bytes, as the C# demo paints its
-//! pictures in code (a landscape, an emblem, pixel art, a ball sheet, a flame sheet). The C#
-//! scenes paint with the pixel planes and their noise (a later step of the crate); these paint
-//! with plain loops and a small value noise of the sample's own, so the pictures look alike but
-//! are not the same pixels.
+//! for the scenes; (2) made in the frontend's own code as RGBA bytes (a landscape, an emblem,
+//! pixel art, a ball sheet, a flame sheet), painted with plain loops and a small value noise of
+//! the sample's own.
 
 use std::cell::RefCell;
 
@@ -140,8 +138,7 @@ pub fn fractal(x: f64, y: f64, seed: u64, octaves: u32) -> f64 {
     sum / total
 }
 
-/// The "images" scene's landscape: a sky gradient, a sun, two rows of noisy hills (C#
-/// ImageScene.PaintLandscape's design).
+/// The "images" scene's landscape: a sky gradient, a sun, two rows of noisy hills.
 pub fn landscape(width: usize, height: usize) -> ImageSource {
     let mut p = Paint::new(width, height);
     for y in 0..height {
@@ -161,7 +158,7 @@ pub fn landscape(width: usize, height: usize) -> ImageSource {
     ImageSource::from_rgba_vec(p.to_rgba(), width as u32, height as u32).unwrap()
 }
 
-/// The round emblem: rings of colour, a soft edge fading to transparent (C# PaintEmblem).
+/// The round emblem: rings of colour, a soft edge fading to transparent.
 pub fn emblem(size: usize) -> ImageSource {
     let mut p = Paint::new(size, size);
     let c = size as f32 / 2.0;
@@ -179,7 +176,7 @@ pub fn emblem(size: usize) -> ImageSource {
 
 const HEART_MAP: [&str; 11] = ["..XXX...XXX..", ".XoowX.XoooX.", "XoowwoXoooooX", "XoowooooooooX", "XoooooooooooX", ".XoooooooooX.", "..XoooooooX..", "...XoooooX...", "....XoooX....", ".....XoX.....", "......X......"];
 
-/// The 13 x 11 pixel-art heart (C# PaintPixelArt): outline, fill, highlight, transparent surround.
+/// The 13 x 11 pixel-art heart: outline, fill, highlight, transparent surround.
 pub fn pixel_heart() -> ImageSource {
     let mut rgba = Vec::new();
     for row in HEART_MAP {
@@ -196,7 +193,7 @@ pub fn pixel_heart() -> ImageSource {
 }
 
 /// The "sprites" scene's ball sheet: eight 96 x 96 cells of a ball bouncing on a floor, squashed at
-/// the bottom, with its shadow (C# SpriteScene.BuildBallSheet's design, rasterised here).
+/// the bottom, with its shadow.
 pub fn ball_sheet() -> ImageSource {
     const CELL: usize = 96;
     let mut p = Paint::new(CELL * 8, CELL);
@@ -225,7 +222,7 @@ pub fn ball_sheet() -> ImageSource {
 }
 
 /// The pixel-art flame: twelve 16 x 24 cells of noise rising with time, shaped into a flame and
-/// coloured by a ramp (C# SpriteScene.BuildFlameSheet's design).
+/// coloured by a ramp.
 pub fn flame_sheet() -> ImageSource {
     const W: usize = 16;
     const H: usize = 24;
@@ -247,8 +244,8 @@ pub fn flame_sheet() -> ImageSource {
     ImageSource::from_rgba_vec(rgba, (W * FRAMES) as u32, H as u32).unwrap()
 }
 
-/// The dissolve's alpha mask: noise normalised to 0..1, a threshold applied (C#'s per-frame
-/// plane), as a white picture whose alpha is the mask - drawn on a hidden layer that is the
+/// The dissolve's alpha mask: noise normalised to 0..1, a threshold applied, as a white picture
+/// whose alpha is the mask - drawn on a hidden layer that is the
 /// dissolving layer's matte.
 pub struct DissolveNoise {
     width: usize,
@@ -273,7 +270,7 @@ impl DissolveNoise {
     }
 }
 
-/// C#'s DemoScene.PingPong: 0 up to 1 and back every period, eased at both ends.
+/// 0 up to 1 and back every period, eased at both ends.
 pub fn ping_pong(seconds: f64, period: f64) -> f64 {
     let phase = (seconds % period) / period;
     Easing::sine_in_out(if phase < 0.5 { 2.0 * phase } else { 2.0 - 2.0 * phase })

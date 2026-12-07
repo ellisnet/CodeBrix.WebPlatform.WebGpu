@@ -29,6 +29,9 @@ public static class Program
 {
     private const string Url = "http://localhost:5220";
 
+    /// <summary>The frontends' cargo feature that switches on hot reload for <c>serve</c>.</summary>
+    public const string DevToolsFeature = "devtools";
+
     private const string Usage = """
         Usage: dotnet run --project build/GraphicsDemo.BuildFrontend -- <command>
 
@@ -124,6 +127,9 @@ public static class Program
         {
             BackendProjectPath = BackendProject(root),
             CrateMode = CrateMode.PlatformCratesOnly,
+            // `serve` builds with the frontends' devtools feature (dioxus/devtools: hot reload);
+            // build and run never enable it.
+            ServeFeatures = { DevToolsFeature },
             Output = output,
         };
         options.Applications.Add(new FrontendApplicationOptions { Name = "graphics", FrontendDirectory = Path.Combine(root, "frontends", "graphics"), WasmSplit = false });

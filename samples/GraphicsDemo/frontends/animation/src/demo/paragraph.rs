@@ -1,4 +1,4 @@
-//! "paragraph" (AnimationDemoApp's ParagraphScene): one text laid out four times by the layout
+//! "paragraph": one text laid out four times by the layout
 //! engine - wrapped to a column and aligned left, centre, right and justified - with each line's
 //! baseline and the column box drawn from the layout's line metrics; below, a box whose width
 //! breathes: the text re-wraps every frame, is limited to two lines, ends in an ellipsis after the
@@ -13,7 +13,7 @@ use crate::demo::pictures::ping_pong;
 use crate::demo::{create_frame_session, label, DemoScene, ACCENT, DIM, INK};
 
 const TITLE: &str = "Paragraphs: wrapping, alignment, trimming";
-const DESCRIPTION: &str = "TextLayoutEngine: MaxWidth wrapping, line breaks, Left/Center/Right/Justify, line metrics, ellipsis, vertical alignment";
+const DESCRIPTION: &str = "TextLayoutEngine: max_width wrapping, line breaks, Left/Center/Right/Justify, line metrics, ellipsis, vertical alignment";
 const TEXT: &str = "Text blocks wrap at spaces and hyphens, keep explicit line breaks, and align each line within the column. Every line reports its top, height, baseline and width,\nso guides like these come straight from the layout.";
 const TRIMMED: &str = "When the box is too small the last kept line ends in an ellipsis, cut after the last whole word that fits, and the lines stay centred vertically in the box however wide it is.";
 
@@ -40,7 +40,7 @@ impl ParagraphScene {
                 }
                 blocks.push(TextBlockShape::new(layout, x, y, Some(INK)).unwrap());
             }
-            label(guides, fonts, "MaxWidth animates; MaxLines = 2, TextTrimming.WordEllipsis, MaxHeight 120 with TextVerticalAlign.Center", 40.0, 470.0, 13.0, DIM, TextAlign::Left);
+            label(guides, fonts, "max_width animates; max_lines = 2, TextTrimming::WordEllipsis, max_height 120 with TextVerticalAlign::Center", 40.0, 470.0, 13.0, DIM, TextAlign::Left);
         }
         let text = session.add_layer("Text", INK);
         for b in blocks {

@@ -1,4 +1,4 @@
-//! "kerning" (AnimationDemoApp's KerningScene): the same words drawn with the font's kerning (the
+//! "kerning": the same words drawn with the font's kerning (the
 //! default) and without it, one above the other, with each line's measured width; then a tracked
 //! (letter-spaced) line whose tracking eases in and out - shaped as one run with the tracking
 //! added between its glyphs, so it stays kerned - beside the same line unkerned.

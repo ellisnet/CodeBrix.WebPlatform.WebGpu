@@ -1,4 +1,4 @@
-//! "effects-follow" (AnimationDemoApp's EffectsFollowScene): effects follow scale and camera. A
+//! "effects-follow": effects follow scale and camera. A
 //! tabletop under a camera that zooms in and out and rolls a little: every shadow and glow grows
 //! and shrinks with it, in proportion to the objects. Two cards spin: the left one's shadow is
 //! ShadowDirection::FixedInScene (the light stays put, the shadow always falls the same way and

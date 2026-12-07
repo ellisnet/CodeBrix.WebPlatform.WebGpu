@@ -1,4 +1,4 @@
-//! "morph" (AnimationDemoApp's MorphScene): one PathMorph per step - circle, star, heart, rounded
+//! "morph": one PathMorph per step - circle, star, heart, rounded
 //! square, circle - each a PathShape with a radial gradient fill and an outline whose
 //! MorphFraction is bound to a track, shown in its own time window; and a countdown 3, 2, 1, 0
 //! from the GLYPH OUTLINES of the bundled font (TextShape::get_outline) morphing into each other,
@@ -19,7 +19,7 @@ use crate::demo::kit::{disc, floats, L};
 use crate::demo::{create_frame_session, label, DemoScene, DIM, INK};
 
 const TITLE: &str = "Path morphing";
-const DESCRIPTION: &str = "PathMorph (contours paired, resampled by length, best start and direction), PathShape.MorphFraction, TextShape.GetOutline";
+const DESCRIPTION: &str = "PathMorph (contours paired, resampled by length, best start and direction), AnimatedProperty::MorphFraction, TextShape::get_outline";
 const STEP: f64 = 2.0;
 
 pub struct MorphScene {

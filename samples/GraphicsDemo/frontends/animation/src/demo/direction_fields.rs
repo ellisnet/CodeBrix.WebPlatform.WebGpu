@@ -1,4 +1,4 @@
-//! "direction-fields" (painterly P2, drawn with P1's GPU stroke sets; Not in C#): strokes laid
+//! "direction-fields" (drawn with GPU stroke sets): strokes laid
 //! along a DIRECTION FIELD three ways. Panel 1, STRUCTURE: a picture made in code (concentric rings
 //! and an oval face with a nose line) - `DirectionField::from_picture`, blended with a noise field
 //! where the structure is weak, and a DETAIL MAP (`DetailMap::from_picture_edges`) that puts a band

@@ -1,11 +1,10 @@
-//! "ownership" (AnimationDemoApp's OwnershipScene): forty brushstrokes and three circles drifting
+//! "ownership": forty brushstrokes and three circles drifting
 //! over a 560 x 420 drawing, the ownership map exported every frame (hard-edged pixel rule, the last
 //! painted wins; dark where nothing covers a pixel) and coloured one colour per element; on the
-//! right the map after FillUnowned with the seams between owners (CreateBoundaryPlane) blended
-//! in. The MAPS are computed on the CPU every frame at the C# demo's own size (export and
-//! fill_unowned, exact); the COLOURING and the SEAMS run on the GPU (OwnershipShape: the map goes
-//! up as a picture of owner numbers with the colours beside it) - colouring two whole maps on the
-//! CPU every frame (C#'s ApplyColors, CreateBoundaryPlane, BlendColor) did not hold 60 fps here.
+//! right the map after fill_unowned with the seams between owners blended in. The MAPS are
+//! computed on the CPU every frame at 560 x 420 (export and fill_unowned, exact); the COLOURING
+//! and the SEAMS run on the GPU (OwnershipShape: the map goes up as a picture of owner numbers with
+//! the colours beside it) - colouring two whole maps on the CPU every frame does not hold 60 fps.
 
 use codebrix_webgpu_animation::planes::DrawingRandom;
 use codebrix_webgpu_animation::rendering::VectorScene;

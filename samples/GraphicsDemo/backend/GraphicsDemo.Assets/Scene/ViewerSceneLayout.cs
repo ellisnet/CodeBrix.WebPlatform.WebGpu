@@ -5,7 +5,7 @@ using System.Numerics;
 namespace GraphicsDemo.Assets.Scene;
 
 /// <summary>
-/// The layout of the Viewer scene, taken from the desktop model viewer (its scene and renderer): the ground, the
+/// The layout of the Viewer scene: the ground, the
 /// animated actors (the chest in the middle, eight animals - four walking a ring, four standing closer in and
 /// cross-fading through a routine - and the Avian circling overhead), the static props around the edge, and the camera
 /// and lighting values.
@@ -18,16 +18,16 @@ public static class ViewerSceneLayout
     /// <summary>How long a cross-fade between two clips of a routine takes, in seconds.</summary>
     public const float CrossFadeSeconds = 0.4f;
 
-    /// <summary>The animals, in the desktop viewer's order (the even ones walk, the odd ones stand).</summary>
+    /// <summary>The animals, in the scene's order (the even ones walk, the odd ones stand).</summary>
     public static IReadOnlyList<string> Animals { get; } = new[] { "animal-cat", "animal-dog", "animal-fox", "animal-pig", "animal-cow", "animal-panda", "animal-penguin", "animal-bunny" };
 
     /// <summary>The routine the standing animals cross-fade through.</summary>
     public static IReadOnlyList<string> Routine { get; } = new[] { "idle", "dance", "eat", "gesture-positive", "idle", "dance" };
 
-    /// <summary>The animated actors in the desktop viewer's order: the chest, the eight animals, the Avian.</summary>
+    /// <summary>The animated actors in the scene's order: the chest, the eight animals, the Avian.</summary>
     public static IReadOnlyList<ViewerActor> Actors { get; } = CreateActors();
 
-    /// <summary>The static props, in the desktop viewer's order.</summary>
+    /// <summary>The static props, in the scene's order.</summary>
     public static IReadOnlyList<ViewerProp> Props { get; } = new[]
     {
         new ViewerProp("tree", 0.3f, 10.5f, 2.6f), new ViewerProp("tree-tall", 0.9f, 11.5f, 2.6f), new ViewerProp("tree-autumn", 1.6f, 10f, 2.8f), new ViewerProp("tree", 2.3f, 11f, 2.4f),
@@ -71,7 +71,7 @@ public static class ViewerSceneLayout
     /// <summary>The sun's light colour (linear).</summary>
     public static Vector3 LightColor => new Vector3(1f, 0.95f, 0.86f);
 
-    /// <summary>The procedural sky's zenith colour (linear): the desktop viewer's late-morning sky.</summary>
+    /// <summary>The procedural sky's zenith colour (linear): a late-morning sky.</summary>
     public static Vector3 SkyZenithColor => new Vector3(0.14f, 0.32f, 0.70f);
 
     /// <summary>The procedural sky's horizon colour (linear).</summary>
@@ -120,7 +120,7 @@ public static class ViewerSceneLayout
         return names;
     }
 
-    /// <summary>The actors exactly as the desktop viewer's scene adds them.</summary>
+    /// <summary>The actors: the chest, the eight animals and the Avian, with their clips, offsets and motions.</summary>
     private static ViewerActor[] CreateActors()
     {
         List<ViewerActor> actors = new List<ViewerActor>

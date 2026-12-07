@@ -4,7 +4,8 @@ THIRD-PARTY NOTICES: the 3D models, the HDR panorama and the fonts of the Graphi
 
 What this file covers: the model files the sample carries in
 backend/GraphicsDemo.Assets/Models/, which the GraphicsDemo.Assets project
-embeds in its assembly and the backend serves, converted, as model data; and
+embeds in its assembly and the backend serves unchanged (the browser's glTF
+loader reads them); and
 the HDR panorama it carries in backend/GraphicsDemo.Assets/Environments/,
 which the same project embeds and the backend serves unchanged (the browser
 decodes it); and the fonts it carries in backend/GraphicsDemo.Assets/Fonts/,
@@ -12,10 +13,11 @@ which the same project embeds and the backend serves unchanged (the
 "animation" application reads and shapes them in the browser). The site
 serves this file at /SAMPLE-THIRD-PARTY-NOTICES.txt. The
 sample is never packed. The NuGet packages the sample uses (among them
-CodeBrix.Graphics3D.Gltf2 and CodeBrix.Imaging in GraphicsDemo.Assets) bring
-their own notices and are not listed here. The notices of what the frontend
-applications compile in are written by the frontend build into
-backend/GraphicsDemo.Api/wwwroot/THIRD-PARTY-NOTICES.txt.
+CodeBrix.WebPlatform.WebGpu.Graphics and CodeBrix.Imaging in
+GraphicsDemo.Assets) bring their own notices and are not listed here. The
+notices of what the frontend applications compile in are written by the
+frontend build into backend/GraphicsDemo.Api/frontend-built/THIRD-PARTY-NOTICES.txt
+(served at /THIRD-PARTY-NOTICES.txt).
 
 The sample copies only third-party model files whose source and licence are
 recorded here, and each such pack's own licence file sits beside its models.

@@ -1,8 +1,8 @@
-//! "motion-path" (AnimationDemoApp's MotionPathScene): a figure eight built with the
-//! PathGeometryBuilder and a rounded track; a ball moved along the eight (BindAlongPath, not
+//! "motion-path": a figure eight built with the
+//! PathGeometryBuilder and a rounded track; a ball moved along the eight (bind_along_path, not
 //! turned), a dart moved along it and turned to face along it (orient_to_path), and a car - a
-//! group - driving the track, eased; the dart's tangent drawn as an arrow from GetPointAt with
-//! the distance and heading read out. The dart casts a drop shadow, as in C#.
+//! group - driving the track, eased; the dart's tangent drawn as an arrow from get_point_at with
+//! the distance and heading read out. The dart casts a drop shadow.
 
 use codebrix_webgpu_animation::animation::{EasingKind, FloatTrack, TrackLoopMode};
 use codebrix_webgpu_animation::effects::DrawingEffects;
@@ -17,7 +17,7 @@ use crate::demo::kit::{disc, fill_rect, floats, polygon, L};
 use crate::demo::{create_frame_session, label, DemoScene, ACCENT, DIM, INK};
 
 const TITLE: &str = "Motion along a path";
-const DESCRIPTION: &str = "DrawingAnimations.BindAlongPath (position + optional tangent rotation), PathGeometry.GetPointAt, PathPoint";
+const DESCRIPTION: &str = "DrawingAnimations::bind_along_path (position + optional tangent rotation), PathGeometry::get_point_at, PathPoint";
 
 pub struct MotionPathScene {
     session: DrawingSession,

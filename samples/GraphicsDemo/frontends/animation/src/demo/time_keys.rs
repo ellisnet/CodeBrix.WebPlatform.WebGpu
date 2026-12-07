@@ -1,4 +1,4 @@
-//! "time-keys" (AnimationDemoApp's TimeKeyScene): 480 threads added ONCE, each with a StartTime
+//! "time-keys": 480 threads added ONCE, each with a StartTime
 //! (every seventh flashes and has an EndTime too); setting the session's time decides which exist,
 //! so seeking back needs no rebuilding. The pen drawing them and the read-out are AnimatedShapes
 //! (rebuilt for each moment by a function of the time).
@@ -13,7 +13,7 @@ use crate::demo::kit::{disc, line};
 use crate::demo::{create_frame_session, DemoScene, ACCENT, INK};
 
 const TITLE: &str = "Time-keyed elements";
-const DESCRIPTION: &str = "DrawingElement.StartTime/EndTime: add everything once, set session.Time; seeking back needs no rebuild; appends stay incremental live";
+const DESCRIPTION: &str = "DrawingShape::with_time_window: add everything once, then session.set_time; seeking back needs no rebuild; appends stay incremental live";
 const THREAD_COUNT: usize = 480;
 const DRAW_SECONDS: f64 = 7.2;
 const CENTER: PointF = PointF::new(640.0, 410.0);

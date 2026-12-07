@@ -1,4 +1,4 @@
-//! "water-reflection" (water A2, Not in C#): a BANK AT DUSK made in code (painted.rs
+//! "water-reflection": a BANK AT DUSK made in code (painted.rs
 //! `dusk_bank`: a violet-to-orange sky, a low sun, far hills, trees and houses with lit windows)
 //! above a waterline, MIRRORED below it by a `WaterReflection` - broken up by the water, darker and
 //! bluer (the tint), smeared a little downwards (the streak) and fading to nothing at the fade
@@ -56,7 +56,7 @@ const LEGEND: &[&str] = &[
     "The bank is mirrored upside down directly below the waterline, darker and bluer (the tint), fading to nothing at the fade distance; nothing of it ever shows ABOVE the line.",
     "The swell makes it sway; raindrops (and your clicks on the water) break it up in rings; the streak smears it downwards. \"none\" is a still mirror.",
     "Near the viewer the pebbly bed shows through the water, bent by the same rings: refraction and reflection on ONE layer (one effect group). Its alpha grows towards the bottom, so far off the reflection shows and near by the bed.",
-    "For the owner's eye (library defaults): opacity 0.6, fade 300 (200 here, so the fade ends inside the picture), tint (40, 70, 90, 90), streak 3, water strength 10.",
+    "Library defaults, to judge by eye: opacity 0.6, fade 300 (200 here, so the fade ends inside the picture), tint (40, 70, 90, 90), streak 3, water strength 10.",
 ];
 
 /// The pond's bed (made in code): sand and pebbles whose alpha grows from clear at the top (far

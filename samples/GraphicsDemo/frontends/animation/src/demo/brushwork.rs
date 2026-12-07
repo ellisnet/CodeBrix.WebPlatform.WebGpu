@@ -1,5 +1,5 @@
-//! The painterly scenes' shared helpers (AnimationDemoApp's BrushworkKit, as far as these scenes
-//! use it - sample code, not library API): distinct colours per element and the seeded stroke layout.
+//! The painterly scenes' shared helpers (sample code, not library API): distinct colours per
+//! element and the seeded stroke layout.
 
 /// `count` clearly different colours (golden-angle hues, alternating lightness), as floats 0..1.
 pub fn distinct_colors(count: usize) -> Vec<[f32; 4]> {
@@ -24,7 +24,7 @@ pub fn distinct_colors(count: usize) -> Vec<[f32; 4]> {
 }
 
 /// A seeded layout of brushstrokes in jittered rows, each turned along a gentle swirl, in a
-/// shuffled painting order (BrushworkKit.Layout).
+/// shuffled painting order.
 pub fn layout(width: u32, height: u32, size: f32, seed: i64) -> Vec<codebrix_webgpu_animation::shapes::BrushStrokeShape> {
     use codebrix_webgpu_animation::planes::DrawingRandom;
     use codebrix_webgpu_animation::shapes::{BrushStrokeShape, BrushStrokeShapeOptions};

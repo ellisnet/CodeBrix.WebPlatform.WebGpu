@@ -1,8 +1,8 @@
-//! "camera" (AnimationDemoApp's CameraScene): a night landscape of layers - stars, far hills,
+//! "camera": a night landscape of layers - stars, far hills,
 //! near hills, the ground with trees - under a DrawingCamera whose pan, zoom and roll are bound
 //! to tracks; each layer follows it by its PARALLAX (stars 0.15, far 0.4, near 0.75, ground 1;
 //! the header and the HUD 0, fixed to the frame). The stars come from the crate's DrawingRandom
-//! with the C# scene's seed, so they land where the C# scene puts them.
+//! with a fixed seed, so they land in the same places on every run.
 
 use codebrix_webgpu_animation::animation::EasingKind;
 use codebrix_webgpu_animation::models::{AnimatedProperty, BindingTarget, DrawingCamera};
@@ -15,7 +15,7 @@ use crate::demo::kit::{disc, fill_rect, floats, line, points, polygon, L};
 use crate::demo::{add_header, create_session, label, DemoScene, ACCENT, FRAME_HEIGHT, FRAME_WIDTH, INK};
 
 const TITLE: &str = "Camera and parallax";
-const DESCRIPTION: &str = "DrawingSession.Camera (pan, zoom, roll; animated by tracks) and DrawingLayer.Parallax: 0 = HUD, 1 = moves with the scene";
+const DESCRIPTION: &str = "DrawingSession::camera (pan, zoom, roll; animated by tracks) and DrawingLayer::parallax: 0 = HUD, 1 = moves with the scene";
 
 pub struct CameraScene {
     session: DrawingSession,

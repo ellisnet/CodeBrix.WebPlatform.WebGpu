@@ -1,4 +1,4 @@
-//! "fixed-width" (a feature of the second GO, Not in C#): the same drawing scaled and squashed,
+//! "fixed-width": the same drawing scaled and squashed,
 //! with strokes that scale with the element (top row, the default) beside fixed-width strokes
 //! (bottom row, `StrokeWidthMode::Fixed`): a star, a dashed circle squashed by an uneven scale, a
 //! text block's outline and a square whose top edge the browser check measures; on the right an

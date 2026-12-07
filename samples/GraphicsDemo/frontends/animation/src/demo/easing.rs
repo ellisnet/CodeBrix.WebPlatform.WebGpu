@@ -1,4 +1,4 @@
-//! "easing" (AnimationDemoApp's EasingScene): every easing curve at once - the named curves of
+//! "easing": every easing curve at once - the named curves of
 //! EasingKind, three Steps staircases and the four CSS keyword cubic-bezier curves - each drawn
 //! as a graph with a dot running along it, and a second dot sliding along the bottom of its
 //! panel at the eased position. The graphs are drawn once; only the dots move.
@@ -12,7 +12,7 @@ use codebrix_webgpu_animation::{Color, DrawingSession, PointF};
 use crate::demo::{create_frame_session, label, DemoScene, ACCENT, CONTENT_TOP, DIM, INK};
 
 const TITLE: &str = "Easing curves";
-const DESCRIPTION: &str = "Easing.Evaluate for every EasingKind, Easing.Steps and CubicBezierEasing: a dot on each graph, and one at the eased position below it";
+const DESCRIPTION: &str = "Easing::evaluate for every EasingKind, Easing::steps and CubicBezierEasing: a dot on each graph, and one at the eased position below it";
 
 const COLUMNS: usize = 8;
 const PANEL_WIDTH: f32 = 146.0;

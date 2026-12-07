@@ -1,4 +1,4 @@
-//! "simulated-pond-2d" (water A2 + the graphics crate's wave field, ruling O7; Not in C#): the
+//! "simulated-pond-2d" (the graphics crate's wave field under the animation crate's water): the
 //! pool floor of "water-ripples" (made in code) seen through water that is NOT a function of time
 //! but a SIMULATION - the graphics crate's `WaveField` (a wave equation stepped on the GPU, walls
 //! that reflect, seeded rain), stirred by the POINTER (a press drops, a drag draws a wake:

@@ -1,4 +1,4 @@
-//! "shapes": the renderer's feature sheet (not a scene of the C# demo). Every fill rule, stroke
+//! "shapes": the renderer's feature sheet. Every fill rule, stroke
 //! style, gradient kind and extend mode, mix mode, compose mode, clip, group opacity and image
 //! paint the renderer has, one per cell, laid out so that a person can see each one - with a
 //! few things moving (turning stars, marching dashes, a turning sweep, a turning image) so that

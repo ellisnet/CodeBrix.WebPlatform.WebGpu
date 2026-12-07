@@ -1,4 +1,4 @@
-//! "typewriter" (AnimationDemoApp's TypewriterScene): revealing text over time. Top left, a
+//! "typewriter": revealing text over time. Top left, a
 //! typewriter - RevealCount bound to a track, one character at a time, with a blinking caret placed
 //! from the layout's cluster boxes; top right, words fading in with a reveal softness; bottom, the
 //! block split into word pieces and line pieces (create_piece_group) animated one after another by
@@ -17,7 +17,7 @@ use crate::demo::kit::{fill_rect, floats, L};
 use crate::demo::{create_frame_session, label, DemoScene, ACCENT, DIM, INK};
 
 const TITLE: &str = "Typewriter and staggered text";
-const DESCRIPTION: &str = "TextBlockShape RevealCount / RevealFraction / RevealSoftness, pieces per word and line, DrawingAnimations.BindStagger";
+const DESCRIPTION: &str = "TextBlockShape RevealCount / RevealFraction / reveal softness, pieces per word and line, DrawingAnimations::bind_stagger";
 const TYPED: &str = "A typewriter reveal counts characters: spaces take their turn, and the caret follows the layout.";
 const FADED: &str = "A softer reveal counts words and fades each one in over the two before it.";
 const STAGGERED: &str = "Staggered words rise into place one after another";
@@ -27,7 +27,7 @@ pub struct TypewriterScene {
     session: DrawingSession,
 }
 
-/// A thin bar after the last character shown, blinking twice a second (C#'s Caret).
+/// A thin bar after the last character shown, blinking twice a second.
 fn caret(layout: &TextLayoutResult, count: f32, seconds: f64) -> Option<DrawingShape> {
     if (seconds * 2.0) as i64 % 2 == 1 {
         return None;
@@ -47,10 +47,10 @@ impl TypewriterScene {
     pub fn new(fonts: &FontRegistry) -> TypewriterScene {
         let mut session = create_frame_session(fonts, TITLE, DESCRIPTION);
         let notes = session.add_layer("Notes", DIM);
-        label(notes, fonts, "RevealCount bound to a track (characters); caret from Clusters[n].Bounds", 40.0, 128.0, 13.0, DIM, TextAlign::Left);
-        label(notes, fonts, "RevealUnit = Word, RevealSoftness = 2", 680.0, 128.0, 13.0, DIM, TextAlign::Left);
-        label(notes, fonts, "CreatePieceGroup(TextUnit.Word) + BindStagger (offset, scale, BackOut)", 40.0, 410.0, 13.0, DIM, TextAlign::Left);
-        label(notes, fonts, "CreatePieceGroup(TextUnit.Line) + BindStagger (slide)", 680.0, 410.0, 13.0, DIM, TextAlign::Left);
+        label(notes, fonts, "RevealCount bound to a track (characters); caret from clusters()[n].bounds()", 40.0, 128.0, 13.0, DIM, TextAlign::Left);
+        label(notes, fonts, "reveal unit TextUnit::Word, reveal softness 2", 680.0, 128.0, 13.0, DIM, TextAlign::Left);
+        label(notes, fonts, "create_piece_group(TextUnit::Word) + bind_stagger (offset, scale, BackOut)", 40.0, 410.0, 13.0, DIM, TextAlign::Left);
+        label(notes, fonts, "create_piece_group(TextUnit::Line) + bind_stagger (slide)", 680.0, 410.0, 13.0, DIM, TextAlign::Left);
         session.add_layer("Text", INK);
         let column = |spacing: f32| TextLayoutOptions { max_width: Some(560.0), line_spacing: spacing, ..TextLayoutOptions::default() };
         // The typewriter: one more character every 1/24 s, and a caret after the last one shown.

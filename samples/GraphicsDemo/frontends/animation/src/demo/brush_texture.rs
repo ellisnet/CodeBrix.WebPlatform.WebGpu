@@ -1,8 +1,8 @@
-//! "brush-texture" (AnimationDemoApp's BrushTextureScene): eight brushstrokes bending and turning
+//! "brush-texture": eight brushstrokes bending and turning
 //! on a 290 x 340 drawing, their ownership map made every frame and textured in each stroke's OWN
 //! axes - four panels: the flat colours (apply_colors), times bristle ridges across each stroke
 //! (fill_by_element), times a ramp along it, and with dark seams (create_boundary_plane through
-//! blend_color). All CPU calculation with NoSkia's values at the C# demo's own small size, shown
+//! blend_color). All CPU calculation, kept to this small size, shown
 //! through pictures (ImageSource::from_plane_image).
 
 use codebrix_webgpu_animation::images::{ImageSampling, ImageSource};

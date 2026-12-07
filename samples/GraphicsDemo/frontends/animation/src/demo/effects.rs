@@ -1,10 +1,9 @@
-//! "effects" (AnimationDemoApp's EffectsScene): shadow, glow and blur, made on the GPU. Top: a
+//! "effects": shadow, glow and blur, made on the GPU. Top: a
 //! card (a group) lifting off the page - its position, shadow offset, softness and darkness all
 //! bound to tracks; a star whose glow pulses and changes colour; a focus pull between two shapes
 //! (their blur radii bound to opposite tracks). Bottom: a whole layer with one shadow under
 //! everything on it, and the same effects over a checkerboard - the shadow and glow are true
-//! alpha. (C# exports that panel from a second session; here its shapes are drawn over the
-//! checkerboard directly.)
+//! alpha (its shapes are drawn over the checkerboard directly).
 
 use codebrix_webgpu_animation::animation::{ColorTrack, EasingKind, TrackLoopMode};
 use codebrix_webgpu_animation::effects::DrawingEffects;

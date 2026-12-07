@@ -235,10 +235,11 @@ impl Demo for ParticlesDemo {
                 self.pressed_at = Some((*x, *y));
                 false
             }
-            CanvasInput::PointerUp { x, y, .. } => {
-                // A click (not a drag): burst where the pointer meets the ground.
+            CanvasInput::PointerUp { x, y, cancelled, .. } => {
+                // A click (not a drag, and not a pointer the browser cancelled): burst where the
+                // pointer meets the ground.
                 if let Some((x0, y0)) = self.pressed_at.take() {
-                    if (x - x0).abs() < 4.0 && (y - y0).abs() < 4.0 {
+                    if !*cancelled && (x - x0).abs() < 4.0 && (y - y0).abs() < 4.0 {
                         if let Some(point) = ground_point(camera, *x as f32, *y as f32, css) {
                             self.pending = Some(point + Vec3::new(0.0, 0.2, 0.0));
                             self.clicks += 1;

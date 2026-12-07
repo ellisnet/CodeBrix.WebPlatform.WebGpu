@@ -1,9 +1,10 @@
-//! "colour-pickup" (AnimationDemoApp's ColorPickupScene): a sunset painted per pixel at half size
-//! (a plane image; the sun sinks, the river winds) and, beside it, a brushstroke mosaic of it -
-//! every stroke of a fixed ownership map takes the MEAN COLOUR of the picture beneath it, every
-//! frame (get_mean_colors, exact, on the CPU). The mosaic is COLOURED ON THE GPU (OwnershipShape:
-//! the map goes up as owner numbers with the new colours beside it, the seams computed per pixel),
-//! so a frame costs the picture and the means on the CPU, not a pass over every map pixel.
+//! "colour-pickup": a sunset painted per pixel at half size (a plane image; the sun sinks, the
+//! river winds) and, beside it, a brushstroke mosaic of it - every stroke of a fixed ownership map
+//! takes the MEAN COLOUR of the picture beneath it, every frame (get_mean_colors, exact, on the
+//! CPU). The mosaic is COLOURED ON THE GPU (OwnershipShape, the seams computed per pixel): the
+//! shape is made ONCE, so the map's owner numbers go up once, and every frame
+//! `with_float_colors` makes the same shape with the new colours, which uploads only the colour
+//! table. A frame costs the picture and the means on the CPU, not a pass over every map pixel.
 
 use codebrix_webgpu_animation::images::{ImageSampling, ImageSource};
 use codebrix_webgpu_animation::painting::DrawingOwnershipMap;
@@ -26,6 +27,8 @@ const PANEL_X: [f32; 2] = [48.0, 672.0];
 pub struct ColorPickupScene {
     frame: DrawingSession,
     map: DrawingOwnershipMap,
+    /// The mosaic, made once over the map; each frame recolours it (`with_float_colors`).
+    mosaic: OwnershipShape,
 }
 
 /// A sunset at half size: sky gradient, a sinking sun with a glow, two rows of hills and a winding river.
@@ -69,7 +72,7 @@ impl ColorPickupScene {
         label(captions, fonts, "the picture: DrawingPlaneImage, 280 x 210, painted per pixel (shown enlarged)", PANEL_X[0], PANEL_Y - 14.0, 14.0, INK, TextAlign::Left);
         label(captions, fonts, "get_mean_colors(picture) -> OwnershipShape: one colour per stroke", PANEL_X[1], PANEL_Y - 14.0, 14.0, INK, TextAlign::Left);
         label(captions, fonts, "Each map pixel reads the picture pixel at floor((2x + 1) * 280 / 1120): half-size sources need no resizing.", PANEL_X[0], 600.0, 14.0, DIM, TextAlign::Left);
-        label(captions, fonts, "Means are alpha-weighted and summed row by row on one thread (C#'s values); the mosaic and its seams are coloured on the GPU.", PANEL_X[0], 624.0, 14.0, DIM, TextAlign::Left);
+        label(captions, fonts, "Means are alpha-weighted and summed row by row on one thread (exact values); the mosaic and its seams are coloured on the GPU.", PANEL_X[0], 624.0, 14.0, DIM, TextAlign::Left);
         frame.add_layer("Panels", INK);
         let mut strokes = create_session(MAP_WIDTH, MAP_HEIGHT, Color::TRANSPARENT, fonts);
         let layer = strokes.add_layer("Strokes", Color::WHITE);
@@ -77,7 +80,10 @@ impl ColorPickupScene {
             layer.add_shape(stroke);
         }
         let map = strokes.export_layer_ownership_map("Strokes", (MAP_WIDTH, MAP_HEIGHT)).unwrap().fill_unowned();
-        ColorPickupScene { frame, map }
+        let destination = RectangleF::new(PANEL_X[1], PANEL_Y, MAP_WIDTH as f32, MAP_HEIGHT as f32);
+        let options = OwnershipShapeOptions { unowned: Color::BLACK, seam_color: Some(Color::from_rgb(20, 16, 30)), seam_strength: 1.3 * 0.7 };
+        let mosaic = OwnershipShape::from_float_colors(&map, &map.get_mean_colors(&picture(0.0)), destination, options).unwrap();
+        ColorPickupScene { frame, map, mosaic }
     }
 }
 
@@ -98,8 +104,7 @@ impl DemoScene for ColorPickupScene {
         let picture = picture(seconds);
         let means = self.map.get_mean_colors(&picture);
         let place = |x: f32| RectangleF::new(x, PANEL_Y, MAP_WIDTH as f32, MAP_HEIGHT as f32);
-        let options = OwnershipShapeOptions { unowned: Color::BLACK, seam_color: Some(Color::from_rgb(20, 16, 30)), seam_strength: 1.3 * 0.7 };
-        let mosaic = OwnershipShape::from_float_colors(&self.map, &means, place(PANEL_X[1]), options).unwrap();
+        let mosaic = self.mosaic.with_float_colors(&means).unwrap();
         let shown = ImageSource::from_plane_image(&picture).unwrap();
         self.frame.set_time(seconds);
         let panels = self.frame.get_layer_mut("Panels").unwrap();

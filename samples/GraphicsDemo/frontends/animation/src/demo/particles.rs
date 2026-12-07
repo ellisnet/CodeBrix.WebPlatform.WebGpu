@@ -1,4 +1,4 @@
-//! "particles" (AnimationDemoApp's ParticleScene): three particle systems as PURE FUNCTIONS OF THE
+//! "particles": three particle systems as PURE FUNCTIONS OF THE
 //! TIME - a fountain (soft dots), six firework bursts (softness 0.6) and drifting snow (solid
 //! dots) - each frame's particles queried at the frame's time and drawn by the crate as ONE
 //! instanced GPU draw of soft discs per system (session.draw_particles), over a night sky; the

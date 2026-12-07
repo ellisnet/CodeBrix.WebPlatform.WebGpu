@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace GraphicsDemo.Api;
 
-/// <summary>The one backend of the GraphicsDemo sample: the host of its two frontend applications (built into frontend-built/) and of the developer's own page at the site root (wwwroot/), the models and environments API (api/models, api/environments) of the "graphics" application, and the fonts (api/fonts) and pictures (api/pictures) of the "animation" application.</summary>
+/// <summary>The one backend of the GraphicsDemo sample: the host of its two frontend applications (built into frontend-built/) and of the developer's own page at the site root (wwwroot/), the models and environments API (api/models, api/environments) of the "graphics" application (the "animation" application's live-pickup scene reads the models too), and the fonts (api/fonts), pictures (api/pictures), captions (api/captions), SVG documents (api/svg-documents) and Lottie animations (api/lottie) of the "animation" application.</summary>
 public partial class Program
 {
     /// <summary>
@@ -42,7 +42,8 @@ public partial class Program
         builder.Services.AddSingleton<LottieLibrary>();
         // The platform's backend library, first call: the standard error bodies for requests
         // that cannot be read, and the options of everything the second call sets up.
-        // CompressResponses: the model files and blobs, the panoramas, the fonts, the pictures and the caption files ([WireFile] actions) are public
+        // CompressResponses: the model files and blobs, the panoramas, the fonts, the pictures, the
+        // caption files, the SVG documents and the Lottie files ([WireFile] actions) are public
         // assets that hold no user's data, so they are compressed as they are sent (the kinds in
         // PlatformBackendOptions.CompressedFileTypes, glTF and .glb among them; PNG and JPEG are not).
         builder.Services.AddPlatformBackend(options =>
@@ -63,8 +64,11 @@ public partial class Program
 
         // The controllers: ModelsController (api/models), the scene description, the model files
         // and the two blobs of the "graphics" application; EnvironmentsController
-        // (api/environments), the scene's HDR panorama; FontsController (api/fonts), the fonts of
-        // the "animation" application; PicturesController (api/pictures), its decoded pictures.
+        // (api/environments), the scene's HDR panorama; and for the "animation" application,
+        // FontsController (api/fonts), its fonts; PicturesController (api/pictures), its pictures
+        // as pixels, PNG and JPEG files; CaptionsController (api/captions), its caption files;
+        // SvgDocumentsController (api/svg-documents), its SVG documents; LottieController
+        // (api/lottie), its Lottie animations.
         app.UseRouting();
         app.MapControllers();
         app.Run();

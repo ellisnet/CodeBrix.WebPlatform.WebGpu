@@ -1,4 +1,4 @@
-//! "painting-timeline" (painterly P2 planning, drawn with P1's GPU stroke set; Not in C#): the
+//! "painting-timeline" (a painting schedule drawn with one GPU stroke set): the
 //! iris picture PAINTED AS THE CLOCK RUNS, in four stages of a `PaintingTimeline` - a broad wash of
 //! big horizontal strokes, the block-in from the centre out (`StrokeOrder::Positional` with a
 //! centre-out order), detail where the detail map is high from dark to light (`DarkToLight`), and

@@ -1,4 +1,4 @@
-//! "session-blend" (a feature of the second GO, Not in C#): one session drawn over another in
+//! "session-blend": one session drawn over another in
 //! each of the seven blend modes (`SessionRenderOptions::blend`) at a chosen opacity
 //! (`SessionRenderOptions::opacity`). The motivating case: a TEXTURE (paper grain, drawn on the GPU
 //! as noise, with bold ink shapes and lettering on it) multiplied over a PICTURE (the painterly

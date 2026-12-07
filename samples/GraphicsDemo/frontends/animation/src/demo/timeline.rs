@@ -1,4 +1,4 @@
-//! "timeline" (AnimationDemoApp's TimelineScene): an AnimationTimeline with four eased cues and
+//! "timeline": an AnimationTimeline with four eased cues and
 //! four markers drawn as a ruler; a playhead; for each cue its linear progress (upper bar) and
 //! eased progress (lower bar, with the number); a puck that the cues drive - it travels, spins
 //! (overshooting a little) and fades in and out - a DrawingGroup with a transform and an opacity;

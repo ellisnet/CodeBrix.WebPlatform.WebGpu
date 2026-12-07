@@ -1,4 +1,4 @@
-//! "colour-rules" (painterly P2 colour, Not in C#): one gradient landscape made in code, picked
+//! "colour-rules": one gradient landscape made in code, picked
 //! up by strokes FOUR ways side by side - as picked, through a limited palette of six pigments
 //! (`PaintPalette`, Nearest or MixOfTwo, with a snap), with BROKEN COLOUR (`BrokenColor`: hue,
 //! chroma and lightness varied stroke by stroke) and both (`ColorRules::apply` per stroke seed).

@@ -1,13 +1,12 @@
 // The pool floor of the "Water pond" demo: the pastel glass MOSAIC of an eight-petalled ROSETTE
 // (petals with pale gold outlines, a gold ring, a cream heart, sea glass around it, the glass
-// tesserae with their grout). The functions `hash2`, `petal`, `rosette` and `tesserae`, and the way
-// the floor colour is made from them (the glass shaded by its piece, then the grout mixed in), are
-// carried over unchanged from the repository owner's own palm visualizer sample (its Ripple pool's
-// surface shader); only the frame around them is this demo's: the picture is drawn ONCE into a
-// texture of the pool floor's shape (POOL_ASPECT wide, 1 high, in the palm pool's units: the floor
-// point p runs 0..POOL_ASPECT across and 0..1 down, the rosette centred), 2 x 2 samples per texel,
-// and written to an sRGB texture so the texture holds the palm shader's colour values as they
-// were shown. The water (refraction, caustics, absorption, reflection, glints, sheen) is the
+// tesserae with their grout). The functions `hash2`, `petal`, `rosette` and `tesserae` make the
+// pattern, and `floor_color` makes the floor colour from them (the glass shaded by its piece, then
+// the grout mixed in); this mosaic code is CodeBrix's own, so no third-party notice applies to it.
+// The picture is drawn ONCE into a texture of the pool floor's shape (POOL_ASPECT wide, 1 high, in
+// floor units: the floor point p runs 0..POOL_ASPECT across and 0..1 down, the rosette centred),
+// 2 x 2 samples per texel, and written to an sRGB texture so the texture holds the mosaic's colour
+// values as they are meant to be seen. The water (refraction, caustics, absorption, reflection, glints, sheen) is the
 // graphics crate's water surface, not part of this shader.
 
 // The texture's size in texels and the floor's shape (width / height): kept in step with
@@ -104,8 +103,8 @@ fn tesserae(p: vec2<f32>) -> vec3<f32> {
     return vec3<f32>((sqrt(second) - sqrt(nearest)) * 0.5 / 34.0, hash2(id + 7.3));
 }
 
-// The floor's colour at a floor point p, exactly as the palm pool's surface shader makes it
-// before the water: the rosette's glass, shaded per piece, and the grout.
+// The floor's colour at a floor point p, with no water over it: the rosette's glass, shaded per
+// piece, and the grout.
 fn floor_color(p: vec2<f32>) -> vec3<f32> {
     let pieces = tesserae(p);
     var glass = rosette(p - vec2<f32>(POOL_ASPECT * 0.5, 0.5));
@@ -115,8 +114,8 @@ fn floor_color(p: vec2<f32>) -> vec3<f32> {
     return mix(glass, vec3<f32>(0.82, 0.82, 0.80), grout * 0.55);
 }
 
-// The palm pool wrote its colours straight to the screen; the texture is sRGB, so the shader
-// hands it the linear value whose sRGB encoding is the palm colour.
+// The mosaic's colours are display (sRGB-encoded) values; the texture is sRGB, so the shader
+// hands it the linear value whose sRGB encoding is the mosaic colour.
 fn to_linear(c: vec3<f32>) -> vec3<f32> {
     let v = clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
     return select(pow((v + vec3<f32>(0.055)) / 1.055, vec3<f32>(2.4)), v / 12.92, v <= vec3<f32>(0.04045));
@@ -131,7 +130,7 @@ fn vs_main(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
 
 @fragment
 fn fs_main(@builtin(position) fragCoord: vec4<f32>) -> @location(0) vec4<f32> {
-    // 2 x 2 samples per texel, averaged as the palm pool's colours, then made linear.
+    // 2 x 2 samples per texel, averaged as display colours, then made linear.
     var sum = vec3<f32>(0.0);
     for (var k = 0; k < 4; k = k + 1) {
         let offset = vec2<f32>(f32(k % 2) - 0.5, f32(k / 2) - 0.5) * 0.5;

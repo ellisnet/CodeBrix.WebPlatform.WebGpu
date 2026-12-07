@@ -6,7 +6,7 @@
 //! page-text labels placed with world_to_canvas), "Anti-aliasing" (1 or 4 samples per pixel,
 //! switched while the page runs, beside a second canvas left at 1), "Level of detail" (objects
 //! that dissolve from one level to the next through a fade band), "Water pond" (a simulated wave
-//! field over the owner's mosaic rosette pool floor, stirred by the pointer and by rain, drawn by
+//! field over a mosaic rosette pool floor, stirred by the pointer and by rain, drawn by
 //! the water surface) and "Water lake" (open-water waves on a large lake with a sloping bed,
 //! islands, a floating barrel and a swimmer's wake) - all on ONE shell (this file):
 //!
@@ -803,7 +803,7 @@ impl CanvasRenderer for DemoLayer {
         let delta = frame.info.delta;
         let number = frame.info.number;
         let size = (frame.info.width, frame.info.height);
-        let ratio = frame.info.pixel_ratio as f32;
+        let ratio = frame.info.surface_ratio() as f32;
         self.css = (frame.info.width as f32 / ratio, frame.info.height as f32 / ratio);
         let mut settings = self.settings.peek().clone();
         match &self.role {

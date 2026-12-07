@@ -199,7 +199,7 @@ impl CanvasRenderer for LitShapesRenderer {
         }
         self.was_orthographic = orthographic;
         // The canvas's CSS height: a pan moves the scene exactly with the pointer.
-        self.controller.set_viewport(&self.camera, frame.info.height as f32 / frame.info.pixel_ratio as f32);
+        self.controller.set_viewport(&self.camera, frame.info.height as f32 / frame.info.surface_ratio() as f32);
         self.controller.apply(&mut self.camera);
         let graphics = self.graphics.clone();
         let mut failure = None;

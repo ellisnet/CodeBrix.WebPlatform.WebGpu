@@ -1,10 +1,10 @@
-//! "hard-edges" (AnimationDemoApp's HardEdgeScene): a tiny 80 x 60 drawing - a turning star, a
+//! "hard-edges": a tiny 80 x 60 drawing - a turning star, a
 //! breathing circle, a swinging brushstroke and a thin line - shown three ways at 5x: as the
 //! renderer DRAWS it (anti-aliased by the GPU's multisampling), as its HARD-EDGED mask
-//! (export_mask with MaskMeaning::HardEdged: 0 or 1 per pixel by the pixel-centre rule, the same
-//! bits as C#), and that mask USED as a plane mask (DrawingMask::from_plane) over moving stripes.
-//! C#'s comparison with the anti-aliased Coverage mask is left out (that mask is a GPU readback
-//! here, kept for tests; the owner's ruling).
+//! (export_mask with MaskMeaning::HardEdged: 0 or 1 per pixel by the pixel-centre rule, exact
+//! bits from the geometry), and that mask USED as a plane mask (DrawingMask::from_plane) over
+//! moving stripes. The anti-aliased Coverage mask is not shown (it is a GPU readback, kept for
+//! tests).
 
 use codebrix_webgpu_animation::effects::DrawingMask;
 use codebrix_webgpu_animation::fills::LinearGradientFill;
@@ -21,7 +21,7 @@ use crate::demo::pictures::ping_pong;
 use crate::demo::{create_frame_session, create_session, label, DemoScene, DIM, INK};
 
 const TITLE: &str = "Hard-edged masks: one pixel rule";
-const DESCRIPTION: &str = "MaskMeaning::HardEdged: coverage by pixel centres, computed from geometry on the CPU - the same bits as C#";
+const DESCRIPTION: &str = "MaskMeaning::HardEdged: coverage by pixel centres, computed from geometry on the CPU - exact bits, no GPU readback";
 const DW: u32 = 80;
 const DH: u32 = 60;
 const ZOOM: f32 = 5.0;
@@ -41,12 +41,12 @@ impl HardEdgeScene {
         label(captions, fonts, "drawn by the renderer at 5x", PANEL_X[0], below, 14.0, INK, TextAlign::Left);
         label(captions, fonts, "anti-aliased edges (4x multisampling)", PANEL_X[0], below + 20.0, 13.0, DIM, TextAlign::Left);
         label(captions, fonts, "export_mask(size, MaskMeaning::HardEdged)", PANEL_X[1], below, 14.0, INK, TextAlign::Left);
-        label(captions, fonts, "0 or 1 per pixel - the same bits as C#", PANEL_X[1], below + 20.0, 13.0, DIM, TextAlign::Left);
+        label(captions, fonts, "0 or 1 per pixel - exact bits from the geometry", PANEL_X[1], below + 20.0, 13.0, DIM, TextAlign::Left);
         label(captions, fonts, "that mask as DrawingMask::from_plane", PANEL_X[2], below, 14.0, INK, TextAlign::Left);
         label(captions, fonts, "moving stripes seen through its pixels", PANEL_X[2], below + 20.0, 13.0, DIM, TextAlign::Left);
         label(captions, fonts, "The rule: a pixel belongs to a shape when its CENTRE is inside it, under the shape's fill rule.", 32.0, 600.0, 16.0, INK, TextAlign::Left);
         label(captions, fonts, "A centre exactly on an edge counts on a left or top edge and not on a right or bottom edge, so neighbours never share a pixel.", 32.0, 626.0, 14.0, DIM, TextAlign::Left);
-        label(captions, fonts, "Used for: masks as exact data, ownership maps, anything that must come out the same as in C#.", 32.0, 650.0, 14.0, DIM, TextAlign::Left);
+        label(captions, fonts, "Used for: masks as exact data, ownership maps, anything that must come out the same every time.", 32.0, 650.0, 14.0, DIM, TextAlign::Left);
         frame.add_layer("Mask", INK);
         // The masked panel: a gradient with white stripes sliding across, masked by the plane.
         let gradient = LinearGradientFill::from_colors(PointF::new(PANEL_X[2], 0.0), PointF::new(PANEL_X[2] + 400.0, 0.0), Color::from_rgb(255, 140, 70), Color::from_rgb(110, 120, 255)).unwrap();

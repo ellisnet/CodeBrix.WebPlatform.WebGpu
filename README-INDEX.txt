@@ -38,6 +38,17 @@ AGENT-README FILES (consumer documentation, one per NuGet package)
       (kurbo, peniko, i_overlay, usvg, velato and what they bring), and the
       one call that registers them.
 
+BLUEPRINTS (how-to recipes drawn from the sample applications)
+--------------------------------------------------------------
+  BLUEPRINTS-Index.md
+      Where to start: what the blueprints are, the conventions their code
+      blocks follow, the list of blueprint files and every recipe by title.
+  BLUEPRINTS-<Topic>.md
+      One file per topic; each recipe says when you want it, gives the
+      code and names the sample file it came from. The index lists them.
+  BLUEPRINTS-NotYetCovered.md
+      The topics no sample application demonstrates yet.
+
 MAINTAINER AND EXTRAS
 ---------------------
   MAINTAINER-README.txt
@@ -72,6 +83,9 @@ MAINTAINER AND EXTRAS
       What is particular to upgrading usvg (SVG documents, with its text feature) in that set.
   src/CodeBrix.WebPlatform.WebGpu.Animation/Rust/vendoring/velato/UPGRADE-README.txt
       What is particular to upgrading velato (Lottie documents) in that set.
+  src/CodeBrix.WebPlatform.WebGpu.Graphics/Rust/codebrix-webgpu-graphics/fixtures/README.txt
+      The model data fixtures of the Graphics crate's reader tests: what each
+      holds, and how they are regenerated.
   tests/CodeBrix.WebPlatform.WebGpu.Graphics.Tests.GltfReference/Models/README.txt
       The rule for the test model packs of the glTF reference converter
       (CC0 or CC-BY only, each with its licence file and SOURCE.txt).

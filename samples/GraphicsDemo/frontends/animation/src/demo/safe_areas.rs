@@ -1,4 +1,4 @@
-//! "safe-areas" (AnimationDemoApp's SafeAreaScene): safe-area guides on a portrait 9:16 post and a
+//! "safe-areas": safe-area guides on a portrait 9:16 post and a
 //! landscape 16:9 frame, each a session of its own drawn into a part of the demo frame with a
 //! SafeAreaOverlay. The overlay cycles through the built-in presets (and one combination), and
 //! each session's check_safe_area findings for the marked text are listed beside them. The
@@ -17,7 +17,7 @@ use crate::demo::pictures::ping_pong;
 use crate::demo::{create_frame_session, create_session, label, DemoScene, ACCENT, DIM, INK};
 
 const TITLE: &str = "Safe-area guides";
-const DESCRIPTION: &str = "SafeAreaGuides presets as an overlay (SafeAreaOverlay on a session) and CheckSafeArea findings for the marked text";
+const DESCRIPTION: &str = "SafeAreaGuides presets as an overlay (SafeAreaOverlay on a session) and check_safe_area findings for the marked text";
 const PHONE: (f32, f32, f32, f32) = (56.0, 102.0, 342.0, 608.0);
 const WIDE: (f32, f32, f32, f32) = (448.0, 102.0, 576.0, 324.0);
 const PORTRAIT_SECONDS: f64 = 2.5;

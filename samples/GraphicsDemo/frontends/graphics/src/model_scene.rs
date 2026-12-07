@@ -1,5 +1,5 @@
 //! The two validation scenes of the graphics crate's skinning and morph targets, each on its own
-//! button (none of the desktop viewer's models has a skin or a morph target):
+//! button (none of the Viewer scene's models has a skin or a morph target):
 //!
 //! - "Skinned model": the Kenney archer (Mini Forest, CC0), a skinned .glb file the backend serves
 //!   unchanged and the graphics crate's glTF loader reads in the browser (model_files.rs), playing

@@ -1,8 +1,8 @@
-//! "procedural" (AnimationDemoApp's ProceduralScene): a sky, a sun with its glow and rippling water
+//! "procedural": a sky, a sun with its glow and rippling water
 //! from ONE formula per pixel (DrawingPlaneImage::fill_with), values past 1.0 tone-mapped with
-//! apply_tone_curve - CPU calculation with NoSkia's formula, here at HALF the panel's size
-//! (608 x 260) and stretched by the GPU, the planes' advice for a real-time scene (C# fills the
-//! whole 1216 x 520 panel; on one thread in a browser that costs more than a frame).
+//! apply_tone_curve - CPU calculation at HALF the panel's size (608 x 260), stretched by the GPU,
+//! the planes' advice for a real-time scene (filling the whole 1216 x 520 panel on one thread in a
+//! browser costs more than a frame).
 
 use codebrix_webgpu_animation::animation::Easing;
 use codebrix_webgpu_animation::images::{ImageSampling, ImageSource};
@@ -28,7 +28,7 @@ pub struct ProceduralScene {
     fonts: FontRegistry,
 }
 
-/// The scene's colour at one panel point (C#'s Sky).
+/// The scene's colour at one panel point.
 fn sky(x: f32, y: f32, sun_x: f32, sun_y: f32, time: f32) -> [f32; 4] {
     let (mut sample_y, mut shade) = (y, 1.0f32);
     if y >= HORIZON {

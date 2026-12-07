@@ -1,4 +1,4 @@
-//! "rolling-text" (AnimationDemoApp's RollingTextScene): rolling along paths. Top, the letters of a
+//! "rolling-text": rolling along paths. Top, the letters of a
 //! word roll in along a swooping route as a train (bind_text_along_path): the last letter leads
 //! (StaggerOrder::Reverse), each rolls on its own baseline (roll_on_baseline), the gaps close as
 //! they arrive (spacing_scale), and the progress track runs past 1 (to 1.025) and eases back
@@ -19,7 +19,7 @@ use crate::demo::kit::{disc, floats, line, L};
 use crate::demo::{create_frame_session, label, DemoScene, ACCENT, DIM, FRAME_HEIGHT, FRAME_WIDTH, INK};
 
 const TITLE: &str = "Rolling along a path: letters and a wheel";
-const DESCRIPTION: &str = "BindTextAlongPath (a train of letters: stagger, spacing scale, roll on baseline, overshoot), PathTravelOptions (facing + roll add)";
+const DESCRIPTION: &str = "bind_text_along_path (a train of letters: stagger, spacing scale, roll on baseline, overshoot), PathTravelOptions (facing + roll add)";
 const WORD: &str = "ROLLING";
 const WHEEL_RADIUS: f32 = 30.0;
 const UPRIGHT: f32 = 1.0;

@@ -1,4 +1,4 @@
-//! "additive" (AnimationDemoApp's AdditiveScene): motions that add up (bind_with_mode). Left, a
+//! "additive": motions that add up (bind_with_mode). Left, a
 //! pendulum's rotation is a swing track (Replace) plus a flutter function (Add) - the flutter
 //! bound BEFORE the swing, which the combining order makes no matter; middle, a star's scale is a
 //! grow track (Replace) times a pulse (Multiply); right, a box goes round a loop (bind_along_path)
@@ -130,7 +130,7 @@ impl AdditiveScene {
             label(notes, fonts, "the flutter is bound before the swing", PANEL_LEFT[0], 148.0, 12.0, DIM, TextAlign::Left);
             label(notes, fonts, "scale: grow track (Replace) x pulse (Multiply)", PANEL_LEFT[1], 128.0, 14.0, INK, TextAlign::Left);
             label(notes, fonts, "the ghost outline is the track alone", PANEL_LEFT[1], 148.0, 12.0, DIM, TextAlign::Left);
-            label(notes, fonts, "position: BindAlongPath + shake (Add)", PANEL_LEFT[2], 128.0, 14.0, INK, TextAlign::Left);
+            label(notes, fonts, "position: bind_along_path + shake (Add)", PANEL_LEFT[2], 128.0, 14.0, INK, TextAlign::Left);
             label(notes, fonts, "the ghost box is the path alone", PANEL_LEFT[2], 148.0, 12.0, DIM, TextAlign::Left);
             notes.add_shape(PathShape::with_style(path.clone(), dashed(1.5, 6.0, 6.0), Some(Color::from_rgba(132, 138, 164, 110)), None, None));
             notes.add_shape(disc(PIVOT.x, PIVOT.y, 5.0, Some(DIM)));

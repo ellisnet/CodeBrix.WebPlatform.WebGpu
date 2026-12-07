@@ -1,11 +1,11 @@
-//! "path-combine" (AnimationDemoApp's PathCombineScene): paths as areas, worked out again on every
+//! "path-combine": paths as areas, worked out again on every
 //! frame. Top, a circle slides across a star and the four boolean combinations of the two are
 //! filled; middle left, a stroke turned into a fillable outline while it draws on (filled with a
 //! gradient, its polygon edge traced in white); middle right, a star inflated and deflated over
 //! fixed offset rings; bottom, outlined Roboto text with a centred stroke - as the font draws it
 //! (the lines where a glyph's strokes overlap show) and with merged overlaps (clean outlines).
-//! Combining is i_overlay's integer overlay on NoSkia's grid: the same areas as C#, contours that
-//! start at other points.
+//! Combining is i_overlay's integer overlay on a fixed integer grid: the areas are exact (where a
+//! contour starts is not fixed).
 
 use codebrix_webgpu_animation::fills::LinearGradientFill;
 use codebrix_webgpu_animation::paths::{PathGeometry, PathInflateOptions, PathStrokeCap, PathStrokeJoin, PathStrokeStyle, PathStrokeStyleOptions};
@@ -18,7 +18,7 @@ use crate::demo::pictures::ping_pong;
 use crate::demo::{create_frame_session, label, DemoScene, DIM, INK};
 
 const TITLE: &str = "Combining paths, stroke to outline, inflate";
-const DESCRIPTION: &str = "PathGeometry Union / Intersect / Subtract / ExclusiveOr, ToStrokeOutline, Inflate / Deflate and merged glyph outlines - exact integer polygon arithmetic";
+const DESCRIPTION: &str = "PathGeometry union / intersect / subtract / exclusive_or, to_stroke_outline, inflate / deflate and merged glyph outlines - exact integer polygon arithmetic";
 const SIGNATURE: &str = "M 60 520 C 110 400, 210 390, 250 470 S 360 570, 420 470 Q 470 390 530 460 T 610 470";
 const OPERATIONS: [&str; 4] = ["Union", "Intersect", "Subtract", "ExclusiveOr"];
 const RESULT: Color = Color::from_rgb(255, 176, 72);

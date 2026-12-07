@@ -1,9 +1,8 @@
 //! The demo page: the scene catalogue on ONE canvas layer of codebrix-webgpu-animation, on the
 //! host's clock (the catalogue's PlaybackController follows the frame's time; pausing the clock
-//! stops everything), with AnimationDemoApp's keys - Space pause/play, Left/Right seek 1 s,
-//! Shift+Left/Right previous/next scene, Home restart, D the debug overlay (timecode, frame and
-//! the active cues, drawn by the crate in the bottom-right corner, as the C# demo's live window
-//! does) - and buttons that do the same. Every piece of text on the canvas is drawn by the
+//! stops everything), with keys - Space pause/play, Left/Right seek 1 s, Shift+Left/Right
+//! previous/next scene, Home restart, D the debug overlay (timecode, frame and the active cues,
+//! drawn by the crate in the bottom-right corner) - and buttons that do the same. Every piece of text on the canvas is drawn by the
 //! crate, in the fonts the page registered from the backend's bytes. The catalogue loops at its
 //! end.
 
@@ -318,7 +317,7 @@ pub fn DemoPage(context: GpuContext, fonts: FontRegistry) -> Element {
         }
         let scenes = state.clone();
         // THE DEBUG OVERLAY: an empty session that draws only its overlay, over the scene, on the
-        // catalogue's timeline (the C# live window's way); D switches it.
+        // catalogue's timeline; D switches it.
         let mut overlay_session = DrawingSession::default();
         let mut overlay = DebugOverlay::new(Some(fonts.clone()), Some(state.borrow().catalog.timeline.clone()));
         overlay.show_cues = true;

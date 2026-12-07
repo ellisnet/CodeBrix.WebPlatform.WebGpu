@@ -145,7 +145,7 @@ public class ModelLibraryTests
     }
 
     [Fact]
-    public void Ground_is_the_desktop_viewers_grass_plane()
+    public void Ground_is_a_grass_plane_facing_up()
     {
         //Arrange
         ModelDataSet set = new ModelDataSet();
@@ -220,7 +220,7 @@ public class ModelLibraryTests
     }
 
     [Fact]
-    public void Props_are_placed_as_the_desktop_viewer_places_them()
+    public void Props_are_placed_by_the_scene_layout()
     {
         //Arrange
         ViewerProp patch = ViewerSceneLayout.Props.First(prop => prop.Model == "patch-grass-large");
@@ -240,7 +240,7 @@ public class ModelLibraryTests
     }
 
     [Fact]
-    public void Actors_are_placed_and_play_as_the_desktop_viewer_has_them()
+    public void Actors_are_placed_and_play_as_the_scene_layout_has_them()
     {
         //Arrange
         IReadOnlyList<ViewerActor> actors = ViewerSceneLayout.Actors;

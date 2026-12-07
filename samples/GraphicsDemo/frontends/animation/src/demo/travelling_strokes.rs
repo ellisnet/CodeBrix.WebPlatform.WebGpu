@@ -1,4 +1,4 @@
-//! "travelling-strokes" (painterly P1 + P2, Not in C#): a figure built in code from vector parts
+//! "travelling-strokes": a figure built in code from vector parts
 //! - a robe, a head, an arm swinging on a bound rotation, a fluttering hem - painted by one stroke
 //! set of several thousand strokes placed per part (`element_area` + `StrokeLayout::fill`) and
 //! ANCHORED to the moving parts (`StrokeAnchor::FollowElement`); the hem's strokes blend between

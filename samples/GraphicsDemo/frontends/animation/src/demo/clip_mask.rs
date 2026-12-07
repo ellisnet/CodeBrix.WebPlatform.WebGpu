@@ -1,11 +1,10 @@
-//! "clip-mask" (AnimationDemoApp's ClipMaskScene): clipping and masks. Top: stripes shown only
+//! "clip-mask": clipping and masks. Top: stripes shown only
 //! inside a star - the mask of a group, so it turns with the group; a card with a keyhole cut out
 //! of it (a layer mask "outside a path", with a drop shadow) over dots moving behind; a spotlight -
 //! a layer whose "inside a circle" mask is replaced every frame as the light moves. Bottom: a
 //! layer matte (moving stripes shown only where another layer's text is) and a dissolve. THE
-//! DISSOLVE: C# masks it with an alpha mask from a noise plane (`DrawingMask.FromPlane` - pixel
-//! planes are a later step of the crate); here the same thresholded noise is a picture on a
-//! hidden layer that is the dissolving layer's MATTE, which looks the same.
+//! DISSOLVE: the thresholded noise is a picture on a hidden layer that is the dissolving
+//! layer's MATTE.
 
 use codebrix_webgpu_animation::effects::{DrawingEffects, DrawingMask};
 use codebrix_webgpu_animation::fills::{LinearGradientFill, RadialGradientFill};
@@ -22,7 +21,7 @@ use crate::demo::pictures::{ping_pong, DissolveNoise};
 use crate::demo::{create_frame_session, label, DemoScene, ACCENT, DIM, INK};
 
 const TITLE: &str = "Clipping and masks";
-const DESCRIPTION: &str = "DrawingMask.Inside/Outside (paths), FromLayer (mattes); on DrawingLayer.Mask and DrawingGroup.Mask - the dissolve uses a matte where C# uses a plane";
+const DESCRIPTION: &str = "DrawingMask::inside/outside (paths), from_layer (mattes), set with DrawingLayer::set_mask and DrawingGroup::set_mask - the dissolve is a matte";
 const DISSOLVE_AREA: RectangleF = RectangleF::new(680.0, 450.0, 540.0, 220.0);
 
 pub struct ClipMaskScene {

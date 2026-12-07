@@ -4,7 +4,7 @@ using System.Numerics;
 namespace GraphicsDemo.Assets.Scene;
 
 /// <summary>
-/// One static prop of the Viewer scene, as the desktop model viewer's props table gives it: a model placed on a circle
+/// One static prop of the Viewer scene: a model placed on a circle
 /// around the scene's centre, facing the centre. Its world matrix is scale, then a rotation about Y by
 /// <see cref="Angle" /> + PI, then the translation (sin(angle) x radius, lift, cos(angle) x radius).
 /// </summary>
@@ -47,6 +47,6 @@ public sealed class ViewerProp
     /// <summary>The translation: (sin(angle) x radius, lift, cos(angle) x radius).</summary>
     public Vector3 Translation => new Vector3(MathF.Sin(Angle) * Radius, Lift, MathF.Cos(Angle) * Radius);
 
-    /// <summary>The world matrix, exactly as the desktop viewer computes it.</summary>
+    /// <summary>The world matrix: scale, then the rotation about Y, then the translation.</summary>
     public Matrix4x4 World => Matrix4x4.CreateScale(Scale) * Matrix4x4.CreateRotationY(RotationY) * Matrix4x4.CreateTranslation(Translation);
 }

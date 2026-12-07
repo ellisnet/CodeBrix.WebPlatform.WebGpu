@@ -14,7 +14,7 @@ namespace GraphicsDemo.Assets;
 /// </summary>
 public sealed class CaptionLibrary
 {
-    /// <summary>The embedded resource name of the captions scene's cues (the C# demo's own SRT text).</summary>
+    /// <summary>The embedded resource name of the captions scene's cues (SRT text written for the sample).</summary>
     public const string CaptionSceneResource = "Captions/caption-scene.srt";
 
     /// <summary>The content type a SubRip file is served with (UTF-8 text).</summary>

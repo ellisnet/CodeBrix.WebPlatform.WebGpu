@@ -1,4 +1,4 @@
-//! "formation-spiral" (AnimationDemoApp's FormationSpiralScene): a formation spiralling in. A
+//! "formation-spiral": a formation spiralling in. A
 //! word's glyph outline is covered with target spots (FormationTargets::fill_geometry, filling from
 //! the centre outwards with CenterOutArrivalOrder); each spot gets an arrival time from an
 //! ArrivalSchedule (a lazy start, a busy middle and a long taper, done by 6.4 s) and a
@@ -18,7 +18,7 @@ use crate::demo::kit::disc;
 use crate::demo::{add_header, create_session, label, DemoScene, ACCENT, BACKDROP, DIM, FRAME_HEIGHT, FRAME_WIDTH, INK};
 
 const TITLE: &str = "Formation: dots spiral in to form a word";
-const DESCRIPTION: &str = "FormationTargets over a glyph outline, CenterOutArrivalOrder, ArrivalSchedule, SpiralArrival, DrawingAnimations.BindFormation";
+const DESCRIPTION: &str = "FormationTargets over a glyph outline, CenterOutArrivalOrder, ArrivalSchedule, SpiralArrival, DrawingAnimations::bind_formation";
 const WORD: &str = "BLOOM";
 const RADIUS: f32 = 3.0;
 const SEED: i64 = 11;
@@ -56,7 +56,7 @@ impl FormationSpiralScene {
         let members = FormationMember::from_targets(&targets, &times, |target, arrival, k| {
             let mut random = DrawingRandom::for_key(SEED, k as i64);
             let travel = random.uniform(1.2, 1.7);
-            // C#'s order of the draws: the start radius, then the start angle.
+            // The order of the draws: the start radius, then the start angle.
             let start_radius = random.uniform(240.0, 460.0) as f32;
             let options = SpiralArrivalOptions { start_angle: random.uniform(0.0, 360.0) as f32, turns: 1.25, start_scale: 1.8, ..SpiralArrivalOptions::default() };
             let path: Rc<dyn IArrivalPath> = Rc::new(SpiralArrival::new(FormationPose::at(target.position.x, target.position.y), arrival - travel, arrival, start_radius, options).unwrap());
@@ -88,7 +88,7 @@ impl FormationSpiralScene {
             label(notes, fonts, &format!("{s} s"), graph_x(s as f64), gb + 20.0, 12.0, DIM, TextAlign::Center);
         }
         label(notes, fonts, "arrival rate: ArrivalSchedule(1.6 s, 6.4 s, new ArrivalRateProfile()) - ramp, hold, taper", gl, gt - 12.0, 13.0, DIM, TextAlign::Left);
-        label(notes, fonts, "FormationTargets.Fill(outline, spacing 7.5, CenterOutArrivalOrder)  +  SpiralArrival  +  BindFormation", 640.0, 140.0, 14.0, DIM, TextAlign::Center);
+        label(notes, fonts, "FormationTargets::fill_geometry(outline, spacing 7.5, CenterOutArrivalOrder)  +  SpiralArrival  +  bind_formation", 640.0, 140.0, 14.0, DIM, TextAlign::Center);
         // The header goes on top (with an opaque band), so the dots fly behind it.
         add_header(&mut session, TITLE, DESCRIPTION, true);
         session.add_layer("Now", INK);

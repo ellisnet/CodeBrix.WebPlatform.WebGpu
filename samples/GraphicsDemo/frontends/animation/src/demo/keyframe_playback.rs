@@ -1,10 +1,9 @@
-//! "keyframe-playback" (AnimationDemoApp's KeyframePlaybackScene): a painting made every second
+//! "keyframe-playback": a painting made every second
 //! (three stroke layouts in turn pick up the colours of a sky that changes with time) and the frames
 //! between dissolved from keyframe k to k + 1. THE REAL-TIME ROUTE of the painterly playback here:
 //! the KeyframePlayer paints AHEAD one keyframe at a time (prefetch after each frame - one thread,
 //! no worker), and the DISSOLVE runs ON THE GPU (keyframe k drawn, keyframe k + 1 over it at the
-//! fraction u - exact for opaque frames), so a frame costs no CPU mixing at all; C# mixes on the
-//! CPU. The two keyframes are shown as thumbnails on the right with the strip of keyframes and the
+//! fraction u - exact for opaque frames), so a frame costs no CPU mixing at all. The two keyframes are shown as thumbnails on the right with the strip of keyframes and the
 //! play head below them; the read-out counts the paint calls and the cache.
 
 use codebrix_webgpu_animation::images::ImageSource;

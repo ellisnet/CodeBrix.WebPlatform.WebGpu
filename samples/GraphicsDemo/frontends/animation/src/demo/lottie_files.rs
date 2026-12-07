@@ -1,4 +1,4 @@
-//! "lottie-files": the renderer trial's three INVENTED Lottie files - "many shapes" (300 shape
+//! "lottie-files": three Lottie files MADE FOR THIS SAMPLE (none downloaded) - "many shapes" (300 shape
 //! layers, trim paths), "painterly" (gradients, a mask, a matte, morphing paths) and "busy scene"
 //! (nested precompositions and repeaters) - played through codebrix-webgpu-animation's `lottie`
 //! module (velato reads them, the crate's renderer draws them) as elements of a session on the
@@ -20,7 +20,7 @@ use codebrix_webgpu_animation::{DrawingSession, RectangleF};
 use crate::demo::kit::{fill_rect, outline_rect};
 use crate::demo::{create_frame_session, label, DemoScene, ACCENT, DIM, INK};
 
-const TITLE: &str = "Lottie: the three trial files";
+const TITLE: &str = "Lottie: three files made for the sample";
 const DESCRIPTION: &str = "DrawingLottie::from_json + DrawingSession::draw_lottie: loop, ping-pong and 1.5x speed, on the session's time, drawn by the crate's renderer";
 
 thread_local! {
@@ -93,7 +93,7 @@ impl LottieFilesScene {
         place(&mut session, fonts, "B_painterly.json", RectangleF::new(444.0, 130.0, 392.0, 392.0), ping_pong, "\"painterly\" - ping-pong");
         place(&mut session, fonts, "C_busy_scene.json", RectangleF::new(856.0, 130.0, 392.0, 392.0), faster, "\"busy scene\" - 1.5x speed");
         let notes = session.get_layer_mut("Notes").unwrap();
-        label(notes, fonts, "Invented for the renderer trial (nothing downloaded); served by the backend as files; velato reads them, the crate's pass guards velato's panics, the crate's renderer draws them.", 32.0, 680.0, 13.0, DIM, TextAlign::Left);
+        label(notes, fonts, "Made for this sample (nothing downloaded); served by the backend as files; velato reads them, the crate's pass guards velato's panics, the crate's renderer draws them.", 32.0, 680.0, 13.0, DIM, TextAlign::Left);
         LottieFilesScene { session }
     }
 }

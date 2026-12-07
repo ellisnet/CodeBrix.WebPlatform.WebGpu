@@ -1,12 +1,11 @@
-//! Short constructors the scenes share (the C# scenes write `new
-//! RectangleShape(x, y, w, h, 1, color, isFilled: true, cornerRadius: 4)` and the like inline;
-//! these say the same with the crate's option structs).
+//! Short constructors the scenes share: rectangles, discs, rings, lines, polygons and short
+//! tracks in one call each, with the crate's option structs filled in.
 
 use codebrix_webgpu_animation::animation::{EasingKind, FloatTrack, PointTrack};
 use codebrix_webgpu_animation::shapes::{CircleShape, LineShape, LineShapeOptions, PolylineShape, PolylineShapeOptions, RectangleShape, RectangleShapeOptions, ShapeOptions};
 use codebrix_webgpu_animation::{Color, PointF};
 
-/// A filled rectangle (C# `new RectangleShape(x, y, w, h, 1, color, isFilled: true, cornerRadius: r)`).
+/// A filled rectangle with rounded corners of `corner_radius` (0 for square ones).
 pub fn fill_rect(x: f32, y: f32, w: f32, h: f32, color: Option<Color>, corner_radius: f32) -> RectangleShape {
     RectangleShape::new(x, y, w, h, RectangleShapeOptions { stroke_thickness: 1.0, color, is_filled: true, corner_radius }).unwrap()
 }
@@ -50,8 +49,7 @@ pub fn points(keys: &[(f64, f32, f32, EasingKind)]) -> PointTrack {
 /// Linear easing, for short key lists.
 pub const L: EasingKind = EasingKind::Linear;
 
-/// A checkerboard of 20-unit cells over a rectangle (DemoScene.CreateCheckerboard's look), on a
-/// layer.
+/// A checkerboard of 20-unit cells over a rectangle, on a layer.
 pub fn checkerboard(layer: &mut codebrix_webgpu_animation::models::DrawingLayer, x: f32, y: f32, w: f32, h: f32) {
     layer.add_shape(fill_rect(x, y, w, h, Some(Color::from_rgb(70, 72, 84)), 0.0));
     let mut row = 0.0;
@@ -66,7 +64,7 @@ pub fn checkerboard(layer: &mut codebrix_webgpu_animation::models::DrawingLayer,
 }
 
 /// The canvas-pixel rectangle of a box in a frame session's units (where a second session is
-/// drawn into the frame, as the C# scenes copy an exported session's pixels there).
+/// drawn into the frame).
 pub fn part(frame: &codebrix_webgpu_animation::DrawingSession, x: f32, y: f32, w: f32, h: f32, width: u32, height: u32) -> codebrix_webgpu_animation::RectangleF {
     let to_canvas = frame.calibration_transform(width, height);
     let a = to_canvas * codebrix_webgpu_animation::kurbo::Point::new(x as f64, y as f64);

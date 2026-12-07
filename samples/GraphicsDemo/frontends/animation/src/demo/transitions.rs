@@ -1,8 +1,8 @@
-//! "transitions" (AnimationDemoApp's TransitionScene): the planes' DrawingTransitions between two
+//! "transitions": the planes' DrawingTransitions between two
 //! opaque "cards" (A and B: a gradient, a ring and a big letter), six at once while the fraction
 //! eases from 0 to 1 and back with short holds - here ON THE GPU: each panel is a session of its own
-//! with the two cards as LAYERS and `set_layer_transition`, drawn into its part of the frame (C#
-//! mixes 8-bit frames on the CPU). Fraction 0 is the outgoing card and 1 the incoming card
+//! with the two cards as LAYERS and `set_layer_transition`, drawn into its part of the frame.
+//! Fraction 0 is the outgoing card and 1 the incoming card
 //! exactly; slides and pushes move whole pixels.
 
 use codebrix_webgpu_animation::fills::LinearGradientFill;
@@ -67,7 +67,7 @@ impl TransitionScene {
     }
 }
 
-/// C#'s PingPong(seconds, period): 0 -> 1 -> 0 over twice the period.
+/// 0 -> 1 -> 0 over twice the period.
 fn ping_pong(seconds: f64, period: f64) -> f64 {
     let t = (seconds / period).rem_euclid(2.0);
     if t <= 1.0 {

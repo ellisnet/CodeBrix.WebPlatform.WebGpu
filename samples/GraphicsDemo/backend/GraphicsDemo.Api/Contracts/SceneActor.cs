@@ -5,7 +5,7 @@ namespace GraphicsDemo.Api.Contracts;
 
 /// <summary>
 /// One animated actor of the scene: a model of the scene, the clip it loops (or the routine of clips it
-/// cross-fades through) and how it moves - exactly the desktop model viewer's placement functions of the scene time t:
+/// cross-fades through) and how it moves - by these placement functions of the scene time t:
 /// "fixed": scale, then the rotation about Y, then the translation; "walk": angle = baseAngle + t x angularSpeed, scale,
 /// then a rotation about Y by angle + PI / 2, then (sin(angle), 0, cos(angle)) x radius; "fly": angle = t x
 /// angularSpeed, scale, then a rotation about Y by angle - PI / 2, then (sin(angle) x radius, height + sin(t x bobRate)

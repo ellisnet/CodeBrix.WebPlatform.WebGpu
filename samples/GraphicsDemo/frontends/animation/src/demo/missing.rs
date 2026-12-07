@@ -1,4 +1,4 @@
-//! "missing-characters" (no C# scene: the owner's rule for characters a font lacks): the same
+//! "missing-characters" (what is drawn for characters a font lacks): the same
 //! string, holding characters neither font has, drawn in the three MissingCharacterMode choices
 //! side by side - with Roboto, whose .notdef glyph is a box, and with Open Sans, whose .notdef
 //! has no ink - and the report of what was missing under each line. The strings change every

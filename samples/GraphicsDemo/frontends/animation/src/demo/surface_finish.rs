@@ -1,4 +1,4 @@
-//! "surface-finish" (painterly P3, Not in C#): the iris picture (made in code) painted by a stroke
+//! "surface-finish": the iris picture (made in code) painted by a stroke
 //! set of 10,000 or 30,000 records whose bristle tips CARRY HEIGHT (`BrushTip::new(coverage,
 //! Some(height))`), on a layer with a SURFACE FINISH (`DrawingLayer::set_surface_finish`): the
 //! canvas weave and the thickness of the paint, lit from one direction - ridges catch the light on

@@ -1,17 +1,16 @@
 //! The Viewer's animated actors - the chest opening and closing, four animals walking a ring,
 //! four standing animals cross-fading through their routine, the Avian circling overhead - played
-//! and placed exactly as the desktop model viewer's scene does it (its ViewerScene.Update), with
-//! the graphics crate's AnimationPlayer on each instance, from the backend's description of each
+//! and placed by the placement functions of the scene time below, with the graphics crate's
+//! AnimationPlayer on each instance, from the backend's description of each
 //! actor (the scene JSON).
 //!
 //! THE SCENE IS A FUNCTION OF THE FRAME'S TIME: every frame takes the host clock's time and delta.
-//! A frame of ordinary playback advances the players by the frame's delta, as the desktop viewer
-//! does (so pausing the clock stops everything and resuming goes on from the same time, and the
+//! A frame of ordinary playback advances the players by the frame's delta (so pausing the clock stops everything and resuming goes on from the same time, and the
 //! clock's speed scales everything). When the clock's time JUMPS (a seek: the time moved by
 //! something other than the frame's delta), the actors are re-posed for the new time from the
 //! schedule itself - each looping clip at its offset plus the time, each routine at the clip
-//! (and, inside a cross-fade, the two clips and their weights) the desktop viewer would be
-//! showing at that time - so a seek forwards or backwards lands on the same pose that playing up
+//! (and, inside a cross-fade, the two clips and their weights) that playing would be showing at
+//! that time - so a seek forwards or backwards lands on the same pose that playing up
 //! to that time gives.
 
 use codebrix_webgpu::glam::{Mat4, Quat, Vec3};
@@ -51,7 +50,7 @@ impl ViewerActors {
         self.actors.len()
     }
 
-    /// The desktop viewer's world matrix of `actor` at scene time `time`.
+    /// The world matrix of `actor` at scene time `time`.
     pub fn world_at(actor: &SceneActor, time: f32) -> Mat4 {
         let scale = Vec3::splat(actor.scale);
         match actor.motion.as_str() {
@@ -185,13 +184,13 @@ impl ViewerActors {
     }
 }
 
-/// The routine step at `time` for an actor `offset` seconds ahead (C#: floor((time + offset) /
-/// RoutineSeconds)).
+/// The routine step at `time` for an actor `offset` seconds ahead: floor((time + offset) /
+/// routine_seconds).
 fn routine_step(time: f64, offset: f32, routine_seconds: f32) -> i64 {
     ((time + offset as f64) / routine_seconds as f64).floor() as i64
 }
 
-/// The routine's clip of a step (C#: routine[((step % n) + n) % n]).
+/// The routine's clip of a step: routine[((step % n) + n) % n], so a negative step wraps too.
 fn routine_clip(routine: &[String], step: i64) -> &str {
     let n = routine.len() as i64;
     &routine[(((step % n) + n) % n) as usize]

@@ -1,12 +1,11 @@
-//! The viewer layer: the desktop model viewer's COMPLETE scene - the ground, the static props and
+//! The viewer layer: a COMPLETE model-viewer scene - the ground, the static props and
 //! the animated actors (the chest opening and closing, the animals walking a ring or
 //! cross-fading through their routine, the Avian circling overhead; viewer_actors.rs), the kits'
 //! .glb files READ IN THE BROWSER by the graphics crate's glTF loader into ONE GltfModelSet (in two
 //! loads - the actors' models, then the props' - which share each kit's colour map: it is decoded
 //! and uploaded once), and the ground, built in code on the backend, from its model data blob;
 //! placed as ModelInstances, animated by each instance's AnimationPlayer on the host's clock and
-//! drawn by the ModelRenderer with physically based shading - lit the way the desktop viewer
-//! lights it:
+//! drawn by the ModelRenderer with physically based shading - lit this way:
 //!
 //! - IMAGE-BASED LIGHTING from an environment: the viewer's procedural late-morning sky (baked
 //!   once on the GPU, its sun matching the key light), or - switched by a button - the Poly Haven
@@ -17,12 +16,12 @@
 //!   `end_opaque`, the sky, then `end_blended`: the sky fills only what nothing opaque covered, and
 //!   translucent parts blend over it); `?no-skybox` clears to the flat sky colour instead;
 //! - the HDR PATH: the scene into an RGBA16Float HeadlessRenderTarget with its own depth, then the
-//!   ToneMapper (Khronos PBR Neutral by default, as the desktop viewer) into the canvas frame, with
+//!   ToneMapper (Khronos PBR Neutral by default) into the canvas frame, with
 //!   the operator and the exposure the page's controls choose (`?ldr` draws straight into the
 //!   canvas instead, with no tone mapping).
 //!
 //! The camera is the viewer's orbit camera (target, distance, pitch, field of view) driven by the
-//! OrbitController: it orbits by itself as the desktop viewer does (0.7 + 0.18 t) until the first
+//! OrbitController: it orbits by itself (0.7 + 0.18 t) until the first
 //! drag; a right-button, middle-button or Shift drag pans (the controller is told the canvas's size
 //! every frame, so the scene follows the pointer). It is a LAYER of the canvas host: it takes its time from the frame; in the LDR path it
 //! loads the colour and clears only its own depth; in the HDR path its tone-map pass covers the
@@ -57,8 +56,8 @@ impl ViewerModels {
     }
 }
 
-/// How the viewer renders: the desktop viewer's `--ldr` and `--no-skybox` switches, read from
-/// the page's query string (`?ldr`, `?no-skybox`).
+/// How the viewer renders: the `ldr` and `no-skybox` switches, read from the page's query
+/// string (`?ldr`, `?no-skybox`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ViewerOptions {
     /// True (the default): the scene into an RGBA16Float target, tone mapped into the canvas.
@@ -209,7 +208,7 @@ pub struct ViewerRenderer {
     cathedral_failed: bool,
 }
 
-/// The depth format of the scene (the desktop viewer's).
+/// The depth format of the scene.
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth24Plus;
 
 impl ViewerRenderer {
@@ -298,7 +297,7 @@ impl ViewerRenderer {
             let Some(model) = models.get(placement.model_index as usize) else {
                 return Err(format!("The placement of '{}' names model {} of the scene, which has {}.", placement.model, placement.model_index, models.len()));
             };
-            // The desktop viewer's order: scale, then the turn about Y, then the translation.
+            // The order: scale, then the turn about Y, then the translation.
             let world = Mat4::from_scale_rotation_translation(Vec3::splat(placement.scale), Quat::from_rotation_y(placement.rotation_y), vec3(&placement.translation));
             triangles += model.triangle_count() as u64;
             instances.push(model.create_instance_at(world));
@@ -314,7 +313,7 @@ impl ViewerRenderer {
         }
         let actors = ViewerActors::new(self.scene.actors.clone(), first_actor, self.scene.routine_seconds, self.scene.cross_fade_seconds);
         let renderer = self.graphics.create_model_renderer().map_err(|e| e.to_string())?;
-        // The desktop viewer's late-morning sky, baked once into an environment: its bright side
+        // The late-morning sky, baked once into an environment: its bright side
         // matches the sun light, its ground half is a dark meadow green.
         let light = &self.scene.lighting;
         let sky_options = ProceduralSkyOptions {
@@ -363,8 +362,8 @@ impl ViewerRenderer {
         let gpu = self.gpu.as_ref()?;
         match (choice, &gpu.cathedral) {
             (EnvironmentChoice::Cathedral, Some(cathedral)) => {
-                // The desktop viewer with --environment: the panorama carries its own light, so
-                // the sun light is off; a little more exposure.
+                // The panorama carries its own light, so the sun light is off; a little more
+                // exposure.
                 let lighting = SceneLighting { light_intensity: 0.0, environment: Some(cathedral.clone()), exposure: light.panorama_exposure, ..SceneLighting::default() };
                 Some((lighting, "Small Cathedral (HDR panorama)".to_string(), cathedral.size()))
             }
@@ -462,7 +461,7 @@ impl CanvasRenderer for ViewerRenderer {
         }
         self.controller.update(time);
         // The canvas's CSS height: a pan moves the scene exactly with the pointer.
-        self.controller.set_viewport(&self.camera, frame.info.height as f32 / frame.info.pixel_ratio as f32);
+        self.controller.set_viewport(&self.camera, frame.info.height as f32 / frame.info.surface_ratio() as f32);
         self.controller.apply(&mut self.camera);
         let lighting = self.lighting();
         let graphics = self.graphics.clone();

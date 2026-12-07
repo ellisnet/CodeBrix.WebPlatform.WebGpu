@@ -1,5 +1,4 @@
-//! The controls and read-outs a scene may put on the page (the feature scenes of the second GO:
-//! a blend mode, a wipe's progress, the sketch grid's settings ...). A scene lists its controls
+//! The controls and read-outs a scene may put on the page (the feature scenes: a blend mode, a wipe's progress, the sketch grid's settings ...). A scene lists its controls
 //! (`DemoScene::controls`), the page draws them under the canvas while the scene is shown - each
 //! with the id `<scene>-<key>` - keeps their values in a [`Settings`] per scene and hands every
 //! change to the scene (`DemoScene::apply_settings`). Read-outs (`DemoScene::readouts`) are

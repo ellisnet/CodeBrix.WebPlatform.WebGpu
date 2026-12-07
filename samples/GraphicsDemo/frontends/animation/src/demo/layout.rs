@@ -1,7 +1,7 @@
-//! "layout" (AnimationDemoApp's LayoutScene): ONE scene description built for two frame shapes -
+//! "layout": ONE scene description built for two frame shapes -
 //! portrait 9:16 with the Instagram Reels ad safe area, landscape 16:9 with the broadcast title-safe
 //! area - placing everything with DrawingLayout: anchors of the safe area plus fractions, sizes from
-//! the short side; a marker tours the nine anchors, one second each. As in C#, the layouts come from
+//! the short side; a marker tours the nine anchors, one second each. The layouts come from
 //! the SafeAreaGuide presets (DrawingLayout::from_guide) and each session shows its guide's
 //! SafeAreaOverlay.
 

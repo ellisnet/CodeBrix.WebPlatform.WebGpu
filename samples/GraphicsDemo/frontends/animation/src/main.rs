@@ -1,5 +1,5 @@
 //! The animation application of the GraphicsDemo sample, served below /animation: the scene
-//! catalogue of the C# AnimationDemoApp and the sample's own SVG and Lottie scenes (demo/mod.rs
+//! catalogue of animation scenes, SVG and Lottie scenes among them (demo/mod.rs
 //! lists them), all drawn - text included - through codebrix-webgpu-animation as a layer of the
 //! codebrix-webgpu canvas host on its clock; and, at ?scene=on-the-page, DRAWING ON THE PAGE (a
 //! frameless, transparent canvas over the page's own background). WebGPU only: without it, the
@@ -94,8 +94,8 @@ fn GpuPage() -> Element {
 }
 
 /// The fonts the demo draws with, by the backend's name for them (the font file's name in lower
-/// case), with a name for messages: Roboto FIRST, so it is the registry's default (the C# demo's
-/// font), then Open Sans (the missing-characters scene and the SVG text).
+/// case), with a name for messages: Roboto FIRST, so it is the registry's default (the font
+/// the scenes are laid out for), then Open Sans (the missing-characters scene and the SVG text).
 const FONT_FILES: [(&str, &str); 2] = [("roboto-regular.ttf", "Roboto"), ("opensans-regular.ttf", "Open Sans")];
 
 /// Fetches the demo's fonts from the backend once (the generated `font_file_bytes` call),

@@ -1,4 +1,4 @@
-//! "keyframes" (AnimationDemoApp's KeyframeScene): balls on eight lanes, each bound to a
+//! "keyframes": balls on eight lanes, each bound to a
 //! PointTrack - four keys arriving with linear, CubicInOut, BackOut, BounceOut and ElasticOut
 //! easing, hold keys, a Loop track and a PingPong track; a star badge whose rotation, scale and
 //! opacity are FloatTracks (about its centre, its anchor); a group of swatches whose content

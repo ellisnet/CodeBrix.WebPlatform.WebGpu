@@ -1,4 +1,4 @@
-//! "coverage-text" (no C# scene; the crate's coverage text): the same small text drawn as glyph
+//! "coverage-text" (the crate's coverage text): the same small text drawn as glyph
 //! OUTLINES (left half of each panel) and as COVERAGE TEXT (right half) at 10, 12 and 14 px over
 //! white, over a dark background and over a mid colour; heavier lines at 24 px in a colour at four
 //! alphas; a label turned a quarter turn (through the VectorScene door); a label with a box drawn

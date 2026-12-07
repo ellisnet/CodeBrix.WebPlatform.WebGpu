@@ -1,4 +1,4 @@
-//! "transforms" (AnimationDemoApp's TransformScene): element transforms bound to tracks - a bar
+//! "transforms": element transforms bound to tracks - a bar
 //! turning about its left end, a square scaling and rocking about its centre, an arrow fading -
 //! with their TRANSFORMED BOUNDS outlined every frame; a layer transform turning and breathing a
 //! whole "orbit" layer; and, in a session of its own drawn without its background over a
@@ -16,7 +16,7 @@ use crate::demo::kit::{checkerboard, disc, floats, outline_rect, part, points, L
 use crate::demo::{create_frame_session, create_session, label, DemoScene, ACCENT, DIM, INK};
 
 const TITLE: &str = "Transforms, opacity and groups";
-const DESCRIPTION: &str = "DrawingElement.Transform/Opacity, DrawingGroup (fades as one unit), DrawingLayer.Transform; GetTransformedBounds";
+const DESCRIPTION: &str = "Element transforms and opacity bound to tracks, DrawingGroup (fades as one unit), a layer transform; get_transformed_bounds";
 const PANEL_WIDTH: f32 = 360.0;
 const PANEL_HEIGHT: f32 = 520.0;
 const PANEL_X: f32 = 460.0;

@@ -1,11 +1,11 @@
-//! "path-queries" (AnimationDemoApp's PathQueriesScene): asking a path about points. Left, a star
+//! "path-queries": asking a path about points. Left, a star
 //! with a hole (a path SUBTRACT); a field of dots behind it coloured by the signed distance (blue
 //! inside, warm outside, banded every 20 units); probes wander over it, each green inside and red
 //! outside (contains), with a ring whose radius is its distance to the edge and a line to the
 //! nearest point. Right, a circle orbits a rounded hexagon and the gap between the two areas is
 //! distance_with_offset - the circle is one fixed geometry asked about at an offset - drawn as a
 //! line between their nearest points, 0 when they touch. The hexagon is
-//! PathGeometry::rounded_polygon (C#'s PathGeometry.RoundedPolygon).
+//! PathGeometry::rounded_polygon.
 
 use std::f64::consts::PI;
 
@@ -19,7 +19,7 @@ use crate::demo::kit::{disc, ring};
 use crate::demo::{create_frame_session, label, DemoScene, ACCENT, DIM, INK};
 
 const TITLE: &str = "Path queries: inside, edge distance, nearest point, gap";
-const DESCRIPTION: &str = "PathGeometry.Contains, DistanceToEdge, GetSignedDistance, GetNearestPoint and Distance(other, offset) - shared arithmetic, identical in both packages";
+const DESCRIPTION: &str = "PathGeometry::contains, distance_to_edge, get_signed_distance, get_nearest_point and distance_with_offset(other, offset)";
 const STAR_CENTER: PointF = PointF { x: 320.0, y: 405.0 };
 const HEX_CENTER: PointF = PointF { x: 960.0, y: 405.0 };
 const INSIDE: Color = Color::from_rgb(110, 220, 140);

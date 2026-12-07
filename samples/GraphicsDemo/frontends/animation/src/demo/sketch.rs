@@ -1,4 +1,4 @@
-//! "sketch" (a feature of the second GO, Not in C#): THE GRID of the sketch helper's settings,
+//! "sketch": THE GRID of the sketch helper's settings,
 //! beside its defaults. One drawing - a small house with straight walls, sharp corners, a roof apex,
 //! a round window, a door with a rounded top and a wavy ground line - roughened with
 //! `PathGeometry::sketch` at 4 x 4 settings: roughness 0.75 / 1.5 / 3 / 6 (columns) by wobble

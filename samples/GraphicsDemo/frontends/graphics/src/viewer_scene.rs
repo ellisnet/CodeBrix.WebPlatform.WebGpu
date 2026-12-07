@@ -1,5 +1,5 @@
-//! The "Viewer" scene (the application's first scene): the desktop model viewer's complete scene
-//! in the browser (viewer.rs, viewer_actors.rs). The page asks the backend for the scene's
+//! The "Viewer" scene (the application's first scene): a complete model-viewer scene in the
+//! browser (viewer.rs, viewer_actors.rs). The page asks the backend for the scene's
 //! description (JSON), which names each model and where it comes from: the scene's MODEL FILES -
 //! .glb files served unchanged, with the colour maps they name - fetched through the generated
 //! `_bytes` calls of [WireFile] actions and read by the graphics crate's glTF loader
@@ -7,7 +7,7 @@
 //! data blob. The page shows a loading line while they arrive and a clear message when a request
 //! fails, then starts the canvas with the viewer layer on its own clock.
 //!
-//! The desktop viewer's command-line switches are query parameters of the page: `?ldr` draws
+//! Two switches are query parameters of the page: `?ldr` draws
 //! straight into the canvas (no HDR target, no tone mapping) and `?no-skybox` clears to the flat
 //! sky colour instead of drawing the environment; both together work too. Plain HTML controls
 //! choose the tone mapper's operator and exposure while it runs, and a button switches the light
@@ -98,7 +98,7 @@ fn ViewerCanvas(context: GpuContext, scene: ViewerSceneData, models: ViewerModel
         environment: use_signal(EnvironmentChoice::default),
         // The bytes the page kept from an earlier visit, if any.
         panorama: use_signal(|| page_cache::kept_bytes(PANORAMA_KEY).map(PanoramaBytes::Loaded).unwrap_or_default()),
-        // The desktop viewer's operator: Khronos PBR Neutral keeps the kits' flat colours true.
+        // The default operator: Khronos PBR Neutral keeps the kits' flat colours true.
         operator: use_signal(|| ToneMapOperator::KhronosPbrNeutral),
         exposure: use_signal(|| 1.0f32),
         resume_requests: use_signal(|| 0u64),
@@ -290,10 +290,10 @@ fn ViewerCanvas(context: GpuContext, scene: ViewerSceneData, models: ViewerModel
                 p { class: "font-mono text-red-300", "{error}" }
             }
             p { class: "mt-2 text-slate-400",
-                "The desktop viewer's ground and static props with physically based shading - the models are the kits' .glb files, read in the browser by the graphics crate's glTF loader - lit by image-based light from its procedural sky and its sun (or by the HDR panorama alone), with the sky drawn behind them and the high-dynamic-range picture tone mapped for the screen. Open the page with "
+                "A ground, static props and animated actors with physically based shading - the models are the kits' .glb files, read in the browser by the graphics crate's glTF loader - lit by image-based light from its procedural sky and its sun (or by the HDR panorama alone), with the sky drawn behind them and the high-dynamic-range picture tone mapped for the screen. Open the page with "
                 a { class: "text-sky-300 hover:text-sky-200", href: "?ldr", "?ldr" } ", "
                 a { class: "text-sky-300 hover:text-sky-200", href: "?no-skybox", "?no-skybox" } " or "
-                a { class: "text-sky-300 hover:text-sky-200", href: "?ldr&no-skybox", "?ldr&no-skybox" } " for the desktop viewer's switches ("
+                a { class: "text-sky-300 hover:text-sky-200", href: "?ldr&no-skybox", "?ldr&no-skybox" } " for the render switches ("
                 a { class: "text-sky-300 hover:text-sky-200", href: "?", "back to the defaults" } "). The chest opens and closes, four animals walk a ring, four more stand facing the chest and cross-fade through idling, dancing, eating and cheering, and the Avian circles overhead - all on the page's clock. Pausing the clock stops everything, the auto-orbit included; the clock buttons under the canvas jump it back or forward, or halve its speed."
             }
         }

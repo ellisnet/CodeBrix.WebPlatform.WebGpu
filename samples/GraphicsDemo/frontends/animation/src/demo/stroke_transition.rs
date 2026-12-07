@@ -1,4 +1,4 @@
-//! "stroke-transition" (painterly P4, Not in C#; JUDGED BY EYE): a STROKE-LEVEL TRANSITION between
+//! "stroke-transition" (JUDGED BY EYE): a STROKE-LEVEL TRANSITION between
 //! two paintings made in code from two different pictures - the iris field at noon and a shore at
 //! dusk (painted.rs) - each laid out as a grid of brushstrokes taking its picture's colours, with
 //! bristle tips. `BrushStrokeMorph::pair` pairs the strokes of the two sets (greedy, within a

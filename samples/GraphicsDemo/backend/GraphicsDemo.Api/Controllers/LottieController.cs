@@ -26,19 +26,19 @@ public sealed class LottieController : ControllerBase
         this.library = library;
     }
 
-    /// <summary>The trial file with three hundred shape layers.</summary>
+    /// <summary>The generated file with three hundred shape layers.</summary>
     /// <returns>The file, or 304 when the caller's copy is current.</returns>
     [HttpGet("many-shapes.json")]
     [WireFile]
     public IActionResult ManyShapesJson() => Serve(LottieLibrary.ManyShapes);
 
-    /// <summary>The trial file with gradients, a mask, a matte and morphing paths.</summary>
+    /// <summary>The generated file with gradients, a mask, a matte and morphing paths.</summary>
     /// <returns>The file, or 304 when the caller's copy is current.</returns>
     [HttpGet("painterly.json")]
     [WireFile]
     public IActionResult PainterlyJson() => Serve(LottieLibrary.Painterly);
 
-    /// <summary>The trial file with nested precompositions and repeaters.</summary>
+    /// <summary>The generated file with nested precompositions and repeaters.</summary>
     /// <returns>The file, or 304 when the caller's copy is current.</returns>
     [HttpGet("busy-scene.json")]
     [WireFile]

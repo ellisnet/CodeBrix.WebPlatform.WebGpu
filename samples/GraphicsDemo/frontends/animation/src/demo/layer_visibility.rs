@@ -1,5 +1,5 @@
-//! "layer-visibility" (AnimationDemoApp's LayerVisibilityScene): layers switched on and off
-//! (IsVisible bound to bool tracks): a hidden layer is skipped entirely and switches exactly at its
+//! "layer-visibility": layers switched on and off
+//! (AnimatedProperty::IsVisible bound to bool tracks): a hidden layer is skipped entirely and switches exactly at its
 //! keys' times. Left, five card layers revealed one after another and taken away in reverse;
 //! middle, a blinking "on air" layer (a looping track); right, a matte layer that stays hidden yet
 //! still masks the striped layer (DrawingMask::from_layer), shown on its own for a moment near the
@@ -18,7 +18,7 @@ use crate::demo::kit::{disc, fill_rect, line, outline_rect, points, L};
 use crate::demo::{create_frame_session, label, DemoScene, DIM, INK};
 
 const TITLE: &str = "Layer visibility: switching layers on and off";
-const DESCRIPTION: &str = "DrawingLayer.IsVisible bound to a BoolTrack (AnimatedProperty.IsVisible): exact steps, hidden layers skipped, a hidden matte still masks";
+const DESCRIPTION: &str = "DrawingLayer::is_visible bound to a BoolTrack (AnimatedProperty::IsVisible): exact steps, hidden layers skipped, a hidden matte still masks";
 const CARD_COLORS: [Color; 5] = [Color::from_rgb(240, 84, 110), Color::from_rgb(255, 128, 72), Color::from_rgb(255, 176, 72), Color::from_rgb(120, 200, 140), Color::from_rgb(120, 160, 255)];
 
 pub struct LayerVisibilityScene {
@@ -45,7 +45,7 @@ impl LayerVisibilityScene {
         label(notes, fonts, "a hidden matte layer still masks", 860.0, 128.0, 14.0, INK, TextAlign::Left);
         notes.add_shape(outline_rect(470.0, 160.0, 340.0, 260.0, 1.5, Some(Color::from_rgba(132, 138, 164, 90)), 12.0));
         notes.add_shape(outline_rect(860.0, 160.0, 380.0, 260.0, 1.5, Some(Color::from_rgba(132, 138, 164, 90)), 12.0));
-        label(notes, fonts, "the Matte layer (IsVisible = false) masks the Stripes layer;", 860.0, 442.0, 13.0, DIM, TextAlign::Left);
+        label(notes, fonts, "the Matte layer (set_is_visible(false)) masks the Stripes layer;", 860.0, 442.0, 13.0, DIM, TextAlign::Left);
         label(notes, fonts, "it is shown itself from 6.4 s to 7.4 s", 860.0, 462.0, 13.0, DIM, TextAlign::Left);
         let mut watched = Vec::new();
         // Five cards, each on its own layer, fanned out.
@@ -109,7 +109,7 @@ impl DemoScene for LayerVisibilityScene {
         let fonts = self.fonts.clone();
         let now = self.session.get_layer_mut("Now").unwrap();
         now.clear();
-        label(now, &fonts, "DrawingLayer.IsVisible now:", 40.0, 540.0, 15.0, INK, TextAlign::Left);
+        label(now, &fonts, "DrawingLayer::is_visible now:", 40.0, 540.0, 15.0, INK, TextAlign::Left);
         for (i, (name, on)) in states.iter().enumerate() {
             let (x, y) = (40.0 + (i % 5) as f32 * 240.0, 580.0 + (i / 5) as f32 * 44.0);
             now.add_shape(fill_rect(x, y - 22.0, 224.0, 32.0, Some(if *on { Color::from_rgb(40, 70, 52) } else { Color::from_rgb(36, 38, 52) }), 8.0));

@@ -1,4 +1,4 @@
-//! "wipe" (a feature of the second GO, Not in C#): a soft edge between two renders
+//! "wipe": a soft edge between two renders
 //! (`SessionWipe`) - ONE session wiped from its line drawing to its authored colours (a drawing
 //! coloured in as the edge passes), two different sessions (day to night), and the night drawn
 //! MULTIPLIED over the day through `SessionWipe::render_sessions` (the second session's blend moves

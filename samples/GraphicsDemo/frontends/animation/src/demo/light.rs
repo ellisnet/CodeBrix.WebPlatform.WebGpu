@@ -1,10 +1,10 @@
-//! "light" (AnimationDemoApp's LightScene): one night scene - a deep-blue sky, a moon, a dark
+//! "light": one night scene - a deep-blue sky, a moon, a dark
 //! skyline and its lit windows twinkling from a seeded DrawingRandom per window - shown four ways,
 //! each a session of its own drawn into its panel: as it is; blurred (an effect whose sigma
 //! animates); with a BLOOM of its light; and the finished frame with bloom, VIGNETTE and TONE CURVE.
 //! The planes' whole-frame operations run here as GPU PASSES over the layer
-//! (DrawingFrameOperations), with C#'s parameters; C# computes them on float plane images on the
-//! CPU (its lights at 3.0 bloom harder than the 8-bit layers here can).
+//! (DrawingFrameOperations). The layers are 8-bit, so the brightest lights bloom less hard than
+//! they would on float plane images on the CPU.
 
 use codebrix_webgpu_animation::effects::{DrawingEffects, DrawingFrameOperations, FrameVignette};
 use codebrix_webgpu_animation::fills::LinearGradientFill;
@@ -122,7 +122,7 @@ impl DemoScene for LightScene {
         for (i, (x, y)) in places.iter().enumerate() {
             self.paint_night(seconds, i);
             if i == 1 {
-                // A blur radius is twice the Gaussian's sigma (C#'s rule).
+                // A blur radius is twice the Gaussian's sigma.
                 self.panels[i].get_layer_mut("Night").unwrap().set_effects(Some(DrawingEffects::blur(sigma * 2.0).unwrap()));
             }
             self.panels[i].set_time(seconds);

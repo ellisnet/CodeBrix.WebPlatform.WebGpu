@@ -295,12 +295,12 @@ impl CanvasRenderer for MoreLayer {
     fn render(&mut self, frame: &mut CanvasFrame<'_>) {
         let time = frame.info.time;
         let number = frame.info.number;
-        let pixel_ratio = frame.info.pixel_ratio as f32;
+        let ratio = frame.info.surface_ratio() as f32;
         let aspect = frame.info.width.max(1) as f32 / frame.info.height.max(1) as f32;
-        let css_width = frame.info.width as f32 / pixel_ratio.max(0.01);
+        let css_width = frame.info.width as f32 / ratio.max(0.01);
         self.controller.update(time);
         // The canvas's CSS height: a pan moves the scene exactly with the pointer.
-        self.controller.set_viewport(&self.camera, frame.info.height as f32 / pixel_ratio.max(0.01));
+        self.controller.set_viewport(&self.camera, frame.info.height as f32 / ratio.max(0.01));
         self.controller.apply(&mut self.camera);
         let mut failures = Vec::new();
         let mut view = MoreView { frame: number, time: (time * 1000.0).round() / 1000.0, ..MoreView::default() };
@@ -336,7 +336,7 @@ impl CanvasRenderer for MoreLayer {
                     pass.set_bind_group(0, &gpu.particles_group);
                     pass.draw_indirect(&gpu.indirect, 0)?;
                     gpu.skybox.draw(&mut pass, camera, Some(&gpu.lighting))?;
-                    gpu.sprites.begin(&pass, SpriteBatchBeginOptions { transform: Affine2::from_scale(Vec2::splat(pixel_ratio)), ..SpriteBatchBeginOptions::default() })?;
+                    gpu.sprites.begin(&pass, SpriteBatchBeginOptions { transform: Affine2::from_scale(Vec2::splat(ratio)), ..SpriteBatchBeginOptions::default() })?;
                     gpu.sprites.draw_animated(&gpu.animated, time, RectangleF::new(css_width - 112.0, 16.0, 96.0, 96.0), Color4::WHITE);
                     gpu.sprites.draw_animated(&gpu.streaming, time, RectangleF::new(css_width - 224.0, 16.0, 96.0, 96.0), Color4::WHITE);
                     gpu.sprites.end(&mut pass)?;

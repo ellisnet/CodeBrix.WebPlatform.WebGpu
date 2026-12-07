@@ -1,8 +1,8 @@
-//! "stroke-sets" (painterly P1, Not in C#): the iris picture (made in code) painted by a LARGE
+//! "stroke-sets": the iris picture (made in code) painted by a LARGE
 //! stroke set - 2,000 to 100,000 records drawn by ONE instanced GPU draw (`BrushStrokesShape`,
 //! `DrawingSession::draw_brush_strokes`) with brush tips made in code (bristle ridges) - painting
-//! itself on from left to right over 18 s. A switch draws the same strokes the OLD way (one
-//! `BrushStrokeShape` per record, `BrushStrokeRecord::to_shape` each frame) at a count the old path
+//! itself on from left to right over 18 s. A switch draws the same strokes ONE SHAPE EACH (one
+//! `BrushStrokeShape` per record, `BrushStrokeRecord::to_shape` each frame) at a count that path
 //! can bear (2,000), and the page's RenderStats line (cpu_ms, draw_calls, stroke_draws, strokes)
 //! shows the gain. Head softness, tip mirroring, the tips and the look are controls.
 
@@ -19,15 +19,15 @@ use crate::demo::painted::{bristle_tips, jittered_strokes, picture};
 use crate::demo::{create_frame_session, Control, DemoScene, Readout, Settings, DIM};
 
 const TITLE: &str = "GPU stroke sets";
-const DESCRIPTION: &str = "Tens of thousands of brushstrokes as records drawn by ONE instanced draw, painting on from left to right; switch to the old path to compare";
+const DESCRIPTION: &str = "Tens of thousands of brushstrokes as records drawn by ONE instanced draw, painting on from left to right; switch to one shape per stroke to compare";
 /// Where the painting is laid (frame units; the picture's 16:9).
 pub const AREA: RectangleF = RectangleF { x: 107.0, y: 104.0, width: 1066.0, height: 600.0 };
-/// How many strokes the old path draws at most.
-pub const OLD_PATH_COUNT: usize = 2000;
+/// How many strokes the one-shape-per-stroke path draws at most.
+pub const PER_SHAPE_COUNT: usize = 2000;
 
 const CONTROLS: &[Control] = &[
     Control::Choice { key: "count", label: "Strokes", options: &[("2,000", 2000.0), ("10,000", 10000.0), ("30,000", 30000.0), ("100,000", 100000.0)], default: 30000.0 },
-    Control::Toggle { key: "old-path", label: "Old path (one BrushStrokeShape each, 2,000 at most)", default: false },
+    Control::Toggle { key: "old-path", label: "One BrushStrokeShape per stroke (2,000 at most)", default: false },
     Control::Toggle { key: "tips", label: "Brush tips", default: true },
     Control::Slider { key: "head", label: "Head softness", min: 0.0, max: 0.5, step: 0.05, default: 0.1 },
     Control::Toggle { key: "mirroring", label: "Tip mirroring", default: true },
@@ -38,7 +38,7 @@ const CONTROLS: &[Control] = &[
 const LEGEND: &[&str] = &[
     "The picture builds up left to right, each stroke painting on from its first tip; seeking back shows exactly the earlier state.",
     "Tips show bristle ridges, mirrored for variety; edges are smooth. stroke_draws = 1 and draw_calls stay small at any count; cpu_ms stays near 0.1.",
-    "Old path (2,000 strokes): one shape each - compare draw_calls and cpu_ms (smoothed) with the GPU set at 2,000.",
+    "One shape per stroke (2,000 strokes): compare draw_calls and cpu_ms (smoothed) with the GPU set at 2,000.",
     "Flat drops the ridges; line mode leaves the painting out (only the frame is drawn).",
 ];
 
@@ -49,7 +49,7 @@ pub struct StrokeSetsScene {
     tips: BrushTips,
     settings: Settings,
     started: usize,
-    old_drawn: usize,
+    shapes_drawn: usize,
 }
 
 /// The records of the scene at a count: the picture's colours, a left-to-right start sweep over
@@ -76,7 +76,7 @@ impl StrokeSetsScene {
         let mut painting = crate::demo::create_session(1280, 720, Color::TRANSPARENT, fonts);
         painting.add_layer("Picture", Color::WHITE);
         painting.add_layer("Paint", Color::WHITE);
-        StrokeSetsScene { frame, painting, set: None, tips: bristle_tips(), settings: Settings::from_controls(CONTROLS), started: 0, old_drawn: 0 }
+        StrokeSetsScene { frame, painting, set: None, tips: bristle_tips(), settings: Settings::from_controls(CONTROLS), started: 0, shapes_drawn: 0 }
     }
 
     fn options(&self) -> BrushStrokesOptions {
@@ -115,19 +115,19 @@ impl DemoScene for StrokeSetsScene {
             let image = ImageSource::from_plane_image(&picture()).unwrap();
             picture_layer.add_shape(ImageShape::new(image, AREA, ImageShapeOptions { tint: Some(Color::from_rgba(255, 255, 255, 110)), ..Default::default() }).unwrap());
         }
-        let old_path = self.settings.on("old-path");
+        let per_shape = self.settings.on("old-path");
         let paint = self.painting.get_layer_mut("Paint").unwrap();
         paint.clear();
-        self.old_drawn = 0;
-        if old_path {
-            // THE OLD PATH: one BrushStrokeShape per started record, every frame.
-            let step = (set.len() / OLD_PATH_COUNT).max(1);
-            for r in set.records().iter().step_by(step).take(OLD_PATH_COUNT).filter(|r| r.has_started(seconds)) {
+        self.shapes_drawn = 0;
+        if per_shape {
+            // ONE SHAPE PER STROKE: one BrushStrokeShape per started record, every frame.
+            let step = (set.len() / PER_SHAPE_COUNT).max(1);
+            for r in set.records().iter().step_by(step).take(PER_SHAPE_COUNT).filter(|r| r.has_started(seconds)) {
                 paint.add_shape(r.to_shape(seconds).unwrap());
-                self.old_drawn += 1;
+                self.shapes_drawn += 1;
             }
         }
-        if !old_path {
+        if !per_shape {
             let mut shape = BrushStrokesShape::new(set, self.options()).unwrap();
             if self.settings.on("tips") {
                 shape = shape.with_tips(self.tips.clone());
@@ -162,7 +162,7 @@ impl DemoScene for StrokeSetsScene {
         vec![
             Readout::new("records", "Records in the set", total),
             Readout::new("started", "Started now (set.started_count)", self.started),
-            Readout::new("old-drawn", "Old path: shapes drawn this frame", self.old_drawn),
+            Readout::new("old-drawn", "One shape per stroke: shapes drawn this frame", self.shapes_drawn),
         ]
     }
 }

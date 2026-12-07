@@ -1,4 +1,4 @@
-//! "gradients" (AnimationDemoApp's GradientScene): gradient fills on filled shapes - a
+//! "gradients": gradient fills on filled shapes - a
 //! LinearGradientFill whose direction turns, the three GradientSpread modes, RadialGradientFill
 //! glows on a circle and an ellipse, a star polygon and a line of text painted by gradients.
 //! Fills are immutable, so every moving gradient is a new fill on a new shape each frame.
@@ -33,9 +33,9 @@ impl GradientScene {
         let mut session = create_frame_session(fonts, TITLE, DESCRIPTION);
         let labels = session.add_layer("Labels", DIM);
         label(labels, fonts, "LinearGradientFill, direction turning", 50.0, 128.0, 14.0, DIM, TextAlign::Left);
-        label(labels, fonts, "GradientSpread.Pad", 50.0, 420.0, 13.0, DIM, TextAlign::Left);
-        label(labels, fonts, "GradientSpread.Repeat", 50.0, 500.0, 13.0, DIM, TextAlign::Left);
-        label(labels, fonts, "GradientSpread.Reflect", 50.0, 580.0, 13.0, DIM, TextAlign::Left);
+        label(labels, fonts, "GradientSpread::Pad", 50.0, 420.0, 13.0, DIM, TextAlign::Left);
+        label(labels, fonts, "GradientSpread::Repeat", 50.0, 500.0, 13.0, DIM, TextAlign::Left);
+        label(labels, fonts, "GradientSpread::Reflect", 50.0, 580.0, 13.0, DIM, TextAlign::Left);
         label(labels, fonts, "RadialGradientFill: a glow with a moving highlight", 470.0, 128.0, 14.0, DIM, TextAlign::Left);
         label(labels, fonts, "radial fill on an ellipse", 470.0, 540.0, 13.0, DIM, TextAlign::Left);
         label(labels, fonts, "polygon and text with linear fills", 880.0, 128.0, 14.0, DIM, TextAlign::Left);

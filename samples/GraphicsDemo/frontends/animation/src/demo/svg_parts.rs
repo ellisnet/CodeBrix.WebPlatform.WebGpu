@@ -1,5 +1,5 @@
-//! "svg-parts" (AnimationDemoApp's SvgPartsScene): SVG as a session element. Two documents - the
-//! C# scene's gear train (gear outlines as SVG path data) and its clock, generated the same way and
+//! "svg-parts": SVG as a session element. Two documents - a gear train (gear outlines as SVG
+//! path data) and a clock, both
 //! served by the backend - are loaded with DrawingSvg and drawn with draw_svg_shape. Per-part
 //! animation by element id: the gears turn at their gear ratios about their own centres, the
 //! clock's hands turn about the clock's centre, the clock's tick marks draw on by trimming their

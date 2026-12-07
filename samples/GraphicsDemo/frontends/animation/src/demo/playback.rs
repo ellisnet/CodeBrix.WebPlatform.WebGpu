@@ -1,4 +1,4 @@
-//! "playback" (AnimationDemoApp's PlaybackScene): a PlaybackController driven by a SCRIPT of calls
+//! "playback": a PlaybackController driven by a SCRIPT of calls
 //! (play, pause, speed 2, seek back, backwards, step, loop, a stall capped at 0.1 s), replayed
 //! from the start at 30 ticks a second up to the scene's time - the controller is a pure state
 //! machine - and a small clip it plays: a box (a group with a transform) that rises and spins on

@@ -1,15 +1,15 @@
-//! The demo's scene catalogue (AnimationDemoApp's Shared/Demo): the DemoScene contract, the
-//! colours every scene uses, the header and label helpers (DemoScene's CreateSession / AddHeader /
-//! Label), the catalogue with its timeline, and the scenes. First come the ports of the C# demo's
-//! scenes, in its order, with the pixel-plane and painterly scenes, "shapes" (the renderer's
-//! feature sheet) and "missing-characters" (the three missing-character modes) among them; then
-//! the SVG scenes ("svg-parts" is the C# scene SvgPartsScene; "svg-smil", "svg-css" and
-//! "svg-features" are the sample's own: documents that animate themselves, and what is drawn);
-//! then the sample's own Lottie scenes (NoSkia has no Lottie); last, the feature scenes of the
-//! second GO (render-time looks, sketching, colours-only uploads, painterly stroke sets, planning
+//! The demo's scene catalogue: the DemoScene contract, the colours every scene uses, the header
+//! and label helpers (create_session / add_header / label), the catalogue with its timeline, and
+//! the scenes. First come the animation scenes, with the pixel-plane and painterly scenes,
+//! "shapes" (the renderer's feature sheet) and "missing-characters" (the three missing-character
+//! modes) among them; then the SVG scenes ("svg-parts": SVG documents as session elements;
+//! "svg-smil", "svg-css" and "svg-features": documents that animate themselves, and what is
+//! drawn); then the Lottie scenes; last, the feature scenes with controls of their own on the
+//! page (render-time looks, sketching, colours-only uploads, painterly stroke sets, planning
 //! and colour, live colour pickup, the surface finish, the checkpoint cache of a still painting,
-//! stroke-level transitions, and water: ripples, a reflection, the painted pond and a simulated pond). REGISTRATIONS below is the one list. Scenes draw everything - their text included - through codebrix-webgpu-animation, in the
-//! fonts of ONE FontRegistry that the page fills with the bytes the backend serves; their
+//! stroke-level transitions, and water: ripples, a reflection, the painted pond and a simulated
+//! pond). REGISTRATIONS below is the one list. Scenes draw everything - their text included -
+//! through codebrix-webgpu-animation, in the fonts of ONE FontRegistry that the page fills with the bytes the backend serves; their
 //! pictures, caption text, SVG documents and Lottie files are resources of the backend too
 //! (pictures.rs, captions.rs, svg_files.rs, lottie_files.rs, lottie_images.rs). (The page
 //! `?scene=on-the-page` is on_page.rs, not part of the catalogue.)
@@ -107,7 +107,7 @@ use codebrix_webgpu_animation::{Color, DrawingSession, DrawingSessionOptions};
 
 pub use controls::{Control, Readout, Settings};
 
-/// The frame the scenes are written for (AnimationDemoApp's DemoFrame), calibrated units.
+/// The frame the scenes are written for, calibrated units.
 pub const FRAME_WIDTH: u32 = 1280;
 /// The frame's height.
 pub const FRAME_HEIGHT: u32 = 720;
@@ -150,7 +150,7 @@ pub struct SamplePoint {
     pub expect: Expect,
 }
 
-/// One scene of the demo (AnimationDemoApp's DemoScene).
+/// One scene of the demo.
 pub trait DemoScene {
     /// The short name (the address's ?scene=).
     fn name(&self) -> &'static str;
@@ -174,7 +174,7 @@ pub trait DemoScene {
         Vec::new()
     }
     /// The controls the page shows under the canvas while this scene is shown (the feature
-    /// scenes of the second GO; most scenes have none).
+    /// scenes; most scenes have none).
     fn controls(&self) -> &'static [Control] {
         &[]
     }
@@ -212,22 +212,22 @@ pub trait DemoScene {
 /// width and height -> the report (its first line "points=.. passed=.. failed=..").
 pub type PixelCheck = Box<dyn Fn(&[u8], u32, u32) -> String>;
 
-/// A session for part of a frame (or a whole one), sharing the demo's fonts, with opaque layers
-/// (DemoScene.CreateSession).
+/// A session for part of a frame (or a whole one), sharing the demo's fonts, with opaque
+/// layers.
 pub fn create_session(width: u32, height: u32, background: Color, fonts: &FontRegistry) -> DrawingSession {
     DrawingSession::new(DrawingSessionOptions { calibration_size: (width, height), layer_opacity: 255, background_fill_color: background, fonts: Some(fonts.clone()), ..DrawingSessionOptions::default() })
 }
 
-/// A whole-frame session with the scene's header on a first "Header" layer
-/// (DemoScene.CreateFrameSession); its active layer is the header layer, so add a layer next.
+/// A whole-frame session with the scene's header on a first "Header" layer; its active layer is
+/// the header layer, so add a layer next.
 pub fn create_frame_session(fonts: &FontRegistry, title: &str, description: &str) -> DrawingSession {
     let mut session = create_session(FRAME_WIDTH, FRAME_HEIGHT, BACKDROP, fonts);
     add_header(&mut session, title, description, false);
     session
 }
 
-/// The scene's header - title, description and rule - as a new "Header" layer
-/// (DemoScene.AddHeader). `opaque_band` puts the backdrop behind it, for a header above layers
+/// The scene's header - title, description and rule - as a new "Header" layer. `opaque_band`
+/// puts the backdrop behind it, for a header above layers
 /// that draw there.
 pub fn add_header(session: &mut DrawingSession, title: &str, description: &str, opaque_band: bool) {
     let fonts = session.fonts().clone();
@@ -240,7 +240,7 @@ pub fn add_header(session: &mut DrawingSession, title: &str, description: &str, 
     header.add_shape(LineShape::new(32.0, 86.0, FRAME_WIDTH as f32 - 32.0, 86.0, LineShapeOptions { stroke_thickness: 1.0, color: Some(Color::from_rgba(132, 138, 164, 90)) }).unwrap());
 }
 
-/// A single-line label on a layer, its anchor on the baseline (DemoScene.Label).
+/// A single-line label on a layer, its anchor on the baseline.
 #[allow(clippy::too_many_arguments)]
 pub fn label(layer: &mut DrawingLayer, fonts: &FontRegistry, text: &str, x: f32, y: f32, size: f32, color: Color, align: TextAlign) {
     layer.add_shape(TextShape::new(text, x, y, size, fonts, TextShapeOptions { color: Some(color), align, ..TextShapeOptions::default() }).unwrap());
@@ -257,11 +257,9 @@ pub struct SceneCatalog {
 /// Makes a scene with the demo's fonts.
 pub type SceneFactory = fn(&FontRegistry) -> Box<dyn DemoScene>;
 
-/// The registrations: name and constructor (SceneCatalog.Registrations in its order; not ported:
-/// "masks" (readback mask meanings), "sequence" and "frame-cache" (rendering frames ahead on worker
-/// threads) - the sample's README says why), plus "shapes", the renderer's feature sheet, and
-/// "missing-characters", the three missing-character modes side by side; then the SVG scenes and
-/// the Lottie scenes.
+/// The registrations, in the catalogue's order: name and constructor. Among them "shapes", the
+/// renderer's feature sheet, and "missing-characters", the three missing-character modes side by
+/// side; then the SVG scenes, the Lottie scenes and the feature scenes.
 pub const REGISTRATIONS: [(&str, SceneFactory); 74] = [
     ("easing", |f| Box::new(easing::EasingScene::new(f))),
     ("ramps", |f| Box::new(ramps::ColorRampScene::new(f))),
@@ -317,8 +315,8 @@ pub const REGISTRATIONS: [(&str, SceneFactory); 74] = [
     ("lottie-files", |f| Box::new(lottie_files::LottieFilesScene::new(f))),
     ("lottie-features", |f| Box::new(lottie_features::LottieFeaturesScene::new(f))),
     ("lottie-images", |f| Box::new(lottie_images::LottieImagesScene::new(f))),
-    // The feature scenes of the second GO (render-time looks, sketching, colours-only uploads, the
-    // painterly stroke sets, planning and colour), each with controls of its own on the page.
+    // The feature scenes (render-time looks, sketching, colours-only uploads, the painterly stroke
+    // sets, planning and colour), each with controls of its own on the page.
     ("fixed-width", |f| Box::new(fixed_width::FixedWidthScene::new(f))),
     ("session-blend", |f| Box::new(session_blend::SessionBlendScene::new(f))),
     ("paint-override", |f| Box::new(paint_override::PaintOverrideScene::new(f))),
@@ -330,15 +328,15 @@ pub const REGISTRATIONS: [(&str, SceneFactory); 74] = [
     ("direction-fields", |f| Box::new(direction_fields::DirectionFieldsScene::new(f))),
     ("painting-timeline", |f| Box::new(painting_timeline::PaintingTimelineScene::new(f))),
     ("colour-rules", |f| Box::new(colour_rules::ColourRulesScene::new(f))),
-    // Painterly P3: strokes coloured every frame from a live source (a still picture, another
+    // Strokes coloured every frame from a live source (a still picture, another
     // session through a picture target, a 3D scene of the graphics crate), and the surface finish.
     ("live-pickup", |f| Box::new(live_pickup::LivePickupScene::new(f))),
     ("surface-finish", |f| Box::new(surface_finish::SurfaceFinishScene::new(f))),
-    // Painterly P4: a still painting drawn from its checkpoints (the cache on and off, its
+    // A still painting drawn from its checkpoints (the cache on and off, its
     // counters), and a stroke-level transition between two paintings.
     ("checkpoints", |f| Box::new(checkpoints::CheckpointsScene::new(f))),
     ("stroke-transition", |f| Box::new(stroke_transition::StrokeTransitionScene::new(f))),
-    // Water A1 + A2: a pool seen through a ripple field (clicks drop stones; exact under seeking),
+    // Water: a pool seen through a ripple field (clicks drop stones; exact under seeking),
     // a bank mirrored below a waterline, and the painted pond that brings the round together.
     ("water-ripples", |f| Box::new(water_ripples::WaterRipplesScene::new(f))),
     ("water-reflection", |f| Box::new(water_reflection::WaterReflectionScene::new(f))),

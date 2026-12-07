@@ -1,4 +1,4 @@
-//! "outlined-text" (AnimationDemoApp's OutlinedTextScene): glyphs as paths. Top, outlined text (a
+//! "outlined-text": glyphs as paths. Top, outlined text (a
 //! stroke only, outside the glyphs) and gradient-filled text with an outline; middle, the glyph
 //! outlines taken into a PathShape and drawn on by trimming, then filled in; bottom, a line of
 //! text set along a wave (each glyph turned to the path's direction), sliding along it.
@@ -32,9 +32,9 @@ impl OutlinedTextScene {
     pub fn new(fonts: &FontRegistry) -> OutlinedTextScene {
         let mut session = create_frame_session(fonts, TITLE, DESCRIPTION);
         let notes = session.add_layer("Notes", DIM);
-        label(notes, fonts, "a stroke only, StrokePlacement.Outside (no overlap lines)", 40.0, 128.0, 13.0, DIM, TextAlign::Left);
+        label(notes, fonts, "a stroke only, TextStrokePlacement::Outside (no overlap lines)", 40.0, 128.0, 13.0, DIM, TextAlign::Left);
         label(notes, fonts, "a LinearGradientFill inside a 4 px outside outline", 680.0, 128.0, 13.0, DIM, TextAlign::Left);
-        label(notes, fonts, "GetOutline() into a PathShape: TrimEnd 0 -> 1 traces every contour, then the fill fades in", 40.0, 300.0, 13.0, DIM, TextAlign::Left);
+        label(notes, fonts, "get_outline() into a PathShape: TrimEnd 0 -> 1 traces every contour, then the fill fades in", 40.0, 300.0, 13.0, DIM, TextAlign::Left);
         label(notes, fonts, "GetOutlineAlongPath(wave, distance): glyphs turned by the path's tangent", 40.0, 470.0, 13.0, DIM, TextAlign::Left);
         session.add_layer("Text", INK);
         let outline = session.layout_text("OUTLINE", 100.0, None, None).unwrap();

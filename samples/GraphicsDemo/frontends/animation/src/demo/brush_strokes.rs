@@ -1,6 +1,6 @@
-//! "brush-strokes" (no C# scene of its own: the painterly scenes' strokes, PLAYED): a seeded
+//! "brush-strokes" (the painterly scenes' strokes, PLAYED): a seeded
 //! layout of brushstrokes painting themselves ON one after another - BrushStrokeShape's
-//! `progress` (no C# equivalent; at 1 it is exactly C#'s stroke), each stroke drawn by the
+//! `progress` (at 1 it is the whole stroke), each stroke drawn by the
 //! renderer as an anti-aliased filled polygon in a colour picked up from a gradient under it - then
 //! holding, and painting on again.
 
@@ -33,7 +33,7 @@ impl BrushStrokesScene {
         let mut session = create_frame_session(fonts, TITLE, DESCRIPTION);
         let notes = session.add_layer("Notes", DIM);
         notes.add_shape(fill_rect(X, Y, W as f32, H as f32, Some(Color::from_rgb(236, 226, 206)), 6.0));
-        label(notes, fonts, "with_progress(p): the outline cut straight across the stroke's axis; p = 1 is C#'s whole stroke", X, Y + H as f32 + 34.0, 15.0, INK, TextAlign::Left);
+        label(notes, fonts, "with_progress(p): the outline cut straight across the stroke's axis; p = 1 is the whole stroke", X, Y + H as f32 + 34.0, 15.0, INK, TextAlign::Left);
         label(notes, fonts, "the strokes start one after another over six seconds, each painting on over 0.6 s; colours picked up from a ramp along the canvas", X, Y + H as f32 + 58.0, 13.0, DIM, TextAlign::Left);
         // The strokes run past the canvas's edges, as a painter's do: the layer is kept to it.
         session.add_layer("Strokes", INK).set_mask(Some(DrawingMask::inside(PathGeometry::rectangle(RectangleF::new(X, Y, W as f32, H as f32)))));

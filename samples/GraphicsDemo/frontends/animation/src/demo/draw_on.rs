@@ -1,8 +1,8 @@
-//! "draw-on" (AnimationDemoApp's DrawOnScene): a signature flourish (SVG path data) WRITTEN by a
+//! "draw-on": a signature flourish (SVG path data) WRITTEN by a
 //! TrimEnd track while a nib follows it along the path (BindAlongPath on the same track), then
 //! underlined; a loading ring whose TrimStart and TrimEnd chase each other while its TrimOffset
 //! turns; a fixed 30 % piece running round a star (TrimOffset); marching ants (a dashed rounded
-//! rectangle whose dash offset moves, an AnimatedShape). The nib glows, as in C# (DrawingEffects::glow).
+//! rectangle whose dash offset moves, an AnimatedShape). The nib glows (DrawingEffects::glow).
 
 use codebrix_webgpu_animation::animation::{EasingKind, TrackLoopMode};
 use codebrix_webgpu_animation::effects::DrawingEffects;
@@ -17,7 +17,7 @@ use crate::demo::kit::{disc, floats, L};
 use crate::demo::{create_frame_session, label, DemoScene, ACCENT, DIM, INK};
 
 const TITLE: &str = "Draw-on: trimming a path";
-const DESCRIPTION: &str = "PathGeometry.Parse (SVG path data), PathShape.TrimStart/TrimEnd/TrimOffset bound to tracks, BindAlongPath, dashes";
+const DESCRIPTION: &str = "PathGeometry::parse (SVG path data), PathShape trim_start/trim_end/trim_offset bound to tracks, bind_along_path, dashes";
 const FLOURISH: &str = "M 150 330 C 190 200, 280 190, 260 280 C 245 350, 170 380, 190 300 C 210 230, 330 220, 320 300 C 315 345, 360 350, 385 300 S 440 220, 455 290 C 465 335, 510 345, 530 300 C 545 265, 590 262, 592 300 C 594 340, 640 348, 670 300 Q 720 220 770 300 T 870 300 C 895 260, 935 250, 960 250 C 1000 250, 990 330, 1040 320 C 1080 312, 1100 270, 1130 240";
 
 fn style(width: f32) -> PathStrokeStyle {
@@ -32,8 +32,8 @@ impl DrawOnScene {
     pub fn new(fonts: &FontRegistry) -> DrawOnScene {
         let mut session = create_frame_session(fonts, TITLE, DESCRIPTION);
         let notes = session.add_layer("Notes", DIM);
-        label(notes, fonts, "TrimEnd 0 -> 1 writes the path; the nib follows GetPointAt(progress)", 40.0, 140.0, 14.0, DIM, TextAlign::Left);
-        label(notes, fonts, "loading ring: TrimStart / TrimEnd / TrimOffset", 180.0, 470.0, 14.0, DIM, TextAlign::Center);
+        label(notes, fonts, "trim_end 0 -> 1 writes the path; the nib follows get_point_at(progress)", 40.0, 140.0, 14.0, DIM, TextAlign::Left);
+        label(notes, fonts, "loading ring: trim_start / trim_end / trim_offset", 180.0, 470.0, 14.0, DIM, TextAlign::Center);
         label(notes, fonts, "a 30% piece running round (wraps the start)", 640.0, 470.0, 14.0, DIM, TextAlign::Center);
         label(notes, fonts, "marching ants: a moving dash offset", 1110.0, 470.0, 14.0, DIM, TextAlign::Center);
         session.add_layer("Ink", INK);

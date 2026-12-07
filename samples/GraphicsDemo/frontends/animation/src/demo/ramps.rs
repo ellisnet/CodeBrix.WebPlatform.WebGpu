@@ -1,4 +1,4 @@
-//! "ramps" (AnimationDemoApp's ColorRampScene): multi-stop colour ramps, each drawn twice - once
+//! "ramps": multi-stop colour ramps, each drawn twice - once
 //! sampled with ColorRamp::at into thin bars, once as a LinearGradientFill built from the ramp's
 //! own stops - to show that both interpolate in the same space (straight sRGB). A marker sweeps
 //! each ramp, with the colour it reads shown beside it.
@@ -14,7 +14,7 @@ use codebrix_webgpu_animation::{Color, DrawingSession, PointF};
 use crate::demo::{create_frame_session, label, DemoScene, CONTENT_TOP, DIM, INK};
 
 const TITLE: &str = "Color ramps";
-const DESCRIPTION: &str = "ColorRamp.At(t) sampled into bars above a LinearGradientFill made from the same ColorStops - the same straight-sRGB interpolation";
+const DESCRIPTION: &str = "ColorRamp::at(t) sampled into bars above a LinearGradientFill made from the same ColorStops - the same straight-sRGB interpolation";
 
 const STRIP_LEFT: f32 = 230.0;
 const STRIP_WIDTH: f32 = 640.0;

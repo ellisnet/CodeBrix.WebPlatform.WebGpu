@@ -8,7 +8,8 @@
 //! (rectangles and outlines, lines, triangles, circles and rings). It is a LAYER of the canvas
 //! host: it loads what is there, never clears, and takes its time from the frame (it stands still
 //! while the clock is paused). It draws in CSS pixels: the batch's initial transform scales by the
-//! device pixel ratio.
+//! frame's surface ratio (surface pixels per CSS pixel: the device pixel ratio, unless the surface
+//! was made smaller to fit the device's largest texture).
 
 use codebrix_webgpu::glam::{Affine2, Vec2};
 use codebrix_webgpu::{CanvasFrame, CanvasRenderer, CanvasTarget, GpuContext};
@@ -272,7 +273,7 @@ impl CanvasRenderer for SpritesRenderer {
 
     fn render(&mut self, frame: &mut CanvasFrame<'_>) {
         let time = frame.info.time;
-        let ratio = frame.info.pixel_ratio as f32;
+        let ratio = frame.info.surface_ratio() as f32;
         let width = frame.info.width as f32 / ratio;
         let height = frame.info.height as f32 / ratio;
         let number = frame.info.number;

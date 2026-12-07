@@ -1,6 +1,6 @@
 namespace GraphicsDemo.Assets.Scene;
 
-/// <summary>How an actor of the Viewer scene moves, as the desktop model viewer places it.</summary>
+/// <summary>How an actor of the Viewer scene moves.</summary>
 public enum ViewerActorMotion
 {
     /// It stays where it is placed (the chest, the standing animals).

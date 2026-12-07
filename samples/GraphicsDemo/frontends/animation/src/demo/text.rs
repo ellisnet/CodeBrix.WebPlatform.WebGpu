@@ -1,7 +1,7 @@
-//! "text" (AnimationDemoApp's TextScene): text from a registered font - left, centre and right
+//! "text": text from a registered font - left, centre and right
 //! alignment about one anchor line, letter spacing (tracking) easing in and out, the measured
 //! width drawn as a bracket under each line, the outline bounds drawn as a box, and a row of
-//! sizes laid end to end by the widths the registry measures; at the bottom (not in C#) a row of
+//! sizes laid end to end by the widths the registry measures; at the bottom a row of
 //! WEIGHTS of the variable Roboto, each registered at its own `wght` value
 //! (`FontRegistry::register_font_with_variations`), with the font's axes as `get_variation_axes`
 //! reports them.
@@ -37,10 +37,10 @@ impl TextScene {
         let guides = session.add_layer("Guides", DIM);
         guides.add_shape(line(ANCHOR, CONTENT_TOP + 16.0, ANCHOR, 470.0, 1.0, Color::from_rgba(255, 176, 72, 160)));
         label(guides, fonts, "anchor x", ANCHOR + 6.0, CONTENT_TOP + 30.0, 12.0, ACCENT, TextAlign::Left);
-        label(guides, fonts, "TextAlign.Left", 40.0, 190.0, 13.0, DIM, TextAlign::Left);
-        label(guides, fonts, "TextAlign.Center", 40.0, 300.0, 13.0, DIM, TextAlign::Left);
-        label(guides, fonts, "TextAlign.Right", 40.0, 410.0, 13.0, DIM, TextAlign::Left);
-        label(guides, fonts, "sizes, all measured before drawing (FontRegistry.MeasureText):", 40.0, 520.0, 13.0, DIM, TextAlign::Left);
+        label(guides, fonts, "TextAlign::Left", 40.0, 190.0, 13.0, DIM, TextAlign::Left);
+        label(guides, fonts, "TextAlign::Center", 40.0, 300.0, 13.0, DIM, TextAlign::Left);
+        label(guides, fonts, "TextAlign::Right", 40.0, 410.0, 13.0, DIM, TextAlign::Left);
+        label(guides, fonts, "sizes, all measured before drawing (FontRegistry::measure_text):", 40.0, 520.0, 13.0, DIM, TextAlign::Left);
         // The variable Roboto at five weights (one registration per weight), laid end to end.
         let axes = fonts.get_variation_axes(Some(VARIABLE_WEIGHTS[0].1)).map(|axes| axes.iter().map(|a| a.to_string()).collect::<Vec<_>>().join(", ")).unwrap_or_else(|e| e);
         label(guides, fonts, &format!("variable Roboto ({axes}):"), 40.0, 696.0, 13.0, DIM, TextAlign::Left);

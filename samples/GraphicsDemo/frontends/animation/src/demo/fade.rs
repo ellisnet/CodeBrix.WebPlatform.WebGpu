@@ -1,10 +1,9 @@
-//! "fade" (AnimationDemoApp's FadeScene): one composition faded in and out with the session's
+//! "fade": one composition faded in and out with the session's
 //! opacity (eased), shown twice - drawn over its opaque black background (a fade from and to
 //! black), and drawn WITHOUT its background over a checkerboard, so the fade shows as
-//! transparency. Its caption layer also blinks on its own through the layer's opacity. The C#
-//! scene exports the composition's pixels into the frame; here the composition is drawn into its
-//! two boxes of the canvas directly (SessionRenderOptions: a target part, with or without the
-//! background) - the same picture, on the GPU, with no readback.
+//! transparency. Its caption layer also blinks on its own through the layer's opacity. The
+//! composition is drawn into its two boxes of the canvas directly (SessionRenderOptions: a target
+//! part, with or without the background) - on the GPU, with no readback.
 
 use codebrix_webgpu_animation::animation::{Easing, StepPosition};
 use codebrix_webgpu_animation::fills::{ColorStop, GradientSpread, LinearGradientFill, RadialGradientFill};
@@ -16,7 +15,7 @@ use codebrix_webgpu_animation::{Color, DrawingSession, PointF, RectangleF, Sessi
 use crate::demo::{create_frame_session, create_session, label, DemoScene, ACCENT, DIM, INK};
 
 const TITLE: &str = "Whole-frame fade";
-const DESCRIPTION: &str = "DrawingSession.Opacity fades every layer as one group; DrawingLayer.Opacity fades one layer; without the background the fade is transparency";
+const DESCRIPTION: &str = "DrawingSession::opacity fades every layer as one group; DrawingLayer::opacity fades one layer; without the background the fade is transparency";
 const BOX_WIDTH: f32 = 560.0;
 const BOX_HEIGHT: f32 = 500.0;
 const LEFT_X: f32 = 40.0;

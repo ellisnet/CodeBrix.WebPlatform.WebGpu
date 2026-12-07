@@ -170,9 +170,10 @@ impl Demo for PickingDemo {
                 self.pressed_at = Some((*x, *y));
                 false
             }
-            CanvasInput::PointerUp { x, y, .. } => {
+            CanvasInput::PointerUp { x, y, cancelled, .. } => {
+                // A click (not a drag, and not a pointer the browser cancelled) picks.
                 if let Some((x0, y0)) = self.pressed_at.take() {
-                    if (x - x0).abs() < 4.0 && (y - y0).abs() < 4.0 {
+                    if !*cancelled && (x - x0).abs() < 4.0 && (y - y0).abs() < 4.0 {
                         let ray = camera.canvas_to_ray(*x as f32, *y as f32, css.0, css.1);
                         // Every instance but the ground (index 0), by its pose-covering box.
                         let hit = ray.nearest_box_hit(self.instances.iter().skip(1).map(|i| {

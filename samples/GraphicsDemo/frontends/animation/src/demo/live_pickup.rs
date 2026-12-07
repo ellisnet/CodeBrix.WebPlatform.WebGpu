@@ -1,4 +1,4 @@
-//! "live-pickup" (painterly P3, Not in C#): a LARGE stroke set (5,000 to 40,000 records, bristle
+//! "live-pickup": a LARGE stroke set (5,000 to 40,000 records, bristle
 //! tips made in code) whose colours are PICKED EVERY FRAME ON THE GPU from a live source
 //! (`BrushStrokesShape::with_color(StrokeColor::Picked(StrokePickup { .. }))`), the source laid
 //! over the painting area (`place`):

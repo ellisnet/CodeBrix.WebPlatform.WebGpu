@@ -1,4 +1,4 @@
-//! "paint-override" (a feature of the second GO, Not in C#): ONE session - a rich drawing with
+//! "paint-override": ONE session - a rich drawing with
 //! gradients, a picture, text, an SVG document, a glowing sun, a blurred cloud, a masked group and
 //! a "Logo" layer - drawn three times side by side in one frame with three looks
 //! (`SessionRenderOptions::paint`): as authored, as a LINE drawing (`SessionPaint::Line`, one

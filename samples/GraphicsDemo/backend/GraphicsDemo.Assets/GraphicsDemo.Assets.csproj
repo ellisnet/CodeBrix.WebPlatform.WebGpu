@@ -66,18 +66,18 @@
     -->
     <EmbeddedResource Include="Fonts\**\*" LogicalName="Fonts/%(RecursiveDir)%(Filename)%(Extension)" />
     <!--
-      The caption file of the "animation" application's captions scene (SubRip text, the C# demo's own cues), embedded
+      The caption file of the "animation" application's captions scene (SubRip text written for the sample), embedded
       the same way ("Captions/caption-scene.srt"); CaptionLibrary reads it and the backend serves it unchanged.
     -->
     <EmbeddedResource Include="Captions\**\*" LogicalName="Captions/%(RecursiveDir)%(Filename)%(Extension)" />
     <!--
-      The SVG documents of the "animation" application's SVG scenes (written for the sample, or generated as the C#
-      demo generates its own), embedded the same way ("SvgDocuments/clock.svg"); SvgDocumentLibrary reads them and the
+      The SVG documents of the "animation" application's SVG scenes (written for the sample, or generated for it),
+      embedded the same way ("SvgDocuments/clock.svg"); SvgDocumentLibrary reads them and the
       backend serves them unchanged.
     -->
     <EmbeddedResource Include="SvgDocuments\**\*" LogicalName="SvgDocuments/%(RecursiveDir)%(Filename)%(Extension)" />
     <!--
-      The Lottie animations of the "animation" application (Lottie JSON: the renderer trial's three INVENTED files and
+      The Lottie animations of the "animation" application (Lottie JSON: three files generated for the sample and
       the sample's own features file), embedded the same way ("Lottie/A_many_shapes.json"); LottieLibrary reads them
       and the backend serves them unchanged. The animation crate's own tests read the same files from this folder
       (CODEBRIX_ANIMATION_TEST_LOTTIE), so the crate does not carry them.

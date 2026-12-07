@@ -1,11 +1,11 @@
-//! "motion-blur" (AnimationDemoApp's MotionBlurScene): a ball swinging fast from side to side and a
+//! "motion-blur": a ball swinging fast from side to side and a
 //! bar spinning about the centre, shown as one sharp frame and as the AVERAGE OF 16 SUB-FRAMES
 //! spread over the shutter (DrawingMotionBlur::get_sample_times, exact) - over a backdrop and over a
-//! checkerboard, so the streak fades into transparency. C# renders each sub-frame to pixels and
-//! averages them on the CPU (DrawingFrameAccumulator); here the sub-frames are averaged ON THE GPU
+//! checkerboard, so the streak fades into transparency. The sub-frames are averaged ON THE GPU
 //! by the renderer's compositing: each sub-frame is a group composited with Compose::Plus at 1/16
-//! into one offscreen group (sums in the 8-bit target, so a little coarser than C#'s exact integer
-//! sums). The CPU accumulator stays available for exact averages of pixels the application has.
+//! into one offscreen group (sums in the 8-bit target, so a little coarser than exact integer
+//! sums). The CPU accumulator (DrawingFrameAccumulator) stays available for exact averages of
+//! pixels the application has.
 
 use codebrix_webgpu_animation::kurbo::{Affine, Rect};
 use codebrix_webgpu_animation::peniko::{BlendMode, Compose, Mix};

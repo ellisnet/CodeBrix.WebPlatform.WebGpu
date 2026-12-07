@@ -1,5 +1,5 @@
-//! "painted-pond" (painterly P1-P3 + water A1-A2, Not in C#): THE PIECE THAT BRINGS THE ROUND
-//! TOGETHER. A pond painted in code-made brush strokes - a far bank of trees with a willow and a
+//! "painted-pond": THE STROKE SETS, DIRECTION FIELDS AND WATER OF THE OTHER SCENES IN ONE
+//! PIECE. A pond painted in code-made brush strokes - a far bank of trees with a willow and a
 //! red boathouse under a soft sky, still water, lily pads with pink and white flowers, and irises
 //! on the near bank at both lower corners (painted.rs `pond_pictures`: the picture and its floating
 //! parts alone) - in THREE stroke sets with bristle tips, laid out by DIRECTION FIELDS
@@ -61,7 +61,7 @@ const LEGEND: &[&str] = &[
     "The painting paints itself on (bank, then water, then the pads and irises), then rain rings open on the water: lit on the slopes that face the light, with small glints, the painted water marks bending under them.",
     "The bank's brushwork is mirrored below the waterline (the SAME strokes, no second set), broken up by the same rings; the pads, flowers and irises float on top, untouched.",
     "Click the water to drop a stone. Drag the scene time: every frame comes back exactly (painting-on, boil and water are functions of time).",
-    "For the owner's eye: is this the kind of animation you want to make? The stroke sizes, the ring height (2.5), water light (shading 0.8, light at 60 degrees, glints 1 / 40), refraction (10) and reflection (0.55, break-up 12) chosen here - painted water has little contrast to bend, so the rings read by their light, the boil, and the finish switched on.",
+    "Chosen here, to judge by eye: the stroke sizes, the ring height (2.5), water light (shading 0.8, light at 60 degrees, glints 1 / 40), refraction (10) and reflection (0.55, break-up 12) - painted water has little contrast to bend, so the rings read by their light - the boil, and the finish switched on.",
 ];
 
 /// The set of the strokes made for one density.

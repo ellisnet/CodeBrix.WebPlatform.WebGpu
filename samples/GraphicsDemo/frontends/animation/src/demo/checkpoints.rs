@@ -1,4 +1,4 @@
-//! "checkpoints" (painterly P4, Not in C#): THE CHECKPOINT CACHE OF A STILL PAINTING AT WORK. A
+//! "checkpoints": THE CHECKPOINT CACHE OF A STILL PAINTING AT WORK. A
 //! LARGE stroke set (10,000 to 60,000 strokes with bristle tips, the "stroke-sets" scene's records
 //! of the iris picture, painting on from left to right over about 20 s and then holding still)
 //! drawn by ONE `BrushStrokesShape` whose checkpoint cache is switched on or off
@@ -10,7 +10,7 @@
 //! (`demo-stats-3`) shows the RenderStats counters (strokes drawn, strokes restored, checkpoint
 //! hits / bakes / misses, checkpoints held and their memory) and the smoothed frame interval.
 //!
-//! The scene keeps P4's rule "draw nothing that changes below a cached painting": the frame
+//! The scene keeps the cache's rule "draw nothing that changes below a cached painting": the frame
 //! (header, labels, background) is a still session drawn first, the painting second, and the
 //! read-out text that changes every frame is a third session drawn ABOVE the painting. "Move the
 //! painting" lays the painting into a slowly drifting rectangle: the cache then switches itself

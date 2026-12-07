@@ -1,8 +1,8 @@
-//! "captions" (AnimationDemoApp's CaptionScene): burned-in captions from an SRT file - a TEXT
+//! "captions": burned-in captions from an SRT file - a TEXT
 //! RESOURCE OF THE BACKEND (fetched once with the generated `caption_scene_srt_bytes` call and
 //! kept by `set_backend_captions`) - parsed by CaptionTrack::parse_srt (markup and character
 //! references cleaned) and shown by the session's captions at its time: wrapped, on a rounded box,
-//! two overlapping cues stacked. As in C#, this scene places them on the bottom edge of the
+//! two overlapping cues stacked. This scene places them on the bottom edge of the
 //! broadcast title-safe area (drawn dashed) - THE OPT-IN (CaptionPlacement::from_guide); the
 //! crate's default is the frame, kept the style's margin from its edges. The "video" is everything
 //! below the header (a session of its own); a small sun moves through it.
@@ -25,7 +25,7 @@ use crate::demo::kit::{fill_rect, points};
 use crate::demo::{create_frame_session, create_session, label, DemoScene, BACKDROP, CONTENT_TOP, FRAME_HEIGHT, FRAME_WIDTH, INK};
 
 const TITLE: &str = "Burned-in captions";
-const DESCRIPTION: &str = "CaptionTrack.ParseSrt + DrawingSession.DrawCaptions: wrapped, boxed, placed on the safe area (opt-in), stacked when they overlap";
+const DESCRIPTION: &str = "CaptionTrack::parse_srt + DrawingSession::draw_captions: wrapped, boxed, placed on the safe area (opt-in), stacked when they overlap";
 
 thread_local! {
     static BACKEND_CAPTIONS: RefCell<Option<String>> = const { RefCell::new(None) };

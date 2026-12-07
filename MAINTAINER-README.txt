@@ -2503,7 +2503,8 @@ fill gives through what only crosses the text - a box and its own outline, gridl
 lines over the plot background, legend entries in and out of a legend box, a pie slice, a label
 partly on a bar, a line alone (the tint, never plain) and a cell crowded beyond the scan limit
 with its cost). THE TEST FONTS are not in the crate (OFL fonts may never
-be in a package or a crate): they are
+be in a package or a crate, and the crates use only fonts that ship in a
+CodeBrix.* NuGet package): they are
 tests/CodeBrix.WebPlatform.WebGpu.Animation.Tests/Fonts/ (Roboto - the
 static Roboto-Regular.ttf and the variable Roboto.ttf, which the
 variable-font tests use, beside the one Roboto OFL.txt - and Open Sans with

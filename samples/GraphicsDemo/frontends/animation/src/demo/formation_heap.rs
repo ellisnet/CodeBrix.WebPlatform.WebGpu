@@ -1,4 +1,4 @@
-//! "formation-heap" (AnimationDemoApp's FormationHeapScene): a formation that heaps up. A heart and
+//! "formation-heap": a formation that heaps up. A heart and
 //! an arch (a path UNION of a heart and an arch that is itself a SUBTRACT) stand on one ground
 //! line; leaves fall into them and pile up from the ground (HeapArrivalOrder: the heart grows from
 //! its tip, the arch rises up both legs and closes over the middle last). Each leaf drifts down with
@@ -21,7 +21,7 @@ use crate::demo::kit::{fill_rect, line};
 use crate::demo::{add_header, create_session, label, DemoScene, ACCENT, BACKDROP, DIM, FRAME_HEIGHT, FRAME_WIDTH, INK};
 
 const TITLE: &str = "Formation: leaves fall and heap up";
-const DESCRIPTION: &str = "FormationTargets with HeapArrivalOrder (bottom-up from a ground line), SwayingFallArrival, ArrivalSchedule, BindFormation";
+const DESCRIPTION: &str = "FormationTargets with HeapArrivalOrder (bottom-up from a ground line), SwayingFallArrival, ArrivalSchedule, bind_formation";
 const GROUND: f32 = 600.0;
 const SEED: i64 = 5;
 const PALETTE: [Color; 6] = [Color::from_rgb(214, 96, 40), Color::from_rgb(232, 150, 50), Color::from_rgb(190, 60, 40), Color::from_rgb(240, 190, 70), Color::from_rgb(160, 84, 40), Color::from_rgb(226, 120, 64)];

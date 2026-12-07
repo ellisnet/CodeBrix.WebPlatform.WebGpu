@@ -57,15 +57,13 @@ velato and what they bring). It proves:
     shading, lit by image-based light from an environment the crate bakes
     on the GPU (a procedural sky, or an HDR panorama whose .hdr bytes the
     backend serves and the crate decodes), with the skybox, through the HDR
-    path and the tone mapper - and the desktop viewer's switches as query
-    parameters;
+    path and the tone mapper - with switches as query parameters;
   - that the crate's animation players play the models' clips on the host's
-    clock (pause, speed and seeks of the clock move them), completing the
-    desktop viewer's scene, and that its model renderer skins a skinned
+    clock (pause, speed and seeks of the clock move them), and that its
+    model renderer skins a skinned
     model and morphs a model with morph targets on the GPU;
-  - that the animation application's scenes - the C# demo AnimationDemoApp's
-    scenes, and scenes of their own for what the C# demo has none of (SVG
-    documents that animate themselves, Lottie) - draw through
+  - that the animation application's scenes - among them SVG documents
+    that animate themselves and Lottie files - draw through
     codebrix-webgpu-animation as a layer on the host's clock: each moving
     while the clock runs, still while it is paused, and back exactly after a
     seek there and back; and that its fonts, pictures (decoded pixels and a
@@ -104,10 +102,9 @@ applications (there is no default one), under frontends/:
                (the canvas host's defaults):
 
                VIEWER (src/viewer_scene.rs, src/viewer.rs,
-               src/viewer_actors.rs): the desktop model viewer's COMPLETE
-               scene - its ground, its static props and its animated actors,
-               placed and played exactly as the desktop viewer's
-               ViewerScene does it: the chest in the middle playing
+               src/viewer_actors.rs): a COMPLETE model scene - a ground,
+               static props and animated actors, placed and played by the
+               layout of the backend's scene description: the chest in the middle playing
                "open-close"; eight animals, the even ones walking a ring of
                radius 5.4 ("walk", each with its own clip offset), the odd
                ones standing at radius 2.9 facing the chest and cross-fading
@@ -116,7 +113,7 @@ applications (there is no default one), under frontends/:
                other way round, bobbing ("fly"). The backend's scene JSON
                describes each actor (model, clip or routine, time offset,
                motion "fixed", "walk" or "fly" with its numbers); the frontend
-               has the desktop's placement functions of the scene time. TIME
+               has the placement functions of the scene time. TIME
                COMES FROM THE PAGE'S CLOCK: each frame advances every
                instance's AnimationPlayer by the frame's delta (pause, speed),
                and when the clock's time JUMPS (a seek: buttons "Clock -5 s"
@@ -142,8 +139,7 @@ applications (there is no default one), under frontends/:
                viewer-texture-sharing shows the check), the ground comes from
                its blob (GraphicsContext::load_model), every placement becomes
                a ModelInstance, and the ModelRenderer draws them with
-               physically based shading. LIGHT, as the desktop viewer: the
-               viewer's procedural late-morning sky (zenith, horizon and
+               physically based shading. LIGHT: a procedural late-morning sky (zenith, horizon and
                meadow-green ground colours, turbidity 2, its sun along the
                key light; the values come from the backend's scene JSON),
                baked once into an environment, gives the image-based ambient
@@ -154,15 +150,15 @@ applications (there is no default one), under frontends/:
                (generated::api::environments::small_cathedral_bytes), and the
                layer makes an environment of them
                (create_environment_from_bytes); the sun light is off then and
-               the exposure is the desktop's 1.2. THE DRAW ORDER: the
+               the exposure is 1.2. THE DRAW ORDER: the
                renderer's opaque parts (end_opaque), then the SKYBOX (it fills
                only what nothing opaque covered), then the blended parts
                (end_blended) over both. THE HDR PATH: the scene goes into an
                RGBA16Float HeadlessRenderTarget with a Depth24Plus depth, then
                the ToneMapper maps it into the canvas (Khronos PBR Neutral by
-               default, as the desktop). THE SWITCHES are query parameters of
+               default). THE SWITCHES are query parameters of
                the page: ?ldr draws straight into the canvas (no HDR target,
-               no tone mapping), ?no-skybox clears to the viewer's flat sky
+               no tone mapping), ?no-skybox clears to a flat sky
                colour instead of drawing the sky, and both may be combined
                (?ldr&no-skybox); the page links to the four combinations.
                CONTROLS: a plain HTML select for the tone-map operator
@@ -170,9 +166,9 @@ applications (there is no default one), under frontends/:
                Reinhard, AcesNarkowicz, Clamp) and a range input for the
                exposure (viewer-exposure-input, 0.25 to 4; both disabled with
                ?ldr), pause/resume, orbit by itself again, the environment
-               switch, and the clock's seek and speed. The camera is the viewer's (field of view
+               switch, and the clock's seek and speed. The camera (field of view
                50 degrees, target (0, 0.9, 0), distance 10.5, pitch 0.30),
-               driven by the OrbitController with the viewer's auto-orbit
+               driven by the OrbitController with an auto-orbit of
                0.7 + 0.18 t and the controller's limits (and panning). The legend is HTML
                over the canvas; under it: the light, the cube size and the
                CPU time of the last environment's decoding and recording, the
@@ -258,8 +254,8 @@ applications (there is no default one), under frontends/:
                (ordering: the last drawn is on top); a ring of squares turned
                as one group (the transform stack); outlines, lines, a
                triangle, a circle and a ring (the shapes). It draws in CSS
-               pixels (the batch's initial transform scales by the pixel
-               ratio). The atlas has 512 x 512 texels per cell - at least the
+               pixels (the batch's initial transform scales by the frame's
+               surface_ratio()). The atlas has 512 x 512 texels per cell - at least the
                largest size a cell is drawn at on a canvas of pixel ratio 2
                (the arrow at the top of its breathing, about 363 device
                pixels) - with anti-aliased edges (each texel's alpha is the
@@ -304,9 +300,8 @@ applications (there is no default one), under frontends/:
                fonts, the atlas size and glyph count, how often the texture
                was made and how many regions were uploaded, the pixel ratio
                laid out for, the batch's quads and draw calls, the missing
-               characters per font, errors. THE LOOK IS THE OWNER'S TO JUDGE
-               (the viewing checkpoint of the text facility): nothing here
-               compares pixels.
+               characters per font, errors. THE LOOK IS JUDGED BY EYE:
+               nothing here compares pixels.
 
                LIT SHAPES (src/lit_scene.rs, src/lit_shapes.rs): the
                MeshRenderer drawing the built-in primitives (a turning cube,
@@ -516,20 +511,17 @@ applications (there is no default one), under frontends/:
                  the renderer's fading_lods and culled_lods, the marked
                  grove's distance, state and coverage per level;
                - WATER POND (water-pond): a pool 14 x 8 units whose FLOOR is
-                 the repository owner's own pastel glass MOSAIC of an
-                 eight-petalled ROSETTE from his palm visualizer sample
-                 (CodeBrix.Samples, PalmVisualizer, RippleWebGpuRenderer.cs:
-                 his WGSL functions hash2, petal, rosette and tesserae and
-                 the grout mix, carried over unchanged into
-                 src/demos/pool_mosaic.wgsl - it is his own code, so no
-                 third-party notice is needed for it), drawn ONCE into a
+                 a pastel glass MOSAIC of an eight-petalled ROSETTE
+                 (src/demos/pool_mosaic.wgsl: the WGSL functions hash2,
+                 petal, rosette and tesserae and the grout mix - CodeBrix's
+                 own code, so no third-party notice is needed for it), drawn ONCE into a
                  mipmapped 2800 x 1600 sRGB texture (a full-screen pass, 2 x 2
                  samples per texel, then generate_mipmaps) and laid UNLIT on
                  an even floor 0.6 deep (a control: sloping 0.3 to 1.2, or
                  0.3 to 2) by MeshRenderer, with tiled walls and a deck
                  (MeshRenderer), kit trees and rocks on the deck and an
                  island rock in the water (a WaveMask disc); a WaveField of
-                 448 x 256 cells (the palm pool's grid; 240 steps per second,
+                 448 x 256 cells (240 steps per second,
                  Reflect edge) stirred by the POINTER (a left drag that STARTS
                  on the water: WaveField::stir through
                  WaterSurface::field_point and the camera's ray; a drag that
@@ -539,25 +531,23 @@ applications (there is no default one), under frontends/:
                  shadow map from the model renderer) with caustics, depth
                  tint, sky and screen-space reflections, glints and the
                  thin-film SHEEN switched ON (strength 0.4); THE DEFAULTS
-                 ARE THE PALM POOL'S LOOK, derived value by value from his
-                 RippleWebGpuRenderer.cs and RippleRain.cs (the comment THE
-                 PALM POOL'S LOOK in water_pond.rs gives each derivation; 1
-                 view height of his = 8 units here): camera straight down,
-                 refraction 0.95 over the even 0.6 floor (his 0.07 view
-                 heights per unit of slope), rain 1.6 / s with drops of
+                 ARE THE SCENE'S REFERENCE LOOK (the comment THE REFERENCE
+                 LOOK in water_pond.rs gives how each value is worked out):
+                 camera straight down,
+                 refraction 0.95 over the even 0.6 floor, rain 1.6 / s with drops of
                  radius 0.064-0.128 and depth 0.0144-0.0304 at wave height 2,
-                 wave speed 1.9, damping 0.66, the water "as the palm pool"
+                 wave speed 1.9, damping 0.66, the water "reference look"
                  (absorption 0.64 / 0.49 / 0.315, turbidity 0.14, scattering
                  0.032 / 0.104 / 0.184), caustics 0.45 at scale 0.25 drifting
                  0.08 cycles / s, roughness 0.24 with sun_glint 0.35,
                  reflection strength 2.5, sheen 0.4 (scale 0.125, height gain
-                 7.5), fine ripples as his swell (slope 0.045, wavelength
+                 7.5), fine ripples (slope 0.045, wavelength
                  2.19, 0.4 units / s), bloom off; controls:
-                 the camera (straight down as the palm pool, or tilted),
+                 the camera (straight down - the reference look - or tilted),
                  rain, wave speed (key wave-speed - "speed" is the shell's
                  clock button; set_wave_speed's answer is a read-out),
                  damping, the floor, the water preset (absorption: clear
-                 pool / library default / murky / as the palm pool), caustics
+                 pool / library default / murky / reference look), caustics
                  strength and scale, glint sharpness (roughness), reflection strength,
                  sheen, screen-space reflections, fine ripples, "Water
                  effects" (off: no refraction, absorption, caustics,
@@ -568,8 +558,8 @@ applications (there is no default one), under frontends/:
                  renderer's last_stats and pipeline count, and the MOSAIC
                  PROBES (probe-heart, -petal-pink / -orange / -violet /
                  -green, -sea-glass, -gold-ring-0..7: the canvas point of
-                 each, the palm colour there from a CPU copy of his rosette
-                 function, and the colour expected on screen with the water
+                 each, the mosaic colour there from a CPU copy of the
+                 rosette function, and the colour expected on screen with the water
                  effects off); under the canvas a panel runs the GPU-vs-CPU
                  check (a 64 x 64 probe WaveField and its CpuWaveField, 200
                  steps with a drop and rain, the largest height difference of
@@ -600,12 +590,12 @@ applications (there is no default one), under frontends/:
                button at a time, driven by the same state that chooses the
                scene.
 
-    animation  served below /animation: the scene catalogue of the desktop
-               AnimationDemoApp (its scenes ported, then scenes of the
-               sample's own for SVG documents and Lottie), a 1280 x 720 canvas (CSS size) drawn by one AnimationLayer on
+    animation  served below /animation: a scene catalogue (the
+               animation toolkit's features, SVG documents, Lottie files and
+               the feature scenes), a 1280 x 720 canvas (CSS size) drawn by one AnimationLayer on
                the host's clock - EVERY piece of text on it (each scene's
-               header with its title, description and rule, as the C# demo's
-               AddHeader draws it, and every label and read-out) drawn by the
+               header with its title, description and rule, and every label
+               and read-out) drawn by the
                crate in fonts the backend serves - and buttons below (pause
                the clock, previous / next scene, start again, the debug
                overlay, one per scene, "Check the sample points"). THE FONTS:
@@ -632,7 +622,7 @@ applications (there is no default one), under frontends/:
                moves to the previous / next scene, Home starts again, D shows
                or hides the DEBUG OVERLAY (the crate's DebugOverlay on the
                catalogue's timeline - timecode, frame and the active cues -
-               bottom right, as the C# demo's live window shows it). The
+               bottom right). The
                address options ?scene=<name>&t=<seconds>&paused=1 start a
                given scene at a given time; &hold=1 keeps the page on that
                scene. THE SCENE PANEL under the scene buttons
@@ -643,7 +633,7 @@ applications (there is no default one), under frontends/:
                (#demo-scrub: seeks the clock inside the scene; with the
                clock paused it shows any moment), a button per named point
                of the scene (ids point-<scene>-<point>), and - for the
-               feature scenes of the second GO - a legend (#scene-legend:
+               feature scenes and noise - a legend (#scene-legend:
                what to look at), the scene's CONTROLS (ids <scene>-<key>; a
                slider's value also in <scene>-<key>-value; a Control::Button
                is a push button whose value counts the presses) and its
@@ -678,24 +668,24 @@ applications (there is no default one), under frontends/:
                tool); "Hide the canvas" shows the page alone. The scenes:
                  easing   every EasingKind, three Steps and the four CSS
                           curves, each a graph with a dot running along it
-                          and a dot sliding at the eased value (the C#
-                          demo's EasingScene);
+                          and a dot sliding at the eased value
+                          (EasingScene);
                  ramps    four colour ramps, each as sampled bars above a
                           gradient fill of the same stops, with a marker that
-                          sweeps back and forth and the colour it reads (the
-                          C# demo's ColorRampScene);
+                          sweeps back and forth and the colour it reads
+                          (ColorRampScene);
                  gradients  a rounded rectangle whose linear gradient turns,
                           the three spreads with a sliding gradient, a
                           radial glow with a circling highlight in a pulsing
                           halo, a spotlit ellipse, a turning star and the
-                          word GRADIENT painted by a sliding gradient (the C#
-                          demo's GradientScene);
+                          word GRADIENT painted by a sliding gradient
+                          (GradientScene);
                  text     "Animate" left / centre / right about one anchor
                           line with tracking easing in and out, each with its
                           measured width as a bracket and its bounds as a box,
                           and a row of sizes placed by the measured widths
-                          (the C# demo's TextScene); at the bottom (not in
-                          C#) the VARIABLE Roboto at five weights, each
+                          (TextScene); at the bottom the VARIABLE Roboto at
+                          five weights, each
                           registered by the page with
                           register_font_with_variations under its own family
                           name, and its axes as get_variation_axes reports
@@ -704,15 +694,14 @@ applications (there is no default one), under frontends/:
                           the session's opacity, drawn twice: over its black
                           background (a fade from and to black) and without
                           it over a checkerboard (the fade is transparency),
-                          its caption layer blinking by its own opacity (the
-                          C# demo's FadeScene; the C# scene exports pixels,
-                          this one draws the composition into its two boxes
-                          with SessionRenderOptions);
+                          its caption layer blinking by its own opacity
+                          (FadeScene; the composition is drawn into its two
+                          boxes with SessionRenderOptions);
                  timeline  a timeline's four cues and four markers as a
                           ruler with a playhead, each cue's linear and eased
                           progress, a puck (a group) the cues move, spin and
                           fade, markers ringed in their frame, the timecode
-                          (the C# demo's TimelineScene);
+                          (TimelineScene);
                  keyframes  balls on eight lanes bound to point tracks -
                           five easings, hold keys, Loop, PingPong - a star
                           badge whose rotation, scale and opacity are float
@@ -728,13 +717,12 @@ applications (there is no default one), under frontends/:
                  layout   one scene description in a portrait and a
                           landscape frame, placed by anchors of a safe-area
                           guide's safe rectangle (DrawingLayout::from_guide),
-                          each frame showing its guide's overlay, as in C#,
-                          and a marker touring the nine anchors (LayoutScene);
+                          each frame showing its guide's overlay, and a
+                          marker touring the nine anchors (LayoutScene);
                  camera   a night landscape under a camera whose pan, zoom
                           and roll are tracks, each layer by its parallax
                           (HUD and header fixed) (CameraScene; its stars
-                          from the crate's DrawingRandom with the C# scene's
-                          seed, where the C# scene puts them);
+                          from the crate's seeded DrawingRandom);
                  playback  a playback controller replaying a script of
                           calls up to the scene's time, and the clip it plays
                           with a debug overlay, the state read out
@@ -772,9 +760,9 @@ applications (there is no default one), under frontends/:
                           card with a keyhole cut out (a layer mask outside a
                           path, with a drop shadow), a spotlight (a layer mask
                           replaced every frame), a matte (stripes shown where a
-                          hidden layer's text is) and a dissolve (C# uses a
-                          noise PLANE as the mask; here the thresholded noise
-                          is a picture on a hidden matte layer)
+                          hidden layer's text is) and a dissolve (the
+                          thresholded noise is a picture on a hidden matte
+                          layer)
                           (ClipMaskScene);
                  effects  a lifting card whose shadow offset, softness and
                           colour are bound to tracks; a star whose glow
@@ -809,8 +797,8 @@ applications (there is no default one), under frontends/:
                           along a wave (OutlinedTextScene);
                  captions  SRT cues FROM THE BACKEND (CaptionsController)
                           burned into a "video" below the header, placed on
-                          the broadcast title-safe area as the C# scene does -
-                          the crate's OPT-IN; its default is the frame
+                          the broadcast title-safe area - the crate's
+                          OPT-IN; its default is the frame
                           (CaptionScene);
                  formation-spiral / formation-heap  dots spiralling in to
                           form a word; leaves falling and heaping up in a
@@ -836,16 +824,15 @@ applications (there is no default one), under frontends/:
                           and with bloom, vignette and tone curve - the
                           planes' whole-frame operations as GPU passes over a
                           layer (LightScene);
-                 noise    value, gradient, CAUSTICS (the third kind, Not in
-                          C#: a drifting net of bright lines, the same
+                 noise    value, gradient, CAUSTICS (a drifting net of
+                          bright lines, the same
                           pattern on the CPU and the GPU; its frequency,
                           z speed and octaves are controls) and fractal noise
-                          evolving with time, DRAWN ON THE GPU (NoiseShape -
-                          not C#'s exact pattern for value and gradient),
-                          four panels 288 wide (the moved gradient and
-                          fractal panels shift their noise back by the move,
-                          so they show the pattern they showed when there
-                          were three), the seeded DrawingRandom dots (exact)
+                          evolving with time, DRAWN ON THE GPU (NoiseShape),
+                          four panels 288 wide (the gradient and fractal
+                          panels shift their noise by a fixed offset, which
+                          picks the part of the pattern they show), the
+                          seeded DrawingRandom dots (exact)
                           and a small exact CPU noise fill stretched
                           (NoiseScene);
                  transitions  six transitions between two opaque cards at
@@ -860,9 +847,9 @@ applications (there is no default one), under frontends/:
                           (MotionBlurScene);
                  hard-edges  a tiny drawing as the renderer draws it, its
                           hard-edged mask, and that mask used as a plane mask
-                          (HardEdgeScene; C#'s comparison with the
-                          anti-aliased readback mask is left out: the crate
-                          computes only the HardEdged meaning);
+                          (HardEdgeScene; no anti-aliased readback mask is
+                          shown: the crate computes only the HardEdged
+                          meaning);
                  ownership  forty drifting brushstrokes and three circles,
                           the ownership map made every frame on the CPU and
                           COLOURED ON THE GPU (OwnershipShape), with and
@@ -872,10 +859,10 @@ applications (there is no default one), under frontends/:
                           CPU, the mosaic coloured on the GPU)
                           (ColorPickupScene);
                  brush-texture  eight bending strokes textured in their own
-                          axes: flat, ridges, ramp, seams - CPU at the C#
-                          demo's small size (BrushTextureScene);
+                          axes: flat, ridges, ramp, seams - computed on the
+                          CPU at a small size (BrushTextureScene);
                  brush-strokes  a stroke layout painting itself on with
-                          BrushStrokeShape's progress (not a C# scene);
+                          BrushStrokeShape's progress (BrushStrokesScene);
                  keyframe-playback  a painting per second, painted AHEAD
                           one keyframe per frame (prefetch) and dissolved ON
                           THE GPU between cached keyframes, with the two
@@ -884,7 +871,7 @@ applications (there is no default one), under frontends/:
                  safe-areas  a portrait post and a landscape frame cycling
                           through the guide presets with their overlay and the
                           check's findings (SafeAreaScene);
-                 shapes   the renderer's feature sheet (not a C# scene):
+                 shapes   the renderer's feature sheet:
                           fill rules, the session's shapes, strokes with
                           caps, joins, dashes and widths, linear, radial,
                           two-point radial and sweep gradients with pad /
@@ -894,8 +881,8 @@ applications (there is no default one), under frontends/:
                           points (read through the crate's testing readback
                           on "Check the sample points") tell drawn from
                           empty;
-                 missing-characters  (not a C# scene: the owner's rule for
-                          characters a font lacks) strings holding a
+                 missing-characters  (the rule for characters a font
+                          lacks) strings holding a
                           character neither font has, in the three
                           MissingCharacterMode choices side by side, with
                           Roboto (its .notdef is a box) and Open Sans (its
@@ -903,32 +890,31 @@ applications (there is no default one), under frontends/:
                           marker running under it; no backdrop, and its
                           sample points check ink (or none) over each line's
                           missing cluster;
-                 svg-parts  (C#'s SvgPartsScene) the gear train and the clock
+                 svg-parts  (SvgPartsScene) the gear train and the clock
                           as SVG elements, their documents FROM THE BACKEND
                           (SvgDocumentsController): gears turning at their
                           ratios by part id, the arrow fading in and drawing
                           on, the clock sliding in and growing, its hands
                           turning about its centre, its ticks drawing on, its
                           "PER-PART" label SVG text in the backend's Roboto;
-                 svg-smil  (not a C# scene) a document that animates itself
+                 svg-smil  a document that animates itself
                           with SMIL - a car along a road (animateMotion), lights
                           handing over by syncbases, a windmill, a ball on key
                           splines, a group fill the white square does not take,
                           a pulsing ring, a line drawing itself; its notes and
                           the document's report beside it;
-                 svg-css  (not a C# scene) the same with CSS keyframes - a
+                 svg-css  the same with CSS keyframes - a
                           spinner, a loading bar, hopping dots, a heart in
                           steps, a group fill the .keep square does not take, a
                           trace, a blinking caret, a pendulum;
-                 svg-features  (not a C# scene) one document with the SVG
+                 svg-features  one document with the SVG
                           features the crate draws - a two-circle clip (their
                           union), alpha and luminance masks, multiply and
                           screen, a focal gradient, the blur, dashes and
                           markers, <use> instances, SVG text in Roboto and Open
                           Sans - a frame naming each in turn, the report below;
-                 lottie-files  (no C# scene - NoSkia has no Lottie)
-                          the renderer trial's three INVENTED Lottie files
-                          FROM THE BACKEND (LottieController) played as
+                 lottie-files  three INVENTED Lottie files (generated
+                          for the sample, nothing downloaded) FROM THE BACKEND (LottieController) played as
                           elements of a session: "many shapes" looping,
                           "painterly" ping-ponging, "busy scene" at 1.5x
                           speed, each with its size, length, draw count and a
@@ -959,7 +945,7 @@ applications (there is no default one), under frontends/:
                           report says so (ImageNeedsPixels); every picture is
                           handed over with DrawingLottieShape::set_image
                           (LottieImagesScene).
-               THE FEATURE SCENES OF THE SECOND GO (not in C#; each with
+               THE FEATURE SCENES (each with
                controls, a legend and read-outs in the scene panel; the
                painterly ones paint the iris-field picture of
                demo/painted.rs, MADE IN CODE, with brush tips made in code):
@@ -993,11 +979,11 @@ applications (there is no default one), under frontends/:
                           rate are controls (SketchScene);
                  ownership-colours  a map made once, re-coloured every
                           frame with OwnershipShape::with_colors (only the
-                          colour table is uploaded), or the old way
-                          (OwnershipColoursScene);
+                          colour table is uploaded), or with a new shape
+                          every frame for comparison (OwnershipColoursScene);
                  stroke-sets  the iris picture painted on by a GPU stroke
-                          set of 2,000 - 100,000 strokes (one draw), or the
-                          old way (one BrushStrokeShape per stroke, 2,000);
+                          set of 2,000 - 100,000 strokes (one draw), or for
+                          comparison one BrushStrokeShape per stroke (2,000);
                           head softness, mirroring, tips, the look
                           (StrokeSetsScene);
                  travelling-strokes  a figure of four moving parts painted
@@ -1133,7 +1119,7 @@ applications (there is no default one), under frontends/:
                           opacity, streak, tint amount, gap, the refraction
                           and its strength, the bed, rain; a click on the
                           water drops a stone (WaterReflectionScene);
-                 painted-pond  THE PIECE THAT BRINGS THE ROUND TOGETHER: a
+                 painted-pond  THE PIECE THAT BRINGS THE FEATURES TOGETHER: a
                           pond painted in strokes - three stroke sets with
                           bristle tips (bank about 6,000, water about 9,000,
                           floating parts about 4,400; "dense" about
@@ -1179,7 +1165,7 @@ applications (there is no default one), under frontends/:
                           take it back (the floor's caustic light, a function
                           of the scene time, does follow the scrubber)
                           (SimulatedPondScene).
-                 coverage-text  (not a C# scene: the crate's coverage text,
+                 coverage-text  (the crate's coverage text,
                           TextRendering::COVERAGE) the same small text drawn
                           as outlines (left half of each panel) and as
                           coverage text (right half) at 10, 12 and 14 px
@@ -1193,31 +1179,28 @@ applications (there is no default one), under frontends/:
                           PIXEL CHECK (DemoScene::pixel_check, run by "Check
                           the sample points") reads the layer's own pixels
                           (CoverageTextScene).
-               The C# demo's scenes that are NOT ported, and why:
-                 masks    it shows the Coverage and VisibleAlpha mask
-                          exports and the float plane export of a drawing:
-                          here reading a drawing back from the GPU is a helper
-                          kept for testing, not a feature for applications
-                          (the crate computes the HardEdged meaning, which the
+               What the catalogue does NOT show, and why:
+                 mask exports  the Coverage and VisibleAlpha mask exports
+                          and the float plane export of a drawing: reading a
+                          drawing back from the GPU is a helper kept for
+                          testing, not a feature for applications (the crate
+                          computes the HardEdged meaning, which the
                           hard-edges scene shows);
-                 sequence  it renders a clip ahead of time on several
-                          threads (FrameSequenceRenderer), and
-                 frame-cache  it renders frames ahead of the play head on
-                          background workers (FrameCache): offline and
-                          worker-thread rendering is out of scope by the
-                          owner's decision - in the browser a frame is drawn
-                          on the GPU at the host clock's time.
-               The ported scenes play in the C# demo's order (the list above
-               is grouped by area, not in playing order), except svg-parts,
-               which plays with the sample's own SVG scenes. The sample's own
-               scenes are added: brush-strokes after brush-texture; shapes,
+                 rendering ahead  a clip rendered ahead of time on several
+                          threads, or frames rendered ahead of the play head
+                          on background workers: offline and worker-thread
+                          rendering is out of scope - in the browser a frame
+                          is drawn on the GPU at the host clock's time.
+               The scenes play in the order of REGISTRATIONS in demo/mod.rs
+               (the list above is grouped by area, not in playing order):
+               brush-strokes plays after brush-texture; shapes,
                missing-characters, the SVG scenes (svg-parts first), the
-               Lottie scenes and, last, the feature scenes of the second GO
-               (demo/mod.rs, REGISTRATIONS).
+               Lottie scenes and the feature scenes come after the others,
+               coverage-text last.
 
 WHEN THE BROWSER HAS NO WEBGPU the sample shows the three ways a page can
 behave (codebrix-webgpu's WebGpuBoundary and its message component):
-  - /graphics: its OWN fallback panel (id graphics-fallback: what the ten
+  - /graphics: its OWN fallback panel (id graphics-fallback: what the
     scenes would show, and the way back to "/"). The scenes are inside a
     WebGpuBoundary with a fallback; the page's one request adds the optional
     feature timestamp-query through set_page_gpu_options (main.rs, App).
@@ -1285,16 +1268,15 @@ WHAT IS DELIBERATELY MISSING
     api/captions/caption-scene.srt: SubRip text served unchanged as
     "text/plain; charset=utf-8" with the same caching; CaptionLibrary of
     GraphicsDemo.Assets holds it as the embedded resource
-    Captions/caption-scene.srt - the C# demo's own cues, the owner's work, so
-    no notice; the frontend reads it with the generated
+    Captions/caption-scene.srt - CodeBrix's own cues, so no notice; the frontend reads it with the generated
     caption_scene_srt_bytes and parses it with the crate's CaptionTrack) and
     the SVG DOCUMENTS of the animation application's SVG scenes
     (SvgDocumentsController, api/svg-documents/<name>.svg: gear-train, clock,
     smil-scene, css-scene and features, SVG text served unchanged as
     "image/svg+xml" with the same caching; SvgDocumentLibrary of
     GraphicsDemo.Assets holds them as the embedded resources SvgDocuments/
-    <name>.svg - written for the sample, the gear train and the clock
-    generated as the C# demo's SvgPartsScene generates them, so no notice; the
+    <name>.svg - written for the sample (the gear train and the clock
+    generated), so no notice; the
     frontend reads them with the generated <name>_svg_bytes calls and loads
     them with the crate's DrawingSvg, their text laid out in the Roboto and
     Open Sans bytes it already fetched) and
@@ -1303,12 +1285,12 @@ WHAT IS DELIBERATELY MISSING
     features.json and image-layer.json: Lottie JSON served unchanged as "application/json;
     charset=utf-8" with the same caching; LottieLibrary of GraphicsDemo.Assets
     holds them as the embedded resources Lottie/A_many_shapes.json,
-    B_painterly.json, C_busy_scene.json - INVENTED for the renderer trial by a
-    throw-away generator, nothing downloaded - and D_features.json and
+    B_painterly.json, C_busy_scene.json - INVENTED by a generator, nothing
+    downloaded - and D_features.json and
     E_image_layer.json, written by hand for the sample, so no notice; the frontend reads them with the
     generated many_shapes_json_bytes ... features_json_bytes and hands the
     bytes to the crate's DrawingLottie::load once, when the page loads. The
-    animation crate's own Lottie tests read the same four files from this
+    animation crate's own Lottie tests read A_ to D_ of those files from this
     folder through CODEBRIX_ANIMATION_TEST_LOTTIE - the crate itself carries
     only small test files); it has no hubs. Models, bitmaps, panoramas,
     fonts, caption files, SVG documents and Lottie files are resources of
@@ -1320,9 +1302,9 @@ WHAT IS DELIBERATELY MISSING
   - ITS NOTICES: THIRD-PARTY-NOTICES.txt beside this file covers the
     third-party model packs, the HDR panorama and the fonts the backend
     carries (the repository's maintainer tool checks that it names every pack
-    of Models/, Environments/ and Fonts/, its licence file and its files). The owner's own
-    pack, crystals-and-avian (the Avian), has no entry and no licence file:
-    his own work needs none, and the tool knows the pack by name
+    of Models/, Environments/ and Fonts/, its licence file and its files).
+    The pack crystals-and-avian (the Avian) is CodeBrix's own work: it has
+    no entry and no licence file, and the tool knows the pack by name
     (SampleNoticesCheck.OwnersOwnPacks). The site serves the
     crates' notices (PlatformCrates.ReadNotices, WebGpuCrates.ReadNotices,
     GraphicsCrates.ReadNotices and AnimationCrates.ReadNotices) as
@@ -1354,11 +1336,11 @@ warnings). For this sample:
     first (once).
   - ONLY THE APPLICATION PUTS THE TWO TOGETHER. The graphics application
     names codebrix-webgpu-graphics, the animation application
-    codebrix-webgpu-animation; neither crate names the other. ONE EXCEPTION,
-    by the owner's ruling (PAINTERLY_DESIGNS ruling O7): the animation
-    application also names codebrix-webgpu-graphics for its "live-pickup"
-    scene's 3D source (a 3D scene drawn into a texture a stroke set picks its
-    colours from) - the application puts the two together; the crates still
+    codebrix-webgpu-animation; neither crate names the other. ONE EXCEPTION:
+    the animation application also names codebrix-webgpu-graphics, for the
+    "live-pickup" scene's 3D source (a 3D scene drawn into a texture a
+    stroke set picks its colours from) and the "simulated-pond-2d" scene's
+    wave field - the application puts the two together; the crates still
     do not name each other.
   - NO TEXTURES, MODELS OR PANORAMAS FROM FILES IN THE FRONTEND: the
     model files and the HDR panorama come from the backend; the textures of
@@ -1404,9 +1386,9 @@ All paths are inside samples/GraphicsDemo.
                                 the build program (the root solution does NOT
                                 include it)
   MAINTAINER-README.txt         this file
-  THIRD-PARTY-NOTICES.txt       the model packs and the HDR panorama the
-                                sample carries: source, licence and files of
-                                each
+  THIRD-PARTY-NOTICES.txt       the third-party model packs, the HDR
+                                panorama and the fonts the sample carries:
+                                source, licence and files of each
   backend/
     GraphicsDemo.Assets/        the models (see THE MODELS below):
                                 Models/<pack>/ (embedded, served as files),
@@ -1424,8 +1406,11 @@ All paths are inside samples/GraphicsDemo.
     GraphicsDemo.Api/           the one backend: Program.cs (the two Backend
                                 calls, the controllers and the
                                 Content-Security-Policy), WireDeclarations.cs
-                                (the request marker), Controllers/ and
-                                Contracts/ (api/models, api/environments)
+                                (the request marker), Controllers/ (api/models,
+                                api/environments, api/fonts, api/pictures,
+                                api/captions, api/svg-documents, api/lottie)
+                                and Contracts/ (the scene description of
+                                api/models)
       wwwroot/index.html, site.css, favicon.ico
                                 the developer's own page at "/" (committed;
                                 wwwroot/ holds nothing else)
@@ -1506,10 +1491,9 @@ All paths are inside samples/GraphicsDemo.
                                 check under its canvas, and the CPU copy of
                                 the rosette for the mosaic probes)
       src/demos/pool_mosaic.wgsl
-                                graphics: the pond's floor - the owner's
-                                mosaic rosette from his palm visualizer
-                                sample (his own code, carried over
-                                unchanged; drawn once into a texture)
+                                graphics: the pond's floor - the mosaic
+                                rosette (CodeBrix's own code; drawn once
+                                into a texture)
       src/demo/mod.rs           animation: the scene catalogue (the scenes,
                                 their lengths, the named points of their
                                 starts, the timeline)
@@ -1543,9 +1527,10 @@ All paths are inside samples/GraphicsDemo.
       wipe.rs, sketch.rs, ownership_colours.rs, stroke_sets.rs,
       travelling_strokes.rs, direction_fields.rs, painting_timeline.rs,
       colour_rules.rs, live_pickup.rs, surface_finish.rs, checkpoints.rs,
-      stroke_transition.rs
-                                animation: the feature scenes of the second
-                                GO (paint_override.rs also makes the rich
+      stroke_transition.rs, water_ripples.rs, water_reflection.rs,
+      painted_pond.rs, simulated_pond.rs
+                                animation: the feature scenes
+                                (paint_override.rs also makes the rich
                                 drawing and the line look the wipe uses;
                                 live_pickup.rs also has the source layers
                                 the page puts below and above the
@@ -1828,7 +1813,7 @@ triangle-point-frame, overlay-point-frame):
     150 CSS pixels three times (left, right, centred; layout_paragraph and
     paragraph_quads), each box outlined: every line inside its box, the
     right-aligned lines ending at its right edge, the centred ones centred.
-    How the text LOOKS is the owner's to judge;
+    How the text LOOKS is judged by eye;
   - THE LIT SHAPES (graphics, Lit shapes; ids lit-canvas, lit-frame,
     lit-clock-toggle, lit-clock-state, lit-projection-toggle,
     lit-projection, lit-auto-orbit, lit-orbit-mode, lit-yaw, lit-pitch,
@@ -1996,12 +1981,13 @@ triangle-point-frame, overlay-point-frame):
     and the clock paused the grid stays the same, running it changes
     (sketch-epoch moves);
     OWNERSHIP-COLOURS: with with_colors, demo-stats-2 shows image_uploads=0,
-    color_table_uploads=1, color_table_upload_bytes=2240 every frame; the
-    old way image_uploads=1, image_upload_bytes=943040;
+    color_table_uploads=1, color_table_upload_bytes=2240 every frame; with
+    a new shape every frame image_uploads=1, image_upload_bytes=943040;
     STROKE-SETS: stroke_draws=1 and strokes = stroke-sets-started at every
     count (2,000 - 100,000), draw_calls unchanged by the count, no stroke
     or tip uploads after the first frame of a set; paused, the pixels stay
-    the same; the old path: stroke_draws 0, draw_calls and cpu_ms up;
+    the same; one BrushStrokeShape per stroke: stroke_draws 0, draw_calls
+    and cpu_ms up;
     TRAVELLING-STROKES: anchored + boil running changes the pixels frame to
     frame, paused they stay the same; regenerated: a stroke upload every
     frame (stroke_uploads 1);
@@ -2156,12 +2142,12 @@ triangle-point-frame, overlay-point-frame):
     25/75 - at 1 and 4 samples; flying through 40 m (and through the
     cut-off at quality 0.25, 65 m) the covered-pixel count changes by a few
     pixels a frame with band 0.1, and jumps in ONE frame with band 0;
-    WATER-POND: the defaults are the palm pool's look (straight down, even
-    floor, refraction 0.95, water "as the palm pool", bloom off ...: the
+    WATER-POND: the defaults are the reference look (straight down, even
+    floor, refraction 0.95, water "reference look", bloom off ...: the
     controls read so at load); the mosaic is there and right - "Camera:
-    straight down", rain 0, "Water effects: off", "Calm the water": at each
-    mosaic probe (water-pond-probe-<name>: the canvas point, the palm colour,
-    the colour expected on screen) the median of the canvas pixels round the
+    straight down (reference look)", rain 0, "Water effects: off", "Calm the water": at each
+    mosaic probe (water-pond-probe-<name>: the canvas point, the mosaic
+    colour, the colour expected on screen) the median of the canvas pixels round the
     point matches the expected colour within about 15 per channel (heart,
     the four petal colours, the sea glass; the gold ring at the angles where
     no grout line runs along it - the minified texture averages a grout line
@@ -2229,29 +2215,29 @@ reader (GraphicsContext::load_model).
   - GraphicsDemo.Assets holds the .glb files and each pack's
     Textures/colormap.png and licence file as EMBEDDED RESOURCES (resource
     name = the path below Models/). The repository's test-side reference
-    converter (tests/CodeBrix.WebPlatform.WebGpu.Graphics.Tests.GltfReference,
-    the C# converter that once ran here) LINKS this Models/ folder and checks
+    converter (tests/CodeBrix.WebPlatform.WebGpu.Graphics.Tests.GltfReference)
+    LINKS this Models/ folder and checks
     the Rust loader against it: if the folder moves, change that link and run
     that project's tests. Only third-party files whose source and
     licence are recorded are carried, and THIRD-PARTY-NOTICES.txt beside
-    this file lists them; the owner's own pack (crystals-and-avian) needs
-    neither. A new model goes into its pack's folder with an entry there.
+    this file lists them; the pack crystals-and-avian is CodeBrix's own
+    work and needs neither. A new model goes into its pack's folder with an entry there.
   - ModelLibrary finds the model files (a .glb or .gltf file directly in
     its pack's folder is a model, named by its file name) and serves every
     file a model is made of UNCHANGED (GetFile: .glb, .gltf, .bin, .png,
     .jpg; never a licence file), read once and kept with a strong ETag; it
     writes the blobs of the two models built in code on first use
-    (GetModelBlob). BuiltModels/GroundModel builds the ground exactly as the
-    glTF loader reads the desktop viewer's ground document (its blob is byte
-    for byte what the old converter wrote); BuiltModels/MorphShapeModel
+    (GetModelBlob). BuiltModels/GroundModel BUILDS the ground in code, as
+    model data directly (a 180 x 180 grass-green plane facing up, one quad
+    with a rough, non-metallic material); BuiltModels/MorphShapeModel
     BUILDS the model of the "Morph targets" scene in code, as model data
     directly (no glTF, no asset file): a unit sphere with three morph
     targets (position and normal deltas: stretch, twist, bumps) and the
     weights clip "morph".
-  - Scene/ViewerSceneLayout is the desktop viewer's scene: the actors (the
+  - Scene/ViewerSceneLayout is the Viewer scene's layout: the actors (the
     chest, the eight animals and the Avian, as Scene/ViewerActor: model, clip
     or routine, time offset, motion and its numbers, and WorldAt(t), the
-    desktop's placement function), the routine and cross-fade times, the
+    placement function), the routine and cross-fade times, the
     props table and the camera and lighting values (the sun, the procedural
     sky's colours and turbidity, the exposure under the HDR panorama). The
     scene JSON (api/models/scene) lists the ground and every model the scene
@@ -2291,8 +2277,8 @@ reader (GraphicsContext::load_model).
     (the sample's rule) with no copy step and no second folder to serve, the
     frontend fetches them through the generated client like every other
     resource, and the platform compresses the answers by their content type
-    (model/gltf-binary, model/gltf+json, application/octet-stream - the
-    defaults of PlatformBackendOptions.CompressedFileTypes; PNG and JPEG are
+    (model/gltf-binary, application/octet-stream - among the defaults of
+    PlatformBackendOptions.CompressedFileTypes; PNG and JPEG are
     not compressed). Every file answer carries "Cache-Control: public,
     no-cache" and a strong ETag: a cache may keep it but asks again each
     time, so a rebuilt backend is never answered from a stale copy; a
@@ -2312,17 +2298,20 @@ reader (GraphicsContext::load_model).
       GET api/environments/small-cathedral.hdr   [WireFile] SmallCathedral
     The browser decodes it (the graphics crate's RadianceHdrDecoder) and
     bakes an environment from it; it is never decoded on the backend.
-  - THE FONTS: Fonts/roboto/ (Roboto-Regular.ttf, the font the C#
-    AnimationDemoApp draws all its text with, and the variable Roboto.ttf)
+  - THE FONTS: Fonts/roboto/ (Roboto-Regular.ttf, the font the animation
+    application draws its text with by default, and the variable Roboto.ttf)
     and Fonts/open-sans/
     (OpenSans-Regular.ttf, for the missing-characters scene - its .notdef has
     no ink - and the SVG text of svg-features), each with its ORIGINAL
-    OFL.txt, copied byte for byte from the family's font repositories
-    (CodeBrix.Platform.Fonts.Roboto and CodeBrix.Platform.Fonts.OpenSans;
-    THIRD-PARTY-NOTICES.txt beside this file names the files), under the SIL
-    Open Font License 1.1. FontLibrary finds every .ttf and .otf file below
-    Fonts/ (no file name in the code), reads each on first use and keeps it
-    with a strong ETag; Controllers/FontsController serves them unchanged, by
+    OFL.txt: the fonts of the CodeBrix.Platform.Fonts.Roboto and
+    CodeBrix.Platform.Fonts.OpenSans packages, copied from those font
+    repositories (the fonts byte for byte; the Roboto OFL.txt keeps its text
+    with this repository's line endings; THIRD-PARTY-NOTICES.txt beside this
+    file names the files), under the SIL Open Font License 1.1. The sample is
+    an application, so its fonts are its own choice and its own to carry: an
+    application may supply fonts of its own the same way. FontLibrary finds
+    every .ttf and .otf file below Fonts/ (no file name in the code), reads
+    each on first use and keeps it with a strong ETag; Controllers/FontsController serves them unchanged, by
     the file name in lower case:
       GET api/fonts/{file}   [WireFile] FontFile: roboto-regular.ttf,
                              roboto.ttf (the variable Roboto, axes wght
@@ -2350,7 +2339,7 @@ reader (GraphicsContext::load_model).
     file is a glTF 2.0 binary whose external files are served from its
     pack), the ground and the blobs (only the two models built in code), the
     scene's models (each a file), the actors' placements against the
-    desktop's formulas, that every actor's clips exist in its model file
+    placement formulas, that every actor's clips exist in its model file
     (read from the .glb's JSON chunk), the archer file's skins, clips and the
     node the skinned scene reads out, and the morph shape (its sphere, the
     three targets, the weights clip, and that it is written the same way
@@ -2393,10 +2382,10 @@ its .gitignore with it; the next generate or build writes it again. bin/,
 obj/ and TestResults/ are covered by the repository's general rules.
 COMMITTED: wwwroot/index.html, site.css and favicon.ico (wwwroot/ holds
 only those), each frontend's Cargo.lock (that application's own) and
-assets/favicon.ico. A working tree holding output of the old layout
-(wwwroot/graphics/, wwwroot/animation/, the manifest and notices in
-wwwroot/, assets/tailwind.css, folders without their .gitignore): delete it
-or run `generate` and `build` once with packages of the new layout.
+assets/favicon.ico. Build output found anywhere else (wwwroot/graphics/,
+wwwroot/animation/, a manifest or notices in wwwroot/, assets/tailwind.css,
+build folders without their .gitignore) is not the sample's: delete it,
+then run `generate` and `build` once.
 
 
 CODING CONVENTIONS

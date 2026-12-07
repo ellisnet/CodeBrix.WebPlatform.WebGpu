@@ -1342,6 +1342,13 @@ TEXT: FONTS FROM BYTES, SHAPING, MEASURING AND A GLYPH ATLAS (not in C#).
     there is NO FALLBACK FONT: a character the font lacks is drawn as that
     font's own `.notdef` glyph (glyph 0; a box in many fonts, nothing in
     some) and REPORTED, never looked up in another font.
+    WHICH FONTS is the application's choice: it may supply and use fonts of
+    its own (any font whose licence lets it ship them), carrying each font
+    file with its licence file and naming it in its own notices. These
+    packages bring no font to draw with; the examples name Roboto and Open
+    Sans, the fonts of the CodeBrix.Platform.Fonts.Roboto and
+    CodeBrix.Platform.Fonts.OpenSans packages, which the GraphicsDemo
+    sample carries.
     THE FUNCTIONS ARE SEPARATE ON PURPOSE (unused code is dropped when the
     application is built): reading a font needs no shaping; shaping brings
     the shaping tables (about 300 KB with gzip in the .wasm, the same tables
@@ -4057,8 +4064,9 @@ Option and the error says what to do; Drop for Dispose)
 TEXT: FONTS FROM BYTES, NEVER FROM THE SYSTEM
   Text is drawn as filled glyph outlines in fonts a FontRegistry holds. A font is registered from the
   BYTES of a TrueType or OpenType file - the crate never reads files, never fetches anything and
-  never uses a system font (there is no fallback font either). Where the bytes come from is the
-  application's choice:
+  never uses a system font (there is no fallback font either). Which fonts, and where their bytes
+  come from, are the application's choice (the package brings no font to draw with; TEXT: FONTS
+  FROM BYTES in the codebrix-webgpu part says more):
     - FROM THE BACKEND: keep the font as a file or an embedded resource of the backend, serve it from
       a [WireFile] action, and fetch it with the generated `<name>_bytes` call (the platform's client
       does the talking; the GraphicsDemo sample does it this way):
@@ -5276,7 +5284,11 @@ THE GPU VERSIONS: FRAME OPERATIONS, LAYER TRANSITIONS, NOISE AND PARTICLES DRAWN
     a new shape per frame (or use an AnimatedShape).
   - CPU plane images reach the screen as pictures (ImageSource::from_plane_image) - keep them small
     and let the renderer stretch them; a new picture each frame costs an upload each frame.
-  - Motion blur by accumulation has no GPU version here (it needs several renders of one frame).
+  - Motion blur by accumulation has no GPU helper of its own here (DrawingFrameAccumulator averages
+    pixels on the CPU). On the GPU it is done with the renderer's compositing: inside one layer,
+    record the drawing at each of DrawingMotionBlur's N sub-frame times in a layer of its own
+    pushed with Compose::Plus at alpha 1/N (the GraphicsDemo motion-blur scene) - summed in the
+    8-bit target, so a little coarser than the CPU's exact average.
 
 ANIMATED BRUSH STROKES AND PAINTERLY PLAYBACK (module painting, shapes::BrushStrokeShape)
   The crate PLAYS painterly animation: brushstrokes placed and animated by code, ownership maps that

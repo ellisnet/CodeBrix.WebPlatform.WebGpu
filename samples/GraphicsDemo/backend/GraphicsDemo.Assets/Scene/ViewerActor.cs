@@ -5,9 +5,9 @@ using System.Numerics;
 namespace GraphicsDemo.Assets.Scene;
 
 /// <summary>
-/// One animated actor of the Viewer scene, as the desktop model viewer's scene adds it: a model, the clip it loops (or
+/// One animated actor of the Viewer scene: a model, the clip it loops (or
 /// the routine of clips it cross-fades through), the time offset that keeps the actors out of step, and how it moves.
-/// The desktop viewer's placement functions of the scene time t are:
+/// The placement functions of the scene time t are:
 /// <list type="bullet">
 /// <item><see cref="ViewerActorMotion.Fixed" />: scale, then a rotation about Y by <see cref="RotationY" />, then
 /// <see cref="Translation" />.</item>
@@ -79,7 +79,7 @@ public sealed class ViewerActor
     /// <summary>How fast a flying actor bobs, in radians per second.</summary>
     public float BobRate { get; init; }
 
-    /// <summary>The world matrix at scene time <paramref name="time" />, exactly as the desktop viewer computes it.</summary>
+    /// <summary>The world matrix at scene time <paramref name="time" />, by the placement function of its motion.</summary>
     /// <param name="time">The scene time, in seconds.</param>
     /// <returns>The world matrix.</returns>
     public Matrix4x4 WorldAt(float time)

@@ -15,10 +15,10 @@ namespace GraphicsDemo.Assets;
 /// </summary>
 public sealed class SvgDocumentLibrary
 {
-    /// <summary>The gear train of the "svg-parts" scene (the C# demo's own, generated the same way).</summary>
+    /// <summary>The gear train of the "svg-parts" scene (generated: gear outlines as SVG path data).</summary>
     public const string GearTrain = "gear-train";
 
-    /// <summary>The clock of the "svg-parts" scene (the C# demo's own, generated the same way; it has a text label).</summary>
+    /// <summary>The clock of the "svg-parts" scene (generated; it has a text label).</summary>
     public const string Clock = "clock";
 
     /// <summary>The document of the "svg-smil" scene, which animates itself with SMIL.</summary>
