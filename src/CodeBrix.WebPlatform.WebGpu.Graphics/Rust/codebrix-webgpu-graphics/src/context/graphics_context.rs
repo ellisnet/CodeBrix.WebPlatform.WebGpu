@@ -9,6 +9,7 @@ use codebrix_webgpu::{GpuContext, GpuErrorSubscription, GpuUnavailable};
 
 use crate::context::{GraphicsContextOptions, GraphicsError, GraphicsException};
 use crate::images::MipmapGenerator;
+use crate::internal::held_memory::HeldTexture;
 use crate::lighting::EnvironmentCache;
 
 /// The device the library draws with, its queue, and what the library keeps per device (C#:
@@ -35,7 +36,7 @@ struct Inner {
     wrapped: bool,
     errors: GpuErrorSubscription,
     next_frame_id: Cell<u64>,
-    white: RefCell<Option<(wgpu::Texture, wgpu::TextureView)>>,
+    white: RefCell<Option<HeldTexture>>,
     mipmaps: RefCell<MipmapGenerator>,
     environments: RefCell<EnvironmentCache>,
 }
@@ -220,9 +221,9 @@ impl GraphicsContext {
         }
     }
 
-    /// The context's 1 x 1 opaque white texture and its view (C#: `WhiteTexture`, internal there
+    /// The context's 1 x 1 opaque white texture with its view (C#: `WhiteTexture`, internal there
     /// too): what an untextured sprite or material samples. Made on first use.
-    pub(crate) fn white_texture(&self) -> (wgpu::Texture, wgpu::TextureView) {
+    pub(crate) fn white_texture(&self) -> HeldTexture {
         if let Some(white) = self.inner.white.borrow().as_ref() {
             return white.clone();
         }
@@ -243,8 +244,9 @@ impl GraphicsContext {
             wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
         );
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        *self.inner.white.borrow_mut() = Some((texture.clone(), view.clone()));
-        (texture, view)
+        let white = HeldTexture::new(texture, view);
+        *self.inner.white.borrow_mut() = Some(white.clone());
+        white
     }
 
     /// The context's GPU mipmap generator (C#: its `MipmapGenerator`).

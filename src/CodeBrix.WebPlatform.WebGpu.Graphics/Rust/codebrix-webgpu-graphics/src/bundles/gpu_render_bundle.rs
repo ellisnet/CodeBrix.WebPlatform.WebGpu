@@ -1,10 +1,15 @@
 //! [`GpuRenderBundle`]: a recorded list of draw commands a render pass replays (C#:
 //! `GpuRenderBundle`).
 
+use std::rc::Rc;
+
+use crate::internal::held_memory::Hold;
+
 /// A recorded list of draw commands that a render pass replays cheaply with
 /// [`RenderPass::execute_bundle`](crate::RenderPass::execute_bundle) (C#: `GpuRenderBundle`), for
 /// geometry drawn the same way every frame. Recorded by a
-/// [`RenderBundleBuilder`](crate::RenderBundleBuilder). A cheap handle: clones are the same bundle.
+/// [`RenderBundleBuilder`](crate::RenderBundleBuilder). A cheap handle: clones are the same bundle. It
+/// holds the memory of the buffers and bind groups recorded in it.
 #[derive(Clone, Debug)]
 pub struct GpuRenderBundle {
     handle: wgpu::RenderBundle,
@@ -13,15 +18,23 @@ pub struct GpuRenderBundle {
     sample_count: u32,
     command_count: usize,
     label: Option<String>,
+    holds: Rc<Vec<Hold>>,
 }
 
 impl GpuRenderBundle {
-    pub(crate) fn new(handle: wgpu::RenderBundle, color_formats: Vec<wgpu::TextureFormat>, depth_format: Option<wgpu::TextureFormat>, sample_count: u32, command_count: usize, label: Option<String>) -> GpuRenderBundle {
-        GpuRenderBundle { handle, color_formats, depth_format, sample_count, command_count, label }
+    pub(crate) fn new(handle: wgpu::RenderBundle, color_formats: Vec<wgpu::TextureFormat>, depth_format: Option<wgpu::TextureFormat>, sample_count: u32, command_count: usize, label: Option<String>, holds: Vec<Hold>) -> GpuRenderBundle {
+        GpuRenderBundle { handle, color_formats, depth_format, sample_count, command_count, label, holds: Rc::new(holds) }
     }
 
-    /// The `wgpu` bundle (C#: `Handle`).
+    /// The `wgpu` bundle (C#: `Handle`). The application may keep a clone of it, so from this call on
+    /// the memory of what the bundle draws with is left to the browser when that is dropped.
     pub fn handle(&self) -> &wgpu::RenderBundle {
+        self.holds.iter().for_each(Hold::leave_to_browser);
+        &self.handle
+    }
+
+    /// The `wgpu` bundle, for the crate's own use in the current frame.
+    pub(crate) fn raw(&self) -> &wgpu::RenderBundle {
         &self.handle
     }
 

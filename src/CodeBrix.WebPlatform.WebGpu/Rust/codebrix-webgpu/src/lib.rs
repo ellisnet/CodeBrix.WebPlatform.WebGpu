@@ -13,9 +13,12 @@
 //!   `fallback` (given the reason), or nothing when it has none. Every boundary of a page shares
 //!   one request to the browser and one device; [`set_page_gpu_options`] ([`PageGpuOptions`])
 //!   says how that request asks (a power preference, features, limits), once per page.
-//!   It installs the device's ONE uncaptured-error handler (once per device, however many
+//!   [`HiddenPage`] says what becomes of the device while the browser keeps a page that was left.
+//! - [`GpuContext`] installs the device's ONE uncaptured-error handler (once per device, however many
 //!   contexts wrap it) and hands the errors to any number of readers
 //!   ([`GpuContext::subscribe_errors`], [`GpuErrorSubscription`]: every reader sees every error).
+//! - [`GpuOwned`] holds a texture, a buffer or a query set and frees its memory on the graphics card
+//!   when the last holder is dropped, which a plain `wgpu` object in a browser does not.
 //! - [`WebGpuCanvas`] is the canvas host component: it makes its canvas a `wgpu` surface, keeps
 //!   the surface at the canvas's size in device pixels, and once per animation frame
 //!   ([`FrameLoop`]) clears it and lets its LAYERS draw over each other ([`CanvasLayers`], an
@@ -92,6 +95,7 @@ mod context;
 mod drag;
 mod errors;
 mod frame_loop;
+mod gpu_memory;
 mod idle;
 mod images;
 mod input;
@@ -99,6 +103,7 @@ mod layer_time;
 mod layers;
 pub mod math;
 mod page_compose;
+mod page_life;
 mod renderer;
 mod sizing;
 mod sound_cues;
@@ -113,9 +118,11 @@ pub use clock::{CanvasClock, FrameTimeline, DEFAULT_SOUND_LEAD};
 pub use context::{GpuContext, GpuUnavailable};
 pub use errors::{GpuError, GpuErrorKind, GpuErrorSubscription};
 pub use frame_loop::FrameLoop;
+pub use gpu_memory::{GpuMemory, GpuOwned};
 pub use images::{decode_image, decode_jpeg, decode_png, DecodedImage, MAX_IMAGE_DIMENSION};
 pub use input::{CanvasInput, KeyClaims, ModifierKeys, PointerButton, PointerButtons, PointerKind};
 pub use layers::CanvasLayers;
+pub use page_life::HiddenPage;
 pub use renderer::{CanvasFrame, CanvasRenderer, CanvasTarget, FrameInfo, RendererHandle, SurfaceFailure};
 pub use taps::TapOptions;
 pub use time_points::TimePoints;

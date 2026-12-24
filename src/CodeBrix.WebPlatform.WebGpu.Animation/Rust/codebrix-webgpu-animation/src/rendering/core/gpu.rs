@@ -38,7 +38,7 @@
 use std::collections::HashMap;
 use std::ops::Range;
 
-use codebrix_webgpu::{wgpu, CanvasTarget};
+use codebrix_webgpu::{wgpu, CanvasTarget, GpuOwned};
 use peniko::{ImageData, ImageFormat};
 
 use crate::images::LivePicture;
@@ -84,18 +84,20 @@ fn bytes<T>(v: &[T]) -> &[u8] {
 }
 
 struct Target {
-    color: wgpu::Texture,
+    color: GpuOwned<wgpu::Texture>,
     color_view: wgpu::TextureView,
+    _stencil: GpuOwned<wgpu::Texture>,
     stencil_view: wgpu::TextureView,
     bind: wgpu::BindGroup,
 }
 
 struct Backdrop {
-    texture: wgpu::Texture,
+    texture: GpuOwned<wgpu::Texture>,
     bind: wgpu::BindGroup,
 }
 
 struct FxEntry {
+    _texture: GpuOwned<wgpu::Texture>,
     view: wgpu::TextureView,
     bind: wgpu::BindGroup,
 }
@@ -113,40 +115,44 @@ pub(crate) fn fx_source(part: &str) -> String {
 }
 
 struct ImageEntry {
-    texture: wgpu::Texture,
+    texture: GpuOwned<wgpu::Texture>,
     view: wgpu::TextureView,
     bind: wgpu::BindGroup,
 }
 
-/// A stroke set's records on the GPU (the buffer stays alive through its bind group, which binds
-/// it at both record bindings), or a transition's two record buffers in one of its orders.
+/// A stroke set's records on the GPU (one buffer, bound at both record bindings), or a transition's two
+/// record buffers in one of its orders.
 struct StrokeSetEntry {
+    _records: Vec<GpuOwned<wgpu::Buffer>>,
     bind: wgpu::BindGroup,
 }
 
-/// A set of brush tips on the GPU (the texture stays alive through its view and bind group;
-/// the bind group carries the blank colour source).
+/// A set of brush tips on the GPU (the bind group carries the blank colour source).
 struct TipsEntry {
+    _texture: GpuOwned<wgpu::Texture>,
     view: wgpu::TextureView,
     bind: wgpu::BindGroup,
 }
 
 /// A finished layer's height record (the target window's size).
 struct HeightTarget {
+    _texture: GpuOwned<wgpu::Texture>,
     view: wgpu::TextureView,
 }
 
 /// Reads the 2D layer's own pixels back (testing only).
 pub(crate) struct Readback {
-    texture: wgpu::Texture,
+    texture: GpuOwned<wgpu::Texture>,
     view: wgpu::TextureView,
-    buffer: wgpu::Buffer,
+    buffer: GpuOwned<wgpu::Buffer>,
     width: u32,
     height: u32,
     padded_row: u32,
 }
 
 pub(crate) struct Gpu {
+    /// The 1 x 1 textures behind the blank views and groups below.
+    _blanks: [GpuOwned<wgpu::Texture>; 4],
     stencil: wgpu::RenderPipeline,
     cover: [wgpu::RenderPipeline; 2],
     clip_push: [wgpu::RenderPipeline; 2],
@@ -162,7 +168,7 @@ pub(crate) struct Gpu {
     fx_blur: wgpu::RenderPipeline,
     fx_composite: wgpu::RenderPipeline,
     particles: wgpu::RenderPipeline,
-    particle_buffer: Option<wgpu::Buffer>,
+    particle_buffer: Option<GpuOwned<wgpu::Buffer>>,
     strokes: wgpu::RenderPipeline,
     stroke_height: wgpu::RenderPipeline,
     picture_final: wgpu::RenderPipeline,
@@ -186,27 +192,27 @@ pub(crate) struct Gpu {
     morph_residency: Residency<(u64, u8)>,
     /// The checkpoints held (the CPU half) and their textures, by slot.
     checkpoints: CheckpointCache,
-    checkpoint_textures: Vec<Option<wgpu::Texture>>,
+    checkpoint_textures: Vec<Option<GpuOwned<wgpu::Texture>>>,
     tips: HashMap<u64, TipsEntry>,
     tip_residency: Residency<u64>,
-    draw_buffer: Option<wgpu::Buffer>,
+    draw_buffer: Option<GpuOwned<wgpu::Buffer>>,
     draw_bind: Option<wgpu::BindGroup>,
     layout_fx: wgpu::BindGroupLayout,
     layout_fx_tex: wgpu::BindGroupLayout,
     layout_fx_comp: wgpu::BindGroupLayout,
     fx_textures: HashMap<FxTexture, FxEntry>,
-    fx_buffer: Option<wgpu::Buffer>,
-    fx_kernel_buffer: Option<wgpu::Buffer>,
+    fx_buffer: Option<GpuOwned<wgpu::Buffer>>,
+    fx_kernel_buffer: Option<GpuOwned<wgpu::Buffer>>,
     /// The frame's ripple records (water; group 2 binding 2 of the effect passes).
-    ripple_buffer: Option<wgpu::Buffer>,
+    ripple_buffer: Option<GpuOwned<wgpu::Buffer>>,
     fx_bind: Option<wgpu::BindGroup>,
     layout0: wgpu::BindGroupLayout,
     layout_image: wgpu::BindGroupLayout,
     layout_ms: wgpu::BindGroupLayout,
-    view_buffer: wgpu::Buffer,
-    ramp_buffer: wgpu::Buffer,
-    vertex_buffer: Option<wgpu::Buffer>,
-    paint_buffer: Option<wgpu::Buffer>,
+    view_buffer: GpuOwned<wgpu::Buffer>,
+    ramp_buffer: GpuOwned<wgpu::Buffer>,
+    vertex_buffer: Option<GpuOwned<wgpu::Buffer>>,
+    paint_buffer: Option<GpuOwned<wgpu::Buffer>>,
     bind0: Option<wgpu::BindGroup>,
     no_image: wgpu::BindGroup,
     linear: wgpu::Sampler,
@@ -427,22 +433,23 @@ impl Gpu {
         });
         let tip_sampler = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("animation brush tips"), mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, mipmap_filter: wgpu::MipmapFilterMode::Linear, ..wgpu::SamplerDescriptor::default() });
         let source_sampler = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("animation stroke colour source"), mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..wgpu::SamplerDescriptor::default() });
-        let blank_tips = device.create_texture(&wgpu::TextureDescriptor { label: Some("animation no brush tips"), size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: TIP_FORMAT, usage: wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] });
+        let blank_tips = GpuOwned::new(device.create_texture(&wgpu::TextureDescriptor { label: Some("animation no brush tips"), size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: TIP_FORMAT, usage: wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] }));
         let blank_tips_view = blank_tips.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..wgpu::TextureViewDescriptor::default() });
-        let blank_source = device.create_texture(&wgpu::TextureDescriptor { label: Some("animation no colour source"), size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: wgpu::TextureFormat::Rgba8Unorm, usage: wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] });
+        let blank_source = GpuOwned::new(device.create_texture(&wgpu::TextureDescriptor { label: Some("animation no colour source"), size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: wgpu::TextureFormat::Rgba8Unorm, usage: wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] }));
         let blank_source_view = blank_source.create_view(&wgpu::TextureViewDescriptor::default());
-        let blank_height = device.create_texture(&wgpu::TextureDescriptor { label: Some("animation no height"), size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: HEIGHT_FORMAT, usage: wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] });
+        let blank_height = GpuOwned::new(device.create_texture(&wgpu::TextureDescriptor { label: Some("animation no height"), size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: HEIGHT_FORMAT, usage: wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] }));
         let blank_height_view = blank_height.create_view(&wgpu::TextureViewDescriptor::default());
         let no_tips = Gpu::tips_bind(device, &layout_tips, &blank_tips_view, &tip_sampler, &blank_source_view, &source_sampler);
         // The view (common.wgsl View): the target window's size and origin, the output's size.
-        let view_buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation view"), size: 32, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-        let ramp_buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation ramps"), size: (RAMP_SLOTS * RAMP_SAMPLES * 16) as u64, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+        let view_buffer = GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation view"), size: 32, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
+        let ramp_buffer = GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation ramps"), size: (RAMP_SLOTS * RAMP_SAMPLES * 16) as u64, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
         let linear = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("animation image linear"), mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..wgpu::SamplerDescriptor::default() });
         let nearest = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("animation image nearest"), ..wgpu::SamplerDescriptor::default() });
-        let blank = device.create_texture(&wgpu::TextureDescriptor { label: Some("animation no image"), size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: wgpu::TextureFormat::Rgba8Unorm, usage: wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] });
+        let blank = GpuOwned::new(device.create_texture(&wgpu::TextureDescriptor { label: Some("animation no image"), size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: wgpu::TextureFormat::Rgba8Unorm, usage: wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] }));
         let blank_view = blank.create_view(&wgpu::TextureViewDescriptor::default());
         let no_image = Gpu::image_bind(device, &layout_image, &blank_view, &linear, &nearest);
         Gpu {
+            _blanks: [blank_tips, blank_source, blank_height, blank],
             stencil,
             cover: [cover_nonzero, cover_even_odd],
             clip_push: [clip_push_nonzero, clip_push_even_odd],
@@ -549,7 +556,7 @@ impl Gpu {
         let (upload_set, upload_tips) = texture_ledger::stroke_uploads(&mut self.set_residency, &mut self.tip_residency, op, self.frame, &held, stats);
         let id = op.set.id();
         let records_buffer = |data: &[u8]| {
-            let buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation stroke records"), size: (data.len().max(64)) as u64, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+            let buffer = GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation stroke records"), size: (data.len().max(64)) as u64, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
             queue.write_buffer(&buffer, 0, data);
             buffer
         };
@@ -565,7 +572,7 @@ impl Gpu {
                     let (first, second) = m.morph.pack_variant(&m.delays, *variant);
                     let (a, b) = (records_buffer(&first), records_buffer(&second));
                     let bind = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("animation stroke transition"), layout: &self.layout_records, entries: &[wgpu::BindGroupEntry { binding: 0, resource: a.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: b.as_entire_binding() }] });
-                    self.morph_sets.insert(key, StrokeSetEntry { bind });
+                    self.morph_sets.insert(key, StrokeSetEntry { _records: vec![a, b], bind });
                 }
                 self.morph_sets[&key].bind.clone()
             }
@@ -573,7 +580,7 @@ impl Gpu {
                 if upload_set {
                     let buffer = records_buffer(&pack_set(&op.set));
                     let bind = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("animation stroke records"), layout: &self.layout_records, entries: &[wgpu::BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: buffer.as_entire_binding() }] });
-                    self.stroke_sets.insert(id, StrokeSetEntry { bind });
+                    self.stroke_sets.insert(id, StrokeSetEntry { _records: vec![buffer], bind });
                 }
                 self.stroke_sets[&id].bind.clone()
             }
@@ -584,13 +591,13 @@ impl Gpu {
                 if upload_tips {
                     let (w, h) = t.size();
                     let layers = t.len() as u32;
-                    let texture = device.create_texture(&wgpu::TextureDescriptor { label: Some("animation brush tips"), size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: layers }, mip_level_count: t.mip_levels(), sample_count: 1, dimension: wgpu::TextureDimension::D2, format: TIP_FORMAT, usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST, view_formats: &[] });
+                    let texture = GpuOwned::new(device.create_texture(&wgpu::TextureDescriptor { label: Some("animation brush tips"), size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: layers }, mip_level_count: t.mip_levels(), sample_count: 1, dimension: wgpu::TextureDimension::D2, format: TIP_FORMAT, usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST, view_formats: &[] }));
                     for (level, l) in t.levels().iter().enumerate() {
                         queue.write_texture(wgpu::TexelCopyTextureInfo { texture: &texture, mip_level: level as u32, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All }, &l.bytes, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(l.width * 2), rows_per_image: Some(l.height) }, wgpu::Extent3d { width: l.width, height: l.height, depth_or_array_layers: layers });
                     }
                     let view = texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..wgpu::TextureViewDescriptor::default() });
                     let bind = Gpu::tips_bind(device, &self.layout_tips, &view, &self.tip_sampler, &self.blank_source_view, &self.source_sampler);
-                    self.tips.insert(t.id(), TipsEntry { view, bind });
+                    self.tips.insert(t.id(), TipsEntry { _texture: texture, view, bind });
                 }
                 let entry = &self.tips[&t.id()];
                 (t.id(), entry.view.clone(), entry.bind.clone())
@@ -716,8 +723,9 @@ impl Gpu {
         let (w, h) = self.target_size;
         self.height
             .get_or_insert_with(|| {
-                let texture = device.create_texture(&wgpu::TextureDescriptor { label: Some("animation height record"), size: wgpu::Extent3d { width: w.max(1), height: h.max(1), depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: HEIGHT_FORMAT, usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] });
-                HeightTarget { view: texture.create_view(&wgpu::TextureViewDescriptor::default()) }
+                let texture = GpuOwned::new(device.create_texture(&wgpu::TextureDescriptor { label: Some("animation height record"), size: wgpu::Extent3d { width: w.max(1), height: h.max(1), depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: HEIGHT_FORMAT, usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] }));
+                let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+                HeightTarget { _texture: texture, view }
             })
             .view
             .clone()
@@ -730,10 +738,10 @@ impl Gpu {
         let layout = &self.layout_fx_tex;
         self.fx_textures.entry(key).or_insert_with(|| {
             let level = key.1.max(1);
-            let texture = device.create_texture(&wgpu::TextureDescriptor { label: Some("animation effect texture"), size: wgpu::Extent3d { width: w.max(1).div_ceil(level), height: h.max(1).div_ceil(level), depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: FX_FORMAT, usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] });
+            let texture = GpuOwned::new(device.create_texture(&wgpu::TextureDescriptor { label: Some("animation effect texture"), size: wgpu::Extent3d { width: w.max(1).div_ceil(level), height: h.max(1).div_ceil(level), depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: FX_FORMAT, usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] }));
             let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
             let bind = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("animation effect source"), layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) }] });
-            FxEntry { view, bind }
+            FxEntry { _texture: texture, view, bind }
         })
     }
 
@@ -747,16 +755,16 @@ impl Gpu {
         let pass_bytes = (b.fx_passes.len().max(1) * std::mem::size_of::<crate::rendering::core::build::FxPassData>()) as u64;
         let kernel_bytes = (b.fx_kernels.len() * 4).max(16) as u64;
         if self.fx_buffer.as_ref().map_or(true, |buf| buf.size() < pass_bytes) {
-            self.fx_buffer = Some(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation effect passes"), size: pass_bytes.next_power_of_two(), usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
+            self.fx_buffer = Some(GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation effect passes"), size: pass_bytes.next_power_of_two(), usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })));
             self.fx_bind = None;
         }
         if self.fx_kernel_buffer.as_ref().map_or(true, |buf| buf.size() < kernel_bytes) {
-            self.fx_kernel_buffer = Some(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation effect kernels"), size: kernel_bytes.next_power_of_two(), usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
+            self.fx_kernel_buffer = Some(GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation effect kernels"), size: kernel_bytes.next_power_of_two(), usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })));
             self.fx_bind = None;
         }
         let ripple_bytes = (b.ripples.len() * 16).max(16) as u64;
         if self.ripple_buffer.as_ref().map_or(true, |buf| buf.size() < ripple_bytes) {
-            self.ripple_buffer = Some(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation ripples"), size: ripple_bytes.next_power_of_two(), usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
+            self.ripple_buffer = Some(GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation ripples"), size: ripple_bytes.next_power_of_two(), usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })));
             self.fx_bind = None;
         }
         if self.fx_bind.is_none() {
@@ -816,9 +824,9 @@ impl Gpu {
         groups
     }
 
-    fn ms_texture(&self, device: &wgpu::Device, format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> wgpu::Texture {
+    fn ms_texture(&self, device: &wgpu::Device, format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> GpuOwned<wgpu::Texture> {
         let (w, h) = self.target_size;
-        device.create_texture(&wgpu::TextureDescriptor { label: Some("animation target"), size: wgpu::Extent3d { width: w.max(1), height: h.max(1), depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: SAMPLES, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[] })
+        GpuOwned::new(device.create_texture(&wgpu::TextureDescriptor { label: Some("animation target"), size: wgpu::Extent3d { width: w.max(1), height: h.max(1), depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: SAMPLES, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[] }))
     }
 
     fn ms_bind(&self, device: &wgpu::Device, view: &wgpu::TextureView) -> wgpu::BindGroup {
@@ -833,7 +841,7 @@ impl Gpu {
             let color_view = color.create_view(&wgpu::TextureViewDescriptor::default());
             let stencil_view = stencil.create_view(&wgpu::TextureViewDescriptor::default());
             let bind = self.ms_bind(device, &color_view);
-            self.targets.push(Target { color, color_view, stencil_view, bind });
+            self.targets.push(Target { color, color_view, _stencil: stencil, stencil_view, bind });
         }
         if backdrop && self.backdrop.is_none() {
             // WebGPU requires RENDER_ATTACHMENT on every multisampled texture.
@@ -896,7 +904,7 @@ impl Gpu {
                     let rows = table();
                     pixels[(w * row * 4) as usize..].copy_from_slice(&rows);
                 }
-                let texture = device.create_texture(&wgpu::TextureDescriptor { label: Some("animation image"), size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: wgpu::TextureFormat::Rgba8Unorm, usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST, view_formats: &[] });
+                let texture = GpuOwned::new(device.create_texture(&wgpu::TextureDescriptor { label: Some("animation image"), size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: wgpu::TextureFormat::Rgba8Unorm, usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST, view_formats: &[] }));
                 queue.write_texture(wgpu::TexelCopyTextureInfo { texture: &texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All }, &pixels, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) }, wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 });
                 let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
                 let bind = Gpu::image_bind(device, &self.layout_image, &view, &self.linear, &self.nearest);
@@ -955,7 +963,7 @@ impl Gpu {
         if !b.stroke_ops.is_empty() {
             let need = (b.stroke_blocks.len() * 4 + DRAW_BINDING_BYTES) as u64;
             if self.draw_buffer.as_ref().map_or(true, |buf| buf.size() < need) {
-                let buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation stroke draws"), size: need.next_power_of_two(), usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+                let buffer = GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation stroke draws"), size: need.next_power_of_two(), usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
                 self.draw_bind = Some(device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("animation stroke draws"), layout: &self.layout_draw, entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer: &buffer, offset: 0, size: wgpu::BufferSize::new(DRAW_BINDING_BYTES as u64) }) }] }));
                 self.draw_buffer = Some(buffer);
             }
@@ -997,11 +1005,11 @@ impl Gpu {
         let stencil_count = b.stencil.len() as u32;
         let vbytes = ((b.stencil.len() + b.cover.len()) * 12).max(12) as u64;
         if self.vertex_buffer.as_ref().map_or(true, |buf| buf.size() < vbytes) {
-            self.vertex_buffer = Some(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation vertices"), size: vbytes.next_power_of_two(), usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
+            self.vertex_buffer = Some(GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation vertices"), size: vbytes.next_power_of_two(), usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })));
         }
         let pbytes = (b.paints.len() * std::mem::size_of::<PaintData>()).max(80) as u64;
         if self.paint_buffer.as_ref().map_or(true, |buf| buf.size() < pbytes) {
-            self.paint_buffer = Some(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation paints"), size: pbytes.next_power_of_two(), usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
+            self.paint_buffer = Some(GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation paints"), size: pbytes.next_power_of_two(), usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })));
             self.bind0 = None;
         }
         if self.bind0.is_none() {
@@ -1030,7 +1038,7 @@ impl Gpu {
         if !b.particles.is_empty() {
             let pbytes = (b.particles.len() * std::mem::size_of::<ParticleInstance>()) as u64;
             if self.particle_buffer.as_ref().map_or(true, |buf| buf.size() < pbytes) {
-                self.particle_buffer = Some(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation particles"), size: pbytes.next_power_of_two(), usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
+                self.particle_buffer = Some(GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation particles"), size: pbytes.next_power_of_two(), usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })));
             }
             queue.write_buffer(self.particle_buffer.as_ref().unwrap(), 0, bytes(&b.particles));
         }
@@ -1406,10 +1414,10 @@ impl Gpu {
         let device = frame.context.device();
         let (w, h) = self.size;
         if self.readback.as_ref().map_or(true, |r| r.width != w || r.height != h) {
-            let texture = device.create_texture(&wgpu::TextureDescriptor { label: Some("animation readback"), size: wgpu::Extent3d { width: w.max(1), height: h.max(1), depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: COLOR, usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC, view_formats: &[] });
+            let texture = GpuOwned::new(device.create_texture(&wgpu::TextureDescriptor { label: Some("animation readback"), size: wgpu::Extent3d { width: w.max(1), height: h.max(1), depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: COLOR, usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC, view_formats: &[] }));
             let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
             let padded_row = (w.max(1) * 4).div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
-            let buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation readback"), size: (padded_row * h.max(1)) as u64, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+            let buffer = GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation readback"), size: (padded_row * h.max(1)) as u64, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
             self.readback = Some(Readback { texture, view, buffer, width: w, height: h, padded_row });
         }
         let r = self.readback.as_ref().unwrap();

@@ -6,6 +6,7 @@
 use std::fmt;
 
 use crate::context::GraphicsException;
+use crate::internal::held_memory::{hold_of_view, Hold};
 use crate::presentation::multisampling::check_sample_count;
 use crate::resources::GpuTexture;
 
@@ -46,7 +47,8 @@ impl fmt::Display for TargetFormats {
 }
 
 /// What a render pass draws into (C#: `RenderTargetView`): a colour view and optionally a depth
-/// view, with their formats and the size in pixels. The views are `wgpu` handles (cheap clones).
+/// view, with their formats and the size in pixels. The views are `wgpu` handles (cheap clones); a
+/// target made from the crate's own textures holds their memory.
 ///
 /// MULTISAMPLED TARGETS (Not in C#): a target with a sample count of 4 has a multisampled colour
 /// view (and a multisampled depth view, if it has depth) and an ordinary single-sampled RESOLVE
@@ -57,20 +59,42 @@ impl fmt::Display for TargetFormats {
 /// application's own.
 #[derive(Clone, Debug)]
 pub struct RenderTargetView {
-    color_view: wgpu::TextureView,
+    color_view: TargetView,
     color_format: wgpu::TextureFormat,
     width: u32,
     height: u32,
-    depth: Option<(wgpu::TextureView, wgpu::TextureFormat)>,
+    depth: Option<(TargetView, wgpu::TextureFormat)>,
     sample_count: u32,
-    resolve_view: Option<wgpu::TextureView>,
+    resolve_view: Option<TargetView>,
+}
+
+/// A view a target draws into, with a claim on the memory behind it where that is the crate's.
+#[derive(Clone, Debug)]
+struct TargetView {
+    view: wgpu::TextureView,
+    hold: Option<Hold>,
+}
+
+impl TargetView {
+    fn new(view: wgpu::TextureView) -> TargetView {
+        let hold = hold_of_view(&view);
+        TargetView { view, hold }
+    }
+
+    /// The view, handed to the application, which may keep it.
+    fn hand_out(&self) -> &wgpu::TextureView {
+        if let Some(hold) = &self.hold {
+            hold.leave_to_browser();
+        }
+        &self.view
+    }
 }
 
 impl RenderTargetView {
     /// A single-sampled target from its parts (C#: the constructor; `depth` is the depth view and
     /// its format).
     pub fn new(color_view: wgpu::TextureView, color_format: wgpu::TextureFormat, width: u32, height: u32, depth: Option<(wgpu::TextureView, wgpu::TextureFormat)>) -> RenderTargetView {
-        RenderTargetView { color_view, color_format, width, height, depth, sample_count: 1, resolve_view: None }
+        RenderTargetView { color_view: TargetView::new(color_view), color_format, width, height, depth: depth.map(|(view, format)| (TargetView::new(view), format)), sample_count: 1, resolve_view: None }
     }
 
     /// The target of a canvas frame: its view in the canvas's draw format, at its size (C#:
@@ -90,12 +114,27 @@ impl RenderTargetView {
         if sample_count == 1 {
             return Err(GraphicsException::new("A 1-sample target has nothing to resolve; with_resolve takes the multisampled count (4). Use the target as it is for 1 sample."));
         }
-        Ok(RenderTargetView { sample_count, resolve_view: Some(resolve_view), ..self.clone() })
+        Ok(RenderTargetView { sample_count, resolve_view: Some(TargetView::new(resolve_view)), ..self.clone() })
     }
 
     /// The colour view (C#: `ColorView`): the MULTISAMPLED view for a multisampled target.
     pub fn color_view(&self) -> &wgpu::TextureView {
-        &self.color_view
+        self.color_view.hand_out()
+    }
+
+    /// The colour view, for the crate's own use in the current frame.
+    pub(crate) fn raw_color_view(&self) -> &wgpu::TextureView {
+        &self.color_view.view
+    }
+
+    /// The depth view, for the crate's own use in the current frame.
+    pub(crate) fn raw_depth_view(&self) -> Option<&wgpu::TextureView> {
+        self.depth.as_ref().map(|(view, _)| &view.view)
+    }
+
+    /// The resolve view, for the crate's own use in the current frame.
+    pub(crate) fn raw_resolve_view(&self) -> Option<&wgpu::TextureView> {
+        self.resolve_view.as_ref().map(|view| &view.view)
     }
 
     /// The colour format (C#: `ColorFormat`).
@@ -115,7 +154,7 @@ impl RenderTargetView {
 
     /// The depth view (C#: `DepthView`).
     pub fn depth_view(&self) -> Option<&wgpu::TextureView> {
-        self.depth.as_ref().map(|(view, _)| view)
+        self.depth.as_ref().map(|(view, _)| view.hand_out())
     }
 
     /// The depth format (C#: `DepthFormat`; None for C#'s Undefined).
@@ -142,7 +181,7 @@ impl RenderTargetView {
     /// The single-sampled view every pass on a multisampled target resolves into; None for a
     /// 1-sample target (Not in C#).
     pub fn resolve_view(&self) -> Option<&wgpu::TextureView> {
-        self.resolve_view.as_ref()
+        self.resolve_view.as_ref().map(TargetView::hand_out)
     }
 
     /// What a pipeline must agree with to draw into this target: colour format, depth format and
@@ -163,7 +202,7 @@ impl RenderTargetView {
     /// The same target with a depth texture (C#: `WithDepth`). On a multisampled target the depth
     /// texture must have the target's sample count.
     pub fn with_depth(&self, depth: &GpuTexture) -> RenderTargetView {
-        RenderTargetView { depth: Some((depth.view().clone(), depth.format())), ..self.clone() }
+        RenderTargetView { depth: Some((TargetView::new(depth.raw_view().clone()), depth.format())), ..self.clone() }
     }
 
     /// The same target without its depth view - colour, sample count and resolve view kept (Not in

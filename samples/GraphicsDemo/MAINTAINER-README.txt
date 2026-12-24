@@ -79,7 +79,7 @@ applications (there is no default one), under frontends/:
                its SCENES, chosen with the buttons at the top
                (scene-viewer, scene-layers, scene-shaders, scene-quad,
                scene-sprites, scene-text, scene-lit, scene-skinned, scene-morph,
-               scene-more, scene-on-the-page; "Viewer" first, and the one shown when the page
+               scene-more, scene-on-the-page, scene-letting-go; "Viewer" first, and the one shown when the page
                opens; then a second row, "Feature demos": scene-lights,
                scene-shadows, scene-culling, scene-translucency,
                scene-glow, scene-particles, scene-picking,
@@ -387,6 +387,18 @@ applications (there is no default one), under frontends/:
                the canvas" (a class: the page alone at the same place),
                "Change the page's background" (where the models are, nothing
                changes; around them the new page shows).
+               LETTING GO (src/letting_go_scene.rs; also ?scene=letting-go):
+               what stays on the graphics card after a scene has gone. A
+               scene that holds a KNOWN amount of memory - a model with the
+               sun's shadow in four cascades of 4096 x 4096 texels, 256 MB,
+               through a 4-sample canvas target - and a bare canvas (a layer
+               that draws nothing, between a few lines of text, so that the
+               canvas's element number is not used again at once and Dioxus's
+               interpreter goes on holding the element), each entered and
+               left with buttons. With
+               &measure=loads, back, inside or canvas the page runs itself
+               and writes every step to the console (THE MEMORY ON THE CARD,
+               below).
                THE FEATURE DEMOS (src/demos/; the second row of buttons,
                "Feature demos"; each also ?scene=<name>): one scene each
                for the graphics crate's newer capabilities, on ONE shell
@@ -1553,6 +1565,7 @@ All paths are inside samples/GraphicsDemo.
                                 grid of stroke records
       src/demo/on_page.rs       animation: the ?scene=on-the-page page
       src/page_scene.rs         graphics: the "On the page" scene
+      src/letting_go_scene.rs   graphics: the "Letting go" scene
       src/generated/            BUILD OUTPUT: the client code generated from
                                 the backend
       platform/codebrix-webplatform/
@@ -2344,6 +2357,48 @@ reader (GraphicsContext::load_model).
     node the skinned scene reads out, and the morph shape (its sphere, the
     three targets, the weights clip, and that it is written the same way
     every time).
+
+
+THE MEMORY ON THE CARD
+======================
+Whether what has gone gives its memory back is seen on the graphics card's own
+counter only: the browser's heap does not show it, and no picture does. The
+"Letting go" scene runs itself, so nothing has to press its buttons. In a
+headless Chrome as above, with --js-flags=--expose-gc added, open one of
+
+    /graphics/?scene=letting-go&measure=inside
+        enters and leaves the scene several times; the page stays
+    /graphics/?scene=letting-go&measure=canvas
+        the same with the bare canvas (start Chrome with
+        --force-device-scale-factor=3 to make its buffers large enough to see)
+    /graphics/?scene=letting-go&measure=loads
+        the scene, then the same page again as a NEW page, several times; it
+        ends at "/", which draws nothing
+    /graphics/?scene=letting-go&measure=back
+        the scene, another page, and the browser's Back
+
+and read the card's memory in use a few times a second beside it, until the
+console says "finished" and some seconds longer. On Linux with an AMD card
+the counter is a file:
+
+    while true; do echo "$(date +%s%3N) $(cat /sys/bus/pci/devices/<card>/mem_info_vram_used)"; sleep 0.2; done
+
+Every step is a console line `letting-go: <milliseconds since 1970> <step>`,
+on the same clock. Let nothing else use the card meanwhile, and stop the
+Chrome you started if the card fills up: a scene that is not given back takes
+some 300 MB, and "loads" and "inside" pile them up.
+
+WHAT IT SHOULD SHOW, over the browser with no scene: inside - about 300 MB
+while the scene is there, back near the start within a second of leaving,
+every time; canvas - the same with the canvas's own buffers; loads - with the
+page's WebGpuBoundary keeping its device (the default) one scene more with
+every page, up to the pages the browser keeps, and with when_page_hides:
+HiddenPage::ReleaseDevice never more than one; back - the frame count goes on
+after the return, with 0 errors (with HiddenPage::ReleaseDevice the scene is
+made anew and counts from there; with ReleaseDeviceAndReload the page is
+loaded again and starts the measurement over, round and round: end it
+yourself). "after a garbage collection" tells what is
+HELD from what only waited: what stays then is held by something.
 
 
 THE PACKAGES

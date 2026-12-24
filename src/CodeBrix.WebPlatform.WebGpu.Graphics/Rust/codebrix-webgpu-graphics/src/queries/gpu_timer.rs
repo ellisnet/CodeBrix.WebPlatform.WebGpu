@@ -71,7 +71,7 @@ impl GpuTimer {
     /// this frame will not be read (the next frame's will).
     pub fn resolve(&self, frame: &mut GraphicsFrame<'_>) -> bool {
         let inner = &self.inner;
-        frame.encoder().resolve_query_set(inner.query_set.handle(), 0..inner.capacity * 2, inner.resolve_buffer.handle(), 0);
+        frame.encoder().resolve_query_set(inner.query_set.raw(), 0..inner.capacity * 2, inner.resolve_buffer.raw(), 0);
         if inner.reading.get() {
             return false;
         }
@@ -94,7 +94,7 @@ impl GpuTimer {
             return Ok(None);
         }
         inner.reading.set(true);
-        let buffer = inner.readback_buffer.handle().clone();
+        let buffer = inner.readback_buffer.raw().clone();
         let (sender, receiver) = oneshot::channel();
         buffer.map_async(wgpu::MapMode::Read, .., move |result| sender.send(result));
         let mapped = receiver.await;

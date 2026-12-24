@@ -1,5 +1,7 @@
 //! The query factories of [`GraphicsContext`] (C#: `GraphicsContext.Queries.cs`).
 
+use codebrix_webgpu::GpuOwned;
+
 use crate::context::{label_text, GraphicsContext, GraphicsException};
 use crate::queries::{GpuQuerySet, GpuTimer};
 use crate::resources::GpuBuffer;
@@ -21,7 +23,7 @@ impl GraphicsContext {
     pub fn create_query_set(&self, query_type: wgpu::QueryType, count: u32, label: Option<&str>) -> Result<GpuQuerySet, GraphicsException> {
         check_query_set(query_type, count, self.has_feature(wgpu::Features::TIMESTAMP_QUERY), label)?;
         let handle = self.device().create_query_set(&wgpu::QuerySetDescriptor { label, ty: query_type, count });
-        Ok(GpuQuerySet::new(handle, query_type, count, label))
+        Ok(GpuQuerySet::new(GpuOwned::new(handle), query_type, count, label))
     }
 
     /// Creates a timestamp query set (C#: `CreateTimestampQuerySet`).
@@ -45,7 +47,10 @@ impl GraphicsContext {
     /// Wraps a `wgpu` query set made elsewhere (C#: `WrapQuerySet`).
     pub fn wrap_query_set(&self, query_set: wgpu::QuerySet, label: Option<&str>) -> GpuQuerySet {
         let (query_type, count) = (query_set.ty(), query_set.count());
-        GpuQuerySet::new(query_set, query_type, count, label)
+        // Somebody else made it and may keep it.
+        let memory = GpuOwned::new(query_set);
+        memory.leave_to_browser();
+        GpuQuerySet::new(memory, query_type, count, label)
     }
 
     /// A GPU timer of `capacity` slots, each measuring one pass in milliseconds (C#:

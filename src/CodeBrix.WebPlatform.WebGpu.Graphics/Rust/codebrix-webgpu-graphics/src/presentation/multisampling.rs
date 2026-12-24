@@ -4,6 +4,7 @@
 //! rules are tested on the host.
 
 use crate::context::{label_text, GraphicsContext, GraphicsException};
+use crate::internal::held_memory::HeldTexture;
 use crate::resources::GpuTexture;
 
 /// The sample counts a target accepts: 1 (no multisampling, the default) and 4 - the two counts
@@ -56,7 +57,7 @@ pub(crate) fn create_multisampled_texture(context: &GraphicsContext, width: u32,
         view_formats: &[],
     });
     let view = handle.create_view(&wgpu::TextureViewDescriptor::default());
-    Ok(GpuTexture::new(context.clone(), handle, view, width, height, format, 1, usage, false, Some(label)))
+    Ok(GpuTexture::new(context.clone(), HeldTexture::new(handle, view), width, height, format, 1, usage, false, Some(label)))
 }
 
 fn capitalized(text: &str) -> String {

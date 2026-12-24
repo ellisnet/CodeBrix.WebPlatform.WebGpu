@@ -179,6 +179,18 @@ impl ErrorHub {
     pub(crate) fn lost_reason(&self) -> Option<String> {
         self.state.lock().ok().and_then(|state| state.lost.clone())
     }
+
+    /// Records that the device is being destroyed by the page: it is lost from now on.
+    pub(crate) fn mark_destroyed(&self) {
+        if let Ok(mut state) = self.state.lock() {
+            state.mark_destroyed();
+        }
+    }
+
+    /// True once the page has destroyed the device.
+    pub(crate) fn is_destroyed(&self) -> bool {
+        self.state.lock().is_ok_and(|state| state.destroyed)
+    }
 }
 
 thread_local! {
@@ -202,7 +214,7 @@ fn install(device: &wgpu::Device, state: &Arc<Mutex<HubState>>) {
     device.set_device_lost_callback(move |reason, message| {
         if let Some(state) = lost.upgrade() {
             if let Ok(mut state) = state.lock() {
-                state.lost = Some(format!("{reason:?}: {message}"));
+                state.mark_lost(format!("{reason:?}: {message}"));
             }
         }
     });
@@ -214,6 +226,8 @@ pub(crate) struct HubState {
     next_id: u64,
     subscribers: Vec<Subscriber>,
     lost: Option<String>,
+    /// True when the page itself destroyed the device.
+    destroyed: bool,
 }
 
 struct Subscriber {
@@ -253,6 +267,17 @@ impl HubState {
 
     pub(crate) fn dropped(&self, id: u64) -> u64 {
         self.subscribers.iter().find(|s| s.id == id).map_or(0, |s| s.dropped)
+    }
+
+    /// The device is lost, for this reason (the first one said is kept).
+    pub(crate) fn mark_lost(&mut self, reason: String) {
+        self.lost.get_or_insert(reason);
+    }
+
+    /// The page destroys the device.
+    pub(crate) fn mark_destroyed(&mut self) {
+        self.destroyed = true;
+        self.mark_lost("Destroyed: the page destroyed the device (GpuContext::destroy)".to_string());
     }
 
     #[cfg(test)]

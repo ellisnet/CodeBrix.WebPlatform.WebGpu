@@ -2698,6 +2698,8 @@ anywhere (`/graphics/?scene=text`) opens that scene:
             SceneKind::OnThePage
         } else if search.trim_start_matches('?').split('&').any(|pair| pair == "scene=text") {
             SceneKind::Text
+        } else if search.trim_start_matches('?').split('&').any(|pair| pair == "scene=letting-go") {
+            SceneKind::LettingGo
         } else if let Some(kind) = DemoKind::from_query() {
             SceneKind::Demo(kind)
         } else {

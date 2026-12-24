@@ -348,6 +348,11 @@ impl Model {
         Rc::get_mut(&mut self.inner).ok_or_else(|| GraphicsException::new(format!("Model::{call} needs the only handle of the model, but {others} other handle(s) exist (a clone, an instance, or a renderer that has drawn it); change the materials right after loading, before creating instances or drawing.")))
     }
 
+    /// True when no other handle of the model exists (an instance holds one).
+    pub(crate) fn is_only_handle(&self) -> bool {
+        Rc::strong_count(&self.inner) == 1
+    }
+
     pub(crate) fn id(&self) -> u64 {
         self.inner.id
     }

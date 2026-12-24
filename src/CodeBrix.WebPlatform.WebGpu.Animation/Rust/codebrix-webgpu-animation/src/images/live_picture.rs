@@ -21,7 +21,7 @@ use std::fmt;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
-use codebrix_webgpu::wgpu;
+use codebrix_webgpu::{wgpu, GpuOwned};
 use peniko::{ImageAlphaType, ImageData, ImageFormat};
 
 use crate::geometry::Rectangle;
@@ -171,7 +171,7 @@ impl<T> DeviceTextures<T> {
 struct LiveTexture {
     device: wgpu::Device,
     /// Kept with its view (written by the uploads).
-    texture: wgpu::Texture,
+    texture: GpuOwned<wgpu::Texture>,
     view: wgpu::TextureView,
 }
 
@@ -329,7 +329,7 @@ impl LivePicture {
         let size = self.inner.size;
         let mut textures = self.inner.textures.borrow_mut();
         let make = || {
-            let texture = device.create_texture(&wgpu::TextureDescriptor { label: Some("animation live picture"), size: wgpu::Extent3d { width: size.0, height: size.1, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: wgpu::TextureFormat::Rgba8Unorm, usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST, view_formats: &[] });
+            let texture = GpuOwned::new(device.create_texture(&wgpu::TextureDescriptor { label: Some("animation live picture"), size: wgpu::Extent3d { width: size.0, height: size.1, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: wgpu::TextureFormat::Rgba8Unorm, usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST, view_formats: &[] }));
             let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
             LiveTexture { device: device.clone(), texture, view }
         };

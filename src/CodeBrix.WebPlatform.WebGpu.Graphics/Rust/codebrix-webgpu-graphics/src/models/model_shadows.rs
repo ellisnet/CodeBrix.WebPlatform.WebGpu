@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 
+use codebrix_webgpu::GpuOwned;
 use glam::{Mat4, Vec3};
 
 use crate::context::{GraphicsContext, GraphicsException};
@@ -152,7 +153,8 @@ pub(crate) fn sun_shadow_numbers(frame: &PbrFrameUniforms) -> Option<SunShadowNu
 /// one view per layer the passes draw into.
 struct ShadowTexture {
     size: u32,
-    _texture: wgpu::Texture,
+    /// The renderer's own: its memory (64 MB for a map of 4096 x 4096) goes with the map.
+    _texture: GpuOwned<wgpu::Texture>,
     sampled: wgpu::TextureView,
     layers: Vec<wgpu::TextureView>,
 }
@@ -175,7 +177,7 @@ impl ShadowTexture {
         let layers = (0..layers)
             .map(|layer| texture.create_view(&wgpu::TextureViewDescriptor { label: Some(label), dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: layer, array_layer_count: Some(1), ..wgpu::TextureViewDescriptor::default() }))
             .collect();
-        ShadowTexture { size, _texture: texture, sampled, layers }
+        ShadowTexture { size, _texture: GpuOwned::new(texture), sampled, layers }
     }
 }
 

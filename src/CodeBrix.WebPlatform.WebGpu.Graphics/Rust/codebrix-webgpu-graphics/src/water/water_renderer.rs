@@ -9,6 +9,7 @@ use glam::Vec4;
 use crate::context::{GraphicsContext, GraphicsException, Texture2DOptions};
 use crate::drawing3d::{AmbientLighting, Camera, SceneLighting};
 use crate::frames::{DrawOptions, GraphicsFrame, RenderPass};
+use crate::internal::held_memory::HeldTexture;
 use crate::lighting::local_lights::select_local_lights;
 use crate::lighting::EnvironmentMap;
 use crate::models::pbr_data::{needs_shader_encoding, PbrFrameUniforms};
@@ -126,9 +127,9 @@ pub struct WaterRenderer {
     frame_id: Option<u64>,
     linear_sampler: GpuSampler,
     comparison_sampler: GpuSampler,
-    placeholder_cube: wgpu::TextureView,
+    placeholder_cube: HeldTexture,
     placeholder_field: GpuTexture,
-    placeholder_sun: wgpu::TextureView,
+    placeholder_sun: HeldTexture,
     capture_group: Option<(u64, GpuBindGroup)>,
     scene_groups: Vec<KeptSceneGroup>,
     shadow_groups: Vec<(wgpu::TextureView, bool, GpuBindGroup)>,
@@ -190,7 +191,8 @@ impl WaterRenderer {
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
         });
-        let placeholder_cube = cube.create_view(&wgpu::TextureViewDescriptor { label: Some("water environment placeholder"), dimension: Some(wgpu::TextureViewDimension::Cube), ..wgpu::TextureViewDescriptor::default() });
+        let cube_view = cube.create_view(&wgpu::TextureViewDescriptor { label: Some("water environment placeholder"), dimension: Some(wgpu::TextureViewDimension::Cube), ..wgpu::TextureViewDescriptor::default() });
+        let placeholder_cube = HeldTexture::new(cube, cube_view);
         // A flat field (a new texture reads 0): height, slopes and Laplacian all 0.
         let placeholder_field = context.create_texture_2d(1, 1, wgpu::TextureFormat::Rgba16Float, wgpu::TextureUsages::TEXTURE_BINDING, Texture2DOptions { mip_level_count: 1, label: Some("water field placeholder".to_string()) })?;
         let sun = context.device().create_texture(&wgpu::TextureDescriptor {
@@ -203,7 +205,8 @@ impl WaterRenderer {
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[],
         });
-        let placeholder_sun = sun.create_view(&wgpu::TextureViewDescriptor::default());
+        let sun_view = sun.create_view(&wgpu::TextureViewDescriptor::default());
+        let placeholder_sun = HeldTexture::new(sun, sun_view);
         Ok(WaterRenderer {
             context: context.clone(),
             shader,
@@ -396,8 +399,8 @@ impl WaterRenderer {
         if let Some((_, _, _, group)) = self.scene_groups.iter().find(|(e, f, m, _)| e.as_ref().map(EnvironmentMap::id) == environment_id && f.as_ref() == field && m.as_ref() == mask) {
             return group.clone();
         }
-        let cube = environment.map_or(&self.placeholder_cube, |e| e.prefiltered());
-        let field_view = field.unwrap_or(self.placeholder_field.view());
+        let cube = environment.map_or(self.placeholder_cube.raw_view(), |e| e.raw_views().1);
+        let field_view = field.unwrap_or(self.placeholder_field.raw_view());
         let group = match mask {
             None => self.context.create_bind_group(&self.scene_layout, Some("water scene"), &[BindingEntry::for_texture_view(0, cube), BindingEntry::for_texture_view(1, field_view)]),
             Some(mask) => self.context.create_bind_group(&self.masked_scene_layout, Some("water scene masked"), &[BindingEntry::for_texture_view(0, cube), BindingEntry::for_texture_view(1, field_view), BindingEntry::for_texture_view(2, mask)]),
@@ -412,7 +415,7 @@ impl WaterRenderer {
     /// The sun's group: the map's 2D view (or the placeholder), or with `cascaded` a 2D-array view
     /// of every layer of the map's texture (made once per map: kept by the map's own view).
     fn shadow_group(&mut self, sun: Option<&wgpu::TextureView>, cascaded: bool) -> GpuBindGroup {
-        let view = sun.unwrap_or(&self.placeholder_sun).clone();
+        let view = sun.unwrap_or(self.placeholder_sun.raw_view()).clone();
         if let Some((_, _, group)) = self.shadow_groups.iter().find(|(kept, c, _)| *kept == view && *c == cascaded) {
             return group.clone();
         }

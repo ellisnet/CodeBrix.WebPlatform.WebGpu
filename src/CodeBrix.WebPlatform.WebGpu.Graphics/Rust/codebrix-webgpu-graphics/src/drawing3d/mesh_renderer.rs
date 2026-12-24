@@ -265,11 +265,10 @@ impl MeshRenderer {
     pub fn create_material(&self, base_color: Color4, options: MaterialOptions<'_>) -> Result<LitMaterial, GraphicsException> {
         let uniforms_label = options.label.map_or_else(|| "material".to_string(), |l| format!("{l} uniforms"));
         let uniforms = self.context.create_uniform_buffer(MATERIAL_UNIFORM_SIZE, Some(&uniforms_label))?;
-        let (_, white_view) = self.context.white_texture();
-        let view = options.base_color_texture.map_or(white_view, |texture| texture.view().clone());
+        let picture = options.base_color_texture.map_or_else(|| self.context.white_texture(), |texture| texture.held().clone());
         let sampler = options.sampler.map_or(&self.material_sampler, |sampler| sampler);
-        let group = self.context.create_bind_group(&self.material_layout, Some("material"), &[BindingEntry::for_buffer(0, &uniforms).with_range(0, Some(MATERIAL_UNIFORM_SIZE)), BindingEntry::for_texture_view(1, &view), BindingEntry::for_sampler(2, sampler)]);
-        Ok(LitMaterial::new(self.id, uniforms, group, base_color, options.base_color_texture.map(|t| t.handle().clone()), options.sampler.map(|s| s.handle().clone()), options.double_sided, options.label))
+        let group = self.context.create_bind_group(&self.material_layout, Some("material"), &[BindingEntry::for_buffer(0, &uniforms).with_range(0, Some(MATERIAL_UNIFORM_SIZE)), BindingEntry::for_texture_view(1, picture.raw_view()), BindingEntry::for_sampler(2, sampler)]);
+        Ok(LitMaterial::new(self.id, uniforms, group, base_color, options.base_color_texture.map(|t| t.held().clone()), options.sampler.map(|s| s.handle().clone()), options.double_sided, options.label))
     }
 
     /// Starts drawing for `pass` with a camera and lighting, None for the [`SceneLighting`]
@@ -306,7 +305,7 @@ impl MeshRenderer {
         if material.renderer_id() != self.id {
             return Err(GraphicsException::new("The material belongs to another MeshRenderer; create it with this renderer's create_material."));
         }
-        let geometry = MeshGeometry { vertex_buffer: mesh.vertex_buffer().handle().clone(), index_buffer: mesh.index_buffer().handle().clone(), index_count: mesh.index_count() as u32 };
+        let geometry = MeshGeometry { vertex_buffer: mesh.vertex_buffer().raw().clone(), index_buffer: mesh.index_buffer().raw().clone(), index_count: mesh.index_count() as u32 };
         self.batch.add(&geometry, material, worlds);
         Ok(())
     }

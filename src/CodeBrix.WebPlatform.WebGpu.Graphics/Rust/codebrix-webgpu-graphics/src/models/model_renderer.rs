@@ -7,6 +7,7 @@ use glam::{Mat4, Vec3, Vec4};
 
 use crate::context::{GraphicsContext, GraphicsException};
 use crate::drawing3d::{AmbientLighting, Camera, SceneLighting};
+use crate::internal::held_memory::HeldTexture;
 use crate::lighting::local_lights::select_local_lights;
 use crate::lighting::shadows::{select_shadowed_spots, spot_shadow_view, sun_cascades, ShadowView};
 use crate::lighting::EnvironmentMap;
@@ -232,7 +233,7 @@ pub struct ModelRenderer {
     default_sampler: GpuSampler,
     environment_sampler: GpuSampler,
     empty_storage: GpuBuffer,
-    placeholder_cube: wgpu::TextureView,
+    placeholder_cube: HeldTexture,
     placeholder_lut: GpuTexture,
     shaders: HashMap<PbrFeatures, GpuShader>,
     /// The main pipelines by shader features (with the pipeline-only flags) and target (colour,
@@ -308,12 +309,13 @@ impl ModelRenderer {
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
         });
-        let placeholder_cube = cube.create_view(&wgpu::TextureViewDescriptor { label: Some("model environment placeholder cube"), dimension: Some(wgpu::TextureViewDimension::Cube), ..wgpu::TextureViewDescriptor::default() });
+        let cube_view = cube.create_view(&wgpu::TextureViewDescriptor { label: Some("model environment placeholder cube"), dimension: Some(wgpu::TextureViewDimension::Cube), ..wgpu::TextureViewDescriptor::default() });
+        let placeholder_cube = HeldTexture::new(cube, cube_view);
         let placeholder_lut = context.create_texture_2d(1, 1, wgpu::TextureFormat::Rgba8Unorm, wgpu::TextureUsages::TEXTURE_BINDING, crate::context::Texture2DOptions { mip_level_count: 1, label: Some("model BRDF LUT placeholder".to_string()) })?;
 
         let frame_uniforms = context.create_buffer(4 * FRAME_SLOT_SIZE, wgpu::BufferUsages::UNIFORM, Some("model frame"))?;
         let shadows = ModelShadows::new(context)?;
-        let frame_group = create_frame_group(context, &frame_layout, &frame_uniforms, (&placeholder_cube, &placeholder_cube, placeholder_lut.view(), &environment_sampler), &shadows, None);
+        let frame_group = create_frame_group(context, &frame_layout, &frame_uniforms, (placeholder_cube.raw_view(), placeholder_cube.raw_view(), placeholder_lut.raw_view(), &environment_sampler), &shadows, None);
         let instance_buffer = context.create_storage_buffer(INSTANCE_SIZE * 256, Some("model instances"))?;
         let matrix_buffer = context.create_storage_buffer(MATRIX_SIZE * 1024, Some("model matrices"))?;
         let weight_buffer = context.create_storage_buffer(4 * 256, Some("model morph weights"))?;
@@ -493,6 +495,9 @@ impl ModelRenderer {
             self.matrix_cursor = 0;
             self.weight_cursor = 0;
             self.frame_stats = ModelRenderStats::default();
+            // A model that only this renderer still holds can never be drawn again: it goes, with its
+            // buffers and textures.
+            self.models.retain(|_, state| !state.model.is_only_handle());
         }
         self.shadows.start_frame(frame_id);
         let defaults = SceneLighting::default();
@@ -850,22 +855,22 @@ impl ModelRenderer {
                 if bound.features != Some(depth_features) {
                     let pipeline = self.shadows.pipeline(caster, layouts)?;
                     pass.set_pipeline(pipeline.handle());
-                    pass.set_bind_group(0, self.shadows.group().handle(), &[*offset]);
-                    pass.set_bind_group(2, self.instance_group.handle(), &[]);
+                    pass.set_bind_group(0, self.shadows.group().raw(), &[*offset]);
+                    pass.set_bind_group(2, self.instance_group.raw(), &[]);
                     bound.features = Some(depth_features);
                     bound.material = None;
                 }
                 if bound.model != Some(model_id) {
-                    pass.set_vertex_buffer(0, state.model.vertex_buffer().handle().slice(..));
-                    pass.set_index_buffer(state.model.index_buffer().handle().slice(..), state.model.index_format());
+                    pass.set_vertex_buffer(0, state.model.vertex_buffer().raw().slice(..));
+                    pass.set_index_buffer(state.model.index_buffer().raw().slice(..), state.model.index_format());
                     bound.model = Some(model_id);
                     bound.material = None;
                 }
                 if bound.material != Some((model_id, draw.material)) {
-                    pass.set_bind_group(1, state.material(&draw).group.handle(), &[]);
+                    pass.set_bind_group(1, state.material(&draw).group.raw(), &[]);
                     bound.material = Some((model_id, draw.material));
                 }
-                pass.set_bind_group(3, state.group.handle(), &[(planned.draw as u64 * SLOT_SIZE) as u32]);
+                pass.set_bind_group(3, state.group.raw(), &[(planned.draw as u64 * SLOT_SIZE) as u32]);
                 let first_instance = prepared.base + planned.first_instance;
                 pass.draw_indexed(draw.first_index..draw.first_index + draw.index_count, draw.base_vertex as i32, first_instance..first_instance + planned.count);
                 draw_calls += 1;
@@ -908,10 +913,11 @@ impl ModelRenderer {
         }
         let group = match environment {
             Some(environment) => {
-                let lut = self.context.brdf_lut_view()?;
-                create_frame_group(&self.context, &self.frame_layout, &self.frame_uniforms, (environment.irradiance(), environment.prefiltered(), &lut, &self.environment_sampler), &self.shadows, shadow_set)
+                let lut = self.context.held_brdf_lut()?;
+                let (irradiance, prefiltered) = environment.raw_views();
+                create_frame_group(&self.context, &self.frame_layout, &self.frame_uniforms, (irradiance, prefiltered, lut.raw_view(), &self.environment_sampler), &self.shadows, shadow_set)
             }
-            None => create_frame_group(&self.context, &self.frame_layout, &self.frame_uniforms, (&self.placeholder_cube, &self.placeholder_cube, self.placeholder_lut.view(), &self.environment_sampler), &self.shadows, shadow_set),
+            None => create_frame_group(&self.context, &self.frame_layout, &self.frame_uniforms, (self.placeholder_cube.raw_view(), self.placeholder_cube.raw_view(), self.placeholder_lut.raw_view(), &self.environment_sampler), &self.shadows, shadow_set),
         };
         // The hemispheric group without shadows stays; the oldest of the others goes.
         if self.frame_groups.iter().filter(|(kept, id, _)| kept.is_some() || *id != 0).count() >= KEPT_FRAME_GROUPS {
@@ -1003,7 +1009,7 @@ impl ModelRenderer {
             Some(m) => &mut state.materials[m],
             None => &mut state.fallback,
         };
-        target.overrides.set(number, texture.map(|t| t.view().clone()));
+        target.overrides.set(number, texture.map(|t| t.raw_view().clone()));
         let label = format!("{} material {} textures", state.model.label(), material.map_or("default".to_string(), |m| m.to_string()));
         let (overrides, uniforms) = (&mut target.overrides, &target.uniforms);
         let group = overrides.group(|views| self.material_group(&state.model, &source, uniforms, views, &label));
@@ -1229,11 +1235,11 @@ impl ModelRenderer {
     /// there is one (Not in C#), else the model's, else the context's white texture - and each
     /// slot's sampler.
     fn material_group(&self, model: &Model, source: &ModelMaterial, uniforms: &GpuBuffer, overrides: &[Option<wgpu::TextureView>; crate::models::material_textures::SLOT_COUNT], label: &str) -> GpuBindGroup {
-        let (_, white) = self.context.white_texture();
+        let white = self.context.white_texture();
         let slots = source.slots();
         let mut entries = vec![BindingEntry::for_buffer(0, uniforms)];
         for (index, slot) in slots.iter().enumerate() {
-            let view = overrides[index].as_ref().unwrap_or_else(|| model.slot_texture(slot).map_or(&white, |t| t.view()));
+            let view = overrides[index].as_ref().unwrap_or_else(|| model.slot_texture(slot).map_or(white.raw_view(), |t| t.raw_view()));
             entries.push(BindingEntry::for_texture_view(index as u32 + 1, view));
         }
         for (index, slot) in slots.iter().enumerate() {

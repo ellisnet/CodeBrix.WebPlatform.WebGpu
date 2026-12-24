@@ -14,6 +14,9 @@
 //! device - a power preference, features (required, or optional: asked for only where the adapter
 //! has them), limits - says so ONCE, before its first boundary appears, with
 //! [`set_page_gpu_options`] ([`PageGpuOptions`]).
+//!
+//! WHEN THE PAGE IS LEFT for another page and the browser keeps it for its Back button, the device
+//! stays with it unless a boundary says otherwise ([`HiddenPage`], page_life.rs).
 
 use std::cell::RefCell;
 use std::future::Future;
@@ -24,6 +27,7 @@ use std::task::{Context, Poll, Waker};
 use dioxus::prelude::*;
 
 use crate::context::{GpuContext, GpuUnavailable};
+use crate::page_life::{self, HiddenPage};
 
 /// A part of the page that is made only where WebGPU works. Where it does not, the boundary shows
 /// its `fallback` instead (given the reason), or nothing when it has none, and the part is never
@@ -37,6 +41,12 @@ use crate::context::{GpuContext, GpuUnavailable};
 /// documentation). The request asks as [`GpuContext::request`] does, unless the page said otherwise
 /// with [`set_page_gpu_options`] before its first boundary appeared.
 ///
+/// A PAGE THE BROWSER KEEPS (Not in C#). A visitor who follows a link that loads another page leaves
+/// this one whole in the browser's keeping, for its Back button - with the device and all it holds on
+/// the graphics card, one such page after the other. `when_page_hides: HiddenPage::ReleaseDevice` lets
+/// the device go when the page is hidden, and makes the boundary's content anew, on a new device, if
+/// the page is shown again. The default keeps the device. See [`HiddenPage`].
+///
 /// ```ignore
 /// // Nothing at all where WebGPU is not available:
 /// WebGpuBoundary { HeroAnimation {} }
@@ -46,23 +56,43 @@ use crate::context::{GpuContext, GpuUnavailable};
 ///     fallback: |_| rsx! { img { src: "/hero-still.webp" } },
 ///     HeroAnimation {}
 /// }
+///
+/// // The graphics memory is let go when the visitor follows a link to another page:
+/// WebGpuBoundary { when_page_hides: HiddenPage::ReleaseDevice, HeroAnimation {} }
 /// ```
 #[component]
 pub fn WebGpuBoundary(
     /// What to show where WebGPU is not available, given the reason. Leave it out to show nothing.
     fallback: Option<Callback<GpuUnavailable, Element>>,
+    /// What becomes of the page's device when the visitor leaves the page by a full page load and the
+    /// browser keeps the page for its Back button (Not in C#). The default keeps it; the page has one
+    /// device, so the strongest wish of its boundaries is the page's ([`HiddenPage`]).
+    #[props(default)]
+    when_page_hides: HiddenPage,
     /// The part of the page that draws with WebGPU. It is made only once WebGPU is available.
     children: Element,
 ) -> Element {
-    let answer = use_resource(page_gpu);
+    // Raised when the content is to be made anew, on a new device.
+    let made_anew = use_signal(|| 0u64);
+    let id = use_hook(|| page_life::join(made_anew));
+    use_drop(move || page_life::leave(id));
+    page_life::wish(id, when_page_hides);
+    let answer = use_resource(move || {
+        let made = made_anew();
+        async move { (made, page_gpu().await) }
+    });
     let state = answer.read();
     match &*state {
-        None => rsx! {},
-        Some(Err(reason)) => match fallback {
-            Some(fallback) => fallback.call(reason.clone()),
-            None => rsx! {},
+        // An answer for the content that was there before counts as none: the old content goes at
+        // once, the new one is made with the new answer.
+        Some((made, answer)) if *made == made_anew() => match answer {
+            Ok(context) => rsx! { GpuProvider { key: "{made}", context: context.clone(), {children} } },
+            Err(reason) => match fallback {
+                Some(fallback) => fallback.call(reason.clone()),
+                None => rsx! {},
+            },
         },
-        Some(Ok(context)) => rsx! { GpuProvider { context: context.clone(), {children} } },
+        _ => rsx! {},
     }
 }
 
@@ -134,6 +164,14 @@ thread_local! {
     static PAGE_GPU: SharedAnswer<Result<GpuContext, GpuUnavailable>> = SharedAnswer::new();
     /// How the page asks.
     static PAGE_GPU_OPTIONS: RefCell<PageGpuOptions> = RefCell::new(PageGpuOptions::default());
+}
+
+/// Destroys the device of the page's one answer, if it has one; the next boundary that needs a device
+/// asks for a new one.
+pub(crate) fn destroy_page_gpu() {
+    if let Some(Ok(context)) = PAGE_GPU.with(SharedAnswer::answered) {
+        context.destroy();
+    }
 }
 
 /// The page's WebGPU context: asked for once (with the page's options), shared by every boundary.
@@ -214,6 +252,14 @@ impl<T: Clone> SharedAnswer<T> {
                 return answer;
             }
             Changed { shared: self, waiting: false }.await;
+        }
+    }
+
+    /// The answer, if there is one already.
+    fn answered(&self) -> Option<T> {
+        match &*self.state.borrow() {
+            State::Answered(answer) => Some(answer.clone()),
+            _ => None,
         }
     }
 
@@ -355,6 +401,26 @@ mod tests {
         //Assert
         assert_eq!(later, Poll::Ready(7));
         assert_eq!(count.get(), 1);
+    }
+
+    #[test]
+    fn there_is_an_answer_only_once_the_asker_has_it() {
+        //Arrange
+        let shared = SharedAnswer::<u32>::new();
+        let count = Rc::new(Cell::new(0));
+        let gate = Rc::new(Cell::new(false));
+        let mut first = pin!(shared.get(ask(&count, &gate, 7), |_| false));
+
+        //Act
+        let not_asked = shared.answered();
+        let _ = poll_once(first.as_mut());
+        let asking = shared.answered();
+        gate.set(true);
+        let _ = poll_once(first.as_mut());
+
+        //Assert
+        assert_eq!((not_asked, asking), (None, None));
+        assert_eq!(shared.answered(), Some(7));
     }
 
     #[test]

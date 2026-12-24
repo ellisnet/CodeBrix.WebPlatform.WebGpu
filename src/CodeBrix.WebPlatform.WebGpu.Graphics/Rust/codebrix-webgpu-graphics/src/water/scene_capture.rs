@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use crate::common::Color4;
 use crate::context::{GraphicsContext, GraphicsException, Texture2DOptions};
 use crate::frames::{DrawOptions, GraphicsFrame};
+use crate::internal::held_memory::is_view_alive;
 use crate::pipelines::{ColorTargetOptions, GpuRenderPipeline};
 use crate::presentation::{HeadlessRenderTarget, RenderTargetView};
 use crate::resources::{BindingEntry, BindingLayoutEntry, GpuBindGroup, GpuBindGroupLayout, GpuShader, GpuTexture};
@@ -65,7 +66,7 @@ impl SceneCapture {
 
     /// True when `target` is the target last captured (its colour view is the same view).
     pub(crate) fn is_target(&self, target: &RenderTargetView) -> bool {
-        self.captured.as_ref().is_some_and(|(_, view)| view == target.color_view())
+        self.captured.as_ref().is_some_and(|(_, view)| view == target.raw_color_view())
     }
 
     /// The pipelines made so far (at most two: 1 and 4 samples).
@@ -87,7 +88,7 @@ impl SceneCapture {
             self.copies = Some(CaptureCopies { color, depth: depth_copy, generation: self.generation });
         }
         let pipeline = self.pipeline(read)?;
-        let group = self.depth_group(read, depth.view());
+        let group = self.depth_group(read, depth.raw_view());
         let copies = self.copies.as_ref().expect("made above");
         frame.copy_texture_to_texture(target.color(), &copies.color, 0)?;
         {
@@ -96,7 +97,7 @@ impl SceneCapture {
             pass.set_bind_group(0, &group);
             pass.draw(3, DrawOptions::default());
         }
-        self.captured = Some((frame.id(), target.view().color_view().clone()));
+        self.captured = Some((frame.id(), target.view().raw_color_view().clone()));
         Ok(())
     }
 
@@ -125,9 +126,10 @@ impl SceneCapture {
             return group.clone();
         }
         let group = match read {
-            DepthRead::Single => self.context.create_bind_group(&self.single_layout, Some("water capture"), &[BindingEntry::for_texture_view(0, view)]),
-            DepthRead::Multisampled => self.context.create_bind_group(&self.multi_layout, Some("water capture"), &[BindingEntry::for_texture_view(1, view)]),
+            DepthRead::Single => self.context.create_cached_bind_group(&self.single_layout, Some("water capture"), &[BindingEntry::for_texture_view(0, view)]),
+            DepthRead::Multisampled => self.context.create_cached_bind_group(&self.multi_layout, Some("water capture"), &[BindingEntry::for_texture_view(1, view)]),
         };
+        self.depth_groups.retain(|(kept, _)| is_view_alive(kept));
         if self.depth_groups.len() >= KEPT_GROUPS {
             self.depth_groups.remove(0);
         }

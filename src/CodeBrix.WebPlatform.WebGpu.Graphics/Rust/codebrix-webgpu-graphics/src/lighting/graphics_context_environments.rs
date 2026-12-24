@@ -3,6 +3,7 @@
 //! (C#: `GraphicsContext.Environments.cs`).
 
 use crate::context::{GraphicsContext, GraphicsException};
+use crate::internal::held_memory::HeldTexture;
 use crate::lighting::{EnvironmentMap, EnvironmentOptions, FloatImage, ProceduralSkyOptions, RadianceHdrDecoder, SkyboxRenderer, ToneMapper};
 use crate::resources::GpuTexture;
 
@@ -26,13 +27,14 @@ impl GraphicsContext {
     /// prefiltered x (F0 x R + G). Rendered on first use and kept by the context. For your own
     /// image-based-lighting shaders.
     pub fn brdf_lut(&self) -> Result<GpuTexture, GraphicsException> {
-        let (texture, _) = self.environment_cache().borrow_mut().brdf_lut(self)?;
-        Ok(self.wrap_texture(texture, Some("BRDF LUT")))
+        let lut = self.environment_cache().borrow_mut().brdf_lut(self)?;
+        // The application may keep the table longer than the context lives.
+        Ok(self.wrap_texture(lut.hand_out().clone(), Some("BRDF LUT")))
     }
 
-    /// The BRDF LUT's view, for the renderers.
-    pub(crate) fn brdf_lut_view(&self) -> Result<wgpu::TextureView, GraphicsException> {
-        Ok(self.environment_cache().borrow_mut().brdf_lut(self)?.1)
+    /// The BRDF LUT with its view, for the renderers.
+    pub(crate) fn held_brdf_lut(&self) -> Result<HeldTexture, GraphicsException> {
+        self.environment_cache().borrow_mut().brdf_lut(self)
     }
 
     /// A skybox renderer (C#: `CreateSkyboxRenderer()`).

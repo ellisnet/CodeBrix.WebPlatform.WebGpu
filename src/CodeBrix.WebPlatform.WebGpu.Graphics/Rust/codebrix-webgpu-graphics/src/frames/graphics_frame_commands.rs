@@ -19,8 +19,8 @@ impl<'a> GraphicsFrame<'a> {
         destination.check_region(region)?;
         check_row_pitch(bytes_per_row, region, destination.format())?;
         self.encoder().copy_buffer_to_texture(
-            wgpu::TexelCopyBufferInfo { buffer: source.handle(), layout: wgpu::TexelCopyBufferLayout { offset: source_offset, bytes_per_row: Some(bytes_per_row), rows_per_image: Some(region.height) } },
-            region.to_copy_info(destination.handle()),
+            wgpu::TexelCopyBufferInfo { buffer: source.raw(), layout: wgpu::TexelCopyBufferLayout { offset: source_offset, bytes_per_row: Some(bytes_per_row), rows_per_image: Some(region.height) } },
+            region.to_copy_info(destination.raw()),
             region.to_extent(),
         );
         Ok(())
@@ -42,8 +42,8 @@ impl<'a> GraphicsFrame<'a> {
         source.check_region(region)?;
         check_row_pitch(bytes_per_row, region, source.format())?;
         self.encoder().copy_texture_to_buffer(
-            region.to_copy_info(source.handle()),
-            wgpu::TexelCopyBufferInfo { buffer: destination.handle(), layout: wgpu::TexelCopyBufferLayout { offset: destination_offset, bytes_per_row: Some(bytes_per_row), rows_per_image: Some(region.height) } },
+            region.to_copy_info(source.raw()),
+            wgpu::TexelCopyBufferInfo { buffer: destination.raw(), layout: wgpu::TexelCopyBufferLayout { offset: destination_offset, bytes_per_row: Some(bytes_per_row), rows_per_image: Some(region.height) } },
             region.to_extent(),
         );
         Ok(())
@@ -65,7 +65,7 @@ impl<'a> GraphicsFrame<'a> {
         source.check_region(source_region)?;
         let target = TextureRegion { x: destination_x, y: destination_y, mip_level: destination_mip_level, array_layer: destination_layer, ..*source_region };
         destination.check_region(&target)?;
-        self.encoder().copy_texture_to_texture(source_region.to_copy_info(source.handle()), target.to_copy_info(destination.handle()), source_region.to_extent());
+        self.encoder().copy_texture_to_texture(source_region.to_copy_info(source.raw()), target.to_copy_info(destination.raw()), source_region.to_extent());
         Ok(())
     }
 
@@ -101,7 +101,7 @@ impl<'a> GraphicsFrame<'a> {
     pub fn clear_buffer(&mut self, buffer: &GpuBuffer, offset: u64, size: Option<u64>) -> Result<(), GraphicsException> {
         let size = check_clear(buffer.size(), offset, size).map_err(|message| GraphicsException::new(format!("{message} (buffer{})", label_text(buffer.label()))))?;
         if size > 0 {
-            self.encoder().clear_buffer(buffer.handle(), offset, Some(size));
+            self.encoder().clear_buffer(buffer.raw(), offset, Some(size));
         }
         Ok(())
     }
@@ -123,7 +123,7 @@ impl<'a> GraphicsFrame<'a> {
         if destination_offset + bytes > destination.size() {
             return Err(GraphicsException::new(format!("{bytes} bytes at offset {destination_offset} overrun the {}-byte buffer.", destination.size())));
         }
-        self.encoder().resolve_query_set(query_set.handle(), first_query..first_query + query_count, destination.handle(), destination_offset);
+        self.encoder().resolve_query_set(query_set.raw(), first_query..first_query + query_count, destination.raw(), destination_offset);
         Ok(())
     }
 

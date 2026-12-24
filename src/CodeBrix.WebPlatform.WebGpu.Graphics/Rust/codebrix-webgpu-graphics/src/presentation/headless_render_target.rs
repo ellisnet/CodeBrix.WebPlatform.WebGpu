@@ -147,8 +147,8 @@ impl HeadlessRenderTarget {
     pub fn view(&self) -> RenderTargetView {
         match (&self.multi, self.sample_count > 1) {
             (Some(multi), true) => {
-                let view = RenderTargetView::new(multi.color.view().clone(), multi.color.format(), self.width(), self.height(), multi.depth.as_ref().map(|depth| (depth.view().clone(), depth.format())));
-                view.with_resolve(self.sample_count, self.color.view().clone()).expect("the count was checked when it was set")
+                let view = RenderTargetView::new(multi.color.raw_view().clone(), multi.color.format(), self.width(), self.height(), multi.depth.as_ref().map(|depth| (depth.raw_view().clone(), depth.format())));
+                view.with_resolve(self.sample_count, self.color.raw_view().clone()).expect("the count was checked when it was set")
             }
             _ => {
                 let view = self.color.as_render_target();

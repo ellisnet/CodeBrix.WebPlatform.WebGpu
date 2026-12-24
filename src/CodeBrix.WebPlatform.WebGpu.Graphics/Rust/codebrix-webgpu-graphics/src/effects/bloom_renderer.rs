@@ -9,6 +9,7 @@ use crate::common::Color4;
 use crate::context::{GraphicsContext, GraphicsException, Texture2DOptions};
 use crate::effects::target_sample_count;
 use crate::frames::{DrawOptions, GraphicsFrame};
+use crate::internal::held_memory::is_view_alive;
 use crate::pipelines::{ColorTargetOptions, GpuRenderPipeline};
 use crate::presentation::RenderTargetView;
 use crate::resources::{BindingEntry, BindingLayoutEntry, GpuBindGroup, GpuBindGroupLayout, GpuBuffer, GpuSampler, GpuShader, GpuTexture, SamplerDescription};
@@ -114,7 +115,7 @@ pub struct BloomRenderer {
     sampler: GpuSampler,
     pipelines: HashMap<(Step, wgpu::TextureFormat, u32), GpuRenderPipeline>,
     chain: Option<Chain>,
-    scene_groups: Vec<(wgpu::Texture, GpuBindGroup)>,
+    scene_groups: Vec<(wgpu::TextureView, GpuBindGroup)>,
     uniforms: GpuBuffer,
     capacity: u64,
     slot: u64,
@@ -163,7 +164,7 @@ impl BloomRenderer {
     pub fn apply(&mut self, frame: &mut GraphicsFrame<'_>, scene: &GpuTexture) -> Result<(), GraphicsException> {
         self.last_level_count = 0;
         check_scene_sample_count(scene.sample_count())?;
-        check_scene(scene.format(), scene.handle().usage(), self.context.features())?;
+        check_scene(scene.format(), scene.usage(), self.context.features())?;
         let settings = self.settings;
         if settings.intensity <= 0.0 {
             return Ok(());
@@ -273,21 +274,22 @@ impl BloomRenderer {
         }
         let usage = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING;
         let texture = self.context.create_texture_2d(sizes[0].0, sizes[0].1, CHAIN_FORMAT, usage, Texture2DOptions { mip_level_count: sizes.len() as u32, label: Some("bloom chain".to_string()) })?;
-        let views: Vec<wgpu::TextureView> = (0..sizes.len() as u32).map(|level| texture.handle().create_view(&wgpu::TextureViewDescriptor { label: Some("bloom level"), base_mip_level: level, mip_level_count: Some(1), ..wgpu::TextureViewDescriptor::default() })).collect();
+        let views: Vec<wgpu::TextureView> = (0..sizes.len() as u32).map(|level| texture.raw().create_view(&wgpu::TextureViewDescriptor { label: Some("bloom level"), base_mip_level: level, mip_level_count: Some(1), ..wgpu::TextureViewDescriptor::default() })).collect();
         let groups = views.iter().map(|view| create_group(&self.context, &self.layout, &self.uniforms, view, &self.sampler)).collect();
         self.chain = Some(Chain { scene_size: (width, height), sizes, _texture: texture, views, groups });
         Ok(())
     }
 
     fn scene_group(&mut self, scene: &GpuTexture) -> GpuBindGroup {
-        if let Some((_, group)) = self.scene_groups.iter().find(|(kept, _)| kept == scene.handle()) {
+        if let Some((_, group)) = self.scene_groups.iter().find(|(kept, _)| kept == scene.raw_view()) {
             return group.clone();
         }
-        let group = create_group(&self.context, &self.layout, &self.uniforms, scene.view(), &self.sampler);
+        let group = create_group(&self.context, &self.layout, &self.uniforms, scene.raw_view(), &self.sampler).without_holds();
+        self.scene_groups.retain(|(kept, _)| is_view_alive(kept));
         if self.scene_groups.len() >= KEPT_GROUPS {
             self.scene_groups.remove(0);
         }
-        self.scene_groups.push((scene.handle().clone(), group.clone()));
+        self.scene_groups.push((scene.raw_view().clone(), group.clone()));
         group
     }
 

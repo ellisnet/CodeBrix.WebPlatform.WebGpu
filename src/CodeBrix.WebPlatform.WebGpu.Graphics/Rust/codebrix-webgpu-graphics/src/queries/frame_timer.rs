@@ -314,7 +314,7 @@ impl FrameTimer {
             return;
         }
         let Some(readback) = gpu.readbacks.iter_mut().find(|r| r.state.load(Ordering::Acquire) == state::FREE) else { return };
-        frame.encoder().resolve_query_set(gpu.query_set.handle(), 0..used * 2, gpu.resolve_buffer.handle(), 0);
+        frame.encoder().resolve_query_set(gpu.query_set.raw(), 0..used * 2, gpu.resolve_buffer.raw(), 0);
         frame.copy_buffer(&gpu.resolve_buffer, 0, &readback.buffer, 0, used as u64 * 16);
         readback.frame = frame_number;
         readback.names = std::mem::take(&mut self.frame_names);
@@ -339,7 +339,7 @@ impl FrameTimer {
         for readback in gpu.readbacks.iter_mut() {
             match readback.state.load(Ordering::Acquire) {
                 state::READY => {
-                    let handle = readback.buffer.handle();
+                    let handle = readback.buffer.raw();
                     let ticks: Option<Vec<u64>> = match handle.get_mapped_range(..) {
                         Ok(view) => {
                             let values = bytemuck::pod_collect_to_vec(&view[..]);
@@ -364,7 +364,7 @@ impl FrameTimer {
                 state::COPIED => {
                     readback.state.store(state::MAPPING, Ordering::Release);
                     let shared = readback.state.clone();
-                    readback.buffer.handle().map_async(wgpu::MapMode::Read, .., move |result| {
+                    readback.buffer.raw().map_async(wgpu::MapMode::Read, .., move |result| {
                         shared.store(if result.is_ok() { state::READY } else { state::FAILED }, Ordering::Release);
                     });
                 }

@@ -9,14 +9,14 @@
 
 use std::collections::HashMap;
 
-use codebrix_webgpu::wgpu;
+use codebrix_webgpu::{wgpu, GpuOwned};
 
 use crate::rendering::core::build::GlyphInstance;
 use crate::rendering::core::glyph_pages::GlyphPages;
 
 /// A page's texture and its bind group (group 1 of the glyph pipeline).
 struct PageTexture {
-    texture: wgpu::Texture,
+    texture: GpuOwned<wgpu::Texture>,
     bind: wgpu::BindGroup,
 }
 
@@ -25,7 +25,7 @@ pub(crate) struct GlyphGpu {
     pub(crate) pipeline: wgpu::RenderPipeline,
     layout_page: wgpu::BindGroupLayout,
     pages: HashMap<u64, PageTexture>,
-    pub(crate) instances: Option<wgpu::Buffer>,
+    pub(crate) instances: Option<GpuOwned<wgpu::Buffer>>,
 }
 
 impl GlyphGpu {
@@ -78,7 +78,7 @@ impl GlyphGpu {
                 }
                 continue;
             }
-            let texture = atlas.create_texture(device, queue, Some("animation glyph page"));
+            let texture = GpuOwned::new(atlas.create_texture(device, queue, Some("animation glyph page")));
             written += atlas.pixels().len();
             let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
             let bind = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("animation glyph page"), layout: &self.layout_page, entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) }] });
@@ -87,7 +87,7 @@ impl GlyphGpu {
         if !instances.is_empty() {
             let bytes = std::mem::size_of_val(instances) as u64;
             if self.instances.as_ref().is_none_or(|b| b.size() < bytes) {
-                self.instances = Some(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation glyph instances"), size: bytes.next_power_of_two(), usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
+                self.instances = Some(GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation glyph instances"), size: bytes.next_power_of_two(), usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })));
             }
             // SAFETY: GlyphInstance is #[repr(C)] plain data of f32 fields (no padding, no pointers).
             let raw = unsafe { std::slice::from_raw_parts(instances.as_ptr() as *const u8, bytes as usize) };

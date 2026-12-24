@@ -11,6 +11,7 @@ use glam::{Affine2, Vec4};
 
 use crate::common::Color4;
 use crate::context::GraphicsException;
+use crate::internal::held_memory::HeldTexture;
 use crate::resources::{GpuBindGroup, GpuBuffer, GpuSampler, GpuTexture};
 
 /// How a [`LitMaterial`] treats alpha (C#: `MaterialAlphaMode`: the glTF alpha modes, plus the
@@ -61,7 +62,7 @@ struct Inner {
     renderer_id: u64,
     uniforms: GpuBuffer,
     bind_group: GpuBindGroup,
-    base_color_texture: Option<wgpu::Texture>,
+    base_color_texture: Option<HeldTexture>,
     sampler: Option<wgpu::Sampler>,
     double_sided: bool,
     label: Option<String>,
@@ -117,7 +118,7 @@ impl MaterialState {
 
 impl LitMaterial {
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn new(renderer_id: u64, uniforms: GpuBuffer, bind_group: GpuBindGroup, base_color: Color4, base_color_texture: Option<wgpu::Texture>, sampler: Option<wgpu::Sampler>, double_sided: bool, label: Option<&str>) -> LitMaterial {
+    pub(crate) fn new(renderer_id: u64, uniforms: GpuBuffer, bind_group: GpuBindGroup, base_color: Color4, base_color_texture: Option<HeldTexture>, sampler: Option<wgpu::Sampler>, double_sided: bool, label: Option<&str>) -> LitMaterial {
         LitMaterial {
             inner: Rc::new(Inner { renderer_id, uniforms, bind_group, base_color_texture, sampler, double_sided, label: label.map(str::to_string), state: RefCell::new(MaterialState::new(base_color)), dirty: Cell::new(true) }),
         }
@@ -132,9 +133,10 @@ impl LitMaterial {
         *self.inner.state.borrow()
     }
 
-    /// The base-colour texture given at creation, if any (C#: `BaseColorTexture`).
+    /// The base-colour texture given at creation, if any (C#: `BaseColorTexture`). As for
+    /// [`crate::GpuTexture::handle`], its memory is left to the browser from this call on.
     pub fn base_color_texture(&self) -> Option<&wgpu::Texture> {
-        self.inner.base_color_texture.as_ref()
+        self.inner.base_color_texture.as_ref().map(HeldTexture::hand_out)
     }
 
     /// The sampler given at creation, if any (C#: `Sampler`; None means the renderer's linear

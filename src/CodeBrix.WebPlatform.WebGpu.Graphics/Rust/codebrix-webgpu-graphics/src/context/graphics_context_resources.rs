@@ -6,6 +6,7 @@ use wgpu::util::DeviceExt;
 
 use crate::context::label_text;
 use crate::context::{GraphicsContext, GraphicsException, ShaderCompilationException};
+use crate::internal::held_memory::{HeldBuffer, HeldTexture};
 use crate::resources::{BindingEntry, BindingLayoutEntry, GpuBindGroup, GpuBindGroupLayout, GpuBuffer, GpuSampler, GpuShader, GpuTexture, SamplerDescription, ShaderDiagnostics, TextureFormats};
 
 /// The defaulted arguments of [`GraphicsContext::create_texture_2d`] (C#: `mipLevelCount = 1`,
@@ -79,7 +80,7 @@ impl GraphicsContext {
         let size = (size + 3) & !3;
         let usage = buffer_usage(usage);
         let handle = self.device().create_buffer(&wgpu::BufferDescriptor { label, size, usage, mapped_at_creation: false });
-        Ok(GpuBuffer::new(self.clone(), handle, size, usage, label))
+        Ok(GpuBuffer::new(self.clone(), HeldBuffer::new(handle), size, usage, label))
     }
 
     /// Creates a buffer holding `data` (C#: `CreateBuffer<T>(data, usage, label)`; empty data
@@ -93,7 +94,7 @@ impl GraphicsContext {
         contents.resize((contents.len() + 3) & !3, 0);
         let usage = buffer_usage(usage);
         let handle = self.device().create_buffer_init(&wgpu::util::BufferInitDescriptor { label, contents: &contents, usage });
-        Ok(GpuBuffer::new(self.clone(), handle, contents.len() as u64, usage, label))
+        Ok(GpuBuffer::new(self.clone(), HeldBuffer::new(handle), contents.len() as u64, usage, label))
     }
 
     /// Creates a vertex buffer holding `vertices` (C#: `CreateVertexBuffer<T>`).
@@ -160,7 +161,7 @@ impl GraphicsContext {
             view_formats: &[],
         });
         let view = handle.create_view(&wgpu::TextureViewDescriptor::default());
-        Ok(GpuTexture::new(self.clone(), handle, view, width, height, format, options.mip_level_count, usage, false, label))
+        Ok(GpuTexture::new(self.clone(), HeldTexture::new(handle, view), width, height, format, options.mip_level_count, usage, false, label))
     }
 
     /// Creates a texture of `layers` 2D layers (C#: `CreateTextureArray`; the six faces of a cube
@@ -194,7 +195,7 @@ impl GraphicsContext {
         });
         let dimension = if layers > 1 { wgpu::TextureViewDimension::D2Array } else { wgpu::TextureViewDimension::D2 };
         let view = handle.create_view(&wgpu::TextureViewDescriptor { dimension: Some(dimension), ..wgpu::TextureViewDescriptor::default() });
-        Ok(GpuTexture::new(self.clone(), handle, view, width, height, format, options.mip_level_count, usage, false, label).with_array_layers(layers))
+        Ok(GpuTexture::new(self.clone(), HeldTexture::new(handle, view), width, height, format, options.mip_level_count, usage, false, label).with_array_layers(layers))
     }
 
     /// Creates a sampled RGBA8 texture from RGBA pixels (red first, tightly packed) (C#:
@@ -305,13 +306,20 @@ impl GraphicsContext {
     pub fn create_bind_group(&self, layout: &GpuBindGroupLayout, label: Option<&str>, entries: &[BindingEntry]) -> GpuBindGroup {
         let wgpu_entries: Vec<wgpu::BindGroupEntry<'_>> = entries.iter().map(BindingEntry::to_wgpu).collect();
         let handle = self.device().create_bind_group(&wgpu::BindGroupDescriptor { label, layout: layout.handle(), entries: &wgpu_entries });
-        GpuBindGroup::new(handle, layout.clone(), label)
+        GpuBindGroup::new(handle, layout.clone(), label, BindingEntry::holds(entries))
+    }
+
+    /// A bind group that does NOT hold the memory of what it binds: for a cache whose user presents
+    /// the texture itself whenever it asks for the group, so that a texture the application has
+    /// dropped is freed although the cache still knows it.
+    pub(crate) fn create_cached_bind_group(&self, layout: &GpuBindGroupLayout, label: Option<&str>, entries: &[BindingEntry]) -> GpuBindGroup {
+        self.create_bind_group(layout, label, entries).without_holds()
     }
 
     /// Wraps a `wgpu` buffer made elsewhere (C#: `WrapBuffer`).
     pub fn wrap_buffer(&self, buffer: wgpu::Buffer, label: Option<&str>) -> GpuBuffer {
         let (size, usage) = (buffer.size(), buffer.usage());
-        GpuBuffer::new(self.clone(), buffer, size, usage, label)
+        GpuBuffer::new(self.clone(), HeldBuffer::wrapped(buffer), size, usage, label)
     }
 
     /// Wraps a `wgpu` sampler made elsewhere (C#: `WrapSampler`); its description reads as the
@@ -334,7 +342,7 @@ impl GraphicsContext {
     /// Wraps a `wgpu` bind group made elsewhere, following `layout` (C#: `WrapBindGroup(group,
     /// layout, label)`; the layout is needed here, wrap it first with `wrap_bind_group_layout`).
     pub fn wrap_bind_group(&self, group: wgpu::BindGroup, layout: &GpuBindGroupLayout, label: Option<&str>) -> GpuBindGroup {
-        GpuBindGroup::new(group, layout.clone(), label)
+        GpuBindGroup::new(group, layout.clone(), label, Vec::new())
     }
 
     /// Wraps a `wgpu` 2D texture made elsewhere, with its default view (C#: `WrapTexture`).
@@ -342,7 +350,7 @@ impl GraphicsContext {
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
         let (width, height, format, mips, usage) = (texture.width(), texture.height(), texture.format(), texture.mip_level_count(), texture.usage());
         let layers = texture.depth_or_array_layers();
-        GpuTexture::new(self.clone(), texture, view, width, height, format, mips, usage, true, label).with_array_layers(layers)
+        GpuTexture::new(self.clone(), HeldTexture::wrapped(texture, view), width, height, format, mips, usage, true, label).with_array_layers(layers)
     }
 }
 

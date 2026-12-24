@@ -26,8 +26,9 @@ codebrix-webgpu = "1.0"
 # of detail.
 codebrix-webgpu-graphics = "1.8"
 # The browser bindings the Viewer scene reads its query switches (?ldr, ?no-skybox) and the page's
-# clock (for a build-time read-out) through - the version the platform's crate set carries.
-web-sys = { version = "=0.3.107", features = ["Document", "DomRect", "Element", "Location", "Performance", "Window"] }
+# clock (for a build-time read-out) through, and the "Letting go" scene the console and the
+# browser's Back - the version the platform's crate set carries.
+web-sys = { version = "=0.3.107", features = ["console", "Document", "DomRect", "Element", "History", "Location", "Performance", "Window"] }
 
 [features]
 # Hot reload for `dx serve`; never enabled for a build that ships.

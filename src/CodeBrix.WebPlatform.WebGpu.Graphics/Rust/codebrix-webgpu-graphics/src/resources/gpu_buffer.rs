@@ -4,15 +4,21 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use codebrix_webgpu::GpuOwned;
+
 use crate::context::label_text;
 use crate::context::{GraphicsContext, GraphicsException};
+use crate::internal::held_memory::HeldBuffer;
 use crate::internal::oneshot;
 
 /// A WebGPU buffer (C#: `GpuBuffer`). Made by the context's `create_*_buffer` factories; dropped
-/// to release it (C#: `Dispose`).
+/// to release it (C#: `Dispose`): its memory on the graphics card is freed soon after the buffer and
+/// everything of the crate's made with it (a bind group, a render bundle) have gone - unless
+/// [`GpuBuffer::handle`] was called: the application may then still hold the `wgpu` buffer, and the
+/// memory is left to the browser's garbage collector ([`GpuBuffer::destroy`] frees it at once).
 pub struct GpuBuffer {
     context: GraphicsContext,
-    handle: wgpu::Buffer,
+    memory: HeldBuffer,
     size: u64,
     usage: wgpu::BufferUsages,
     label: Option<String>,
@@ -31,8 +37,8 @@ pub enum BufferMapState {
 }
 
 impl GpuBuffer {
-    pub(crate) fn new(context: GraphicsContext, handle: wgpu::Buffer, size: u64, usage: wgpu::BufferUsages, label: Option<&str>) -> GpuBuffer {
-        GpuBuffer { context, handle, size, usage, label: label.map(str::to_string), map_state: Rc::new(Cell::new(BufferMapState::Unmapped)) }
+    pub(crate) fn new(context: GraphicsContext, memory: HeldBuffer, size: u64, usage: wgpu::BufferUsages, label: Option<&str>) -> GpuBuffer {
+        GpuBuffer { context, memory, size, usage, label: label.map(str::to_string), map_state: Rc::new(Cell::new(BufferMapState::Unmapped)) }
     }
 
     /// The same buffer, recorded as mapped (a buffer made mapped at creation).
@@ -46,9 +52,15 @@ impl GpuBuffer {
         &self.map_state
     }
 
-    /// The `wgpu` buffer (C#: `Handle`).
+    /// The `wgpu` buffer (C#: `Handle`). The application may keep a clone of it, so from this call on
+    /// dropping the buffer leaves its memory to the browser (see the type's text).
     pub fn handle(&self) -> &wgpu::Buffer {
-        &self.handle
+        self.memory.hand_out()
+    }
+
+    /// The `wgpu` buffer, for the crate's own use in the current frame.
+    pub(crate) fn raw(&self) -> &wgpu::Buffer {
+        self.memory.raw()
     }
 
     /// The size in bytes (a multiple of 4) (C#: `Size`).
@@ -81,11 +93,11 @@ impl GpuBuffer {
         }
         let padded = check_write(bytes.len() as u64, byte_offset, self.size)?;
         if padded == bytes.len() as u64 {
-            self.context.queue().write_buffer(&self.handle, byte_offset, bytes);
+            self.context.queue().write_buffer(self.raw(), byte_offset, bytes);
         } else {
             let mut copy = bytes.to_vec();
             copy.resize(padded as usize, 0);
-            self.context.queue().write_buffer(&self.handle, byte_offset, &copy);
+            self.context.queue().write_buffer(self.raw(), byte_offset, &copy);
         }
         Ok(())
     }
@@ -117,9 +129,9 @@ impl GpuBuffer {
         }
         let padded = (length + 3) & !3;
         let device = self.context.device();
-        let staging = device.create_buffer(&wgpu::BufferDescriptor { label: Some("codebrix-webgpu-graphics readback"), size: padded, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+        let staging = GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("codebrix-webgpu-graphics readback"), size: padded, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("codebrix-webgpu-graphics readback") });
-        encoder.copy_buffer_to_buffer(&self.handle, byte_offset, &staging, 0, Some(padded));
+        encoder.copy_buffer_to_buffer(self.raw(), byte_offset, &staging, 0, Some(padded));
         self.context.queue().submit([encoder.finish()]);
         let (sender, receiver) = oneshot::channel();
         staging.map_async(wgpu::MapMode::Read, .., move |result| sender.send(result));
@@ -134,9 +146,10 @@ impl GpuBuffer {
         Ok(values)
     }
 
-    /// Releases the buffer's memory now (C#: `Destroy`); dropping it releases it too.
+    /// Releases the buffer's memory now, whatever still uses it (C#: `Destroy`); dropping it releases
+    /// it too (see the type's text). Commands recorded with it and not submitted yet are refused.
     pub fn destroy(&self) {
-        self.handle.destroy();
+        self.memory.destroy();
     }
 }
 

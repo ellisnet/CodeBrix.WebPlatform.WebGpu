@@ -194,20 +194,20 @@ impl<'a> GraphicsFrame<'a> {
         let target = pass_target(target, self.target.as_ref())?.clone();
         // A multisampled canvas layer's first pass clears (the layers below are not in its buffer).
         let first_layer_pass = match &mut self.canvas_resolve {
-            Some(resolve) if !resolve.started && &resolve.multisampled_view == target.color_view() => {
+            Some(resolve) if !resolve.started && &resolve.multisampled_view == target.raw_color_view() => {
                 resolve.started = true;
                 true
             }
             _ => false,
         };
-        let plan = plan_color_attachment(target.sample_count(), target.resolve_view().is_some(), options.resolve_target.is_some(), clear_color, first_layer_pass)?;
+        let plan = plan_color_attachment(target.sample_count(), target.raw_resolve_view().is_some(), options.resolve_target.is_some(), clear_color, first_layer_pass)?;
         let resolve_target = match plan.resolve {
             ResolveInto::Nothing => None,
-            ResolveInto::TargetResolve => target.resolve_view(),
+            ResolveInto::TargetResolve => target.raw_resolve_view(),
             ResolveInto::OptionResolve => options.resolve_target.as_ref(),
         };
         let color = wgpu::RenderPassColorAttachment {
-            view: target.color_view(),
+            view: target.raw_color_view(),
             depth_slice: None,
             resolve_target,
             ops: wgpu::Operations {
@@ -218,7 +218,7 @@ impl<'a> GraphicsFrame<'a> {
                 store: if options.discard_color { wgpu::StoreOp::Discard } else { wgpu::StoreOp::Store },
             },
         };
-        let depth_stencil = target.depth_view().map(|view| {
+        let depth_stencil = target.raw_depth_view().map(|view| {
             let depth_ops = if options.depth_read_only {
                 None
             } else {
@@ -240,7 +240,7 @@ impl<'a> GraphicsFrame<'a> {
                 color_attachments: &[Some(color)],
                 depth_stencil_attachment: depth_stencil,
                 timestamp_writes: options.timestamps.as_ref().map(PassTimestamps::to_render_pass),
-                occlusion_query_set: options.occlusion_query_set.as_ref().map(GpuQuerySet::handle),
+                occlusion_query_set: options.occlusion_query_set.as_ref().map(GpuQuerySet::raw),
                 multiview_mask: None,
             });
         Ok(RenderPass::new(pass, target, frame_id))
@@ -257,7 +257,7 @@ impl<'a> GraphicsFrame<'a> {
 
     /// Copies bytes between buffers (C#: `CopyBuffer`).
     pub fn copy_buffer(&mut self, source: &GpuBuffer, source_offset: u64, destination: &GpuBuffer, destination_offset: u64, size: u64) {
-        self.encoder().copy_buffer_to_buffer(source.handle(), source_offset, destination.handle(), destination_offset, Some(size));
+        self.encoder().copy_buffer_to_buffer(source.raw(), source_offset, destination.raw(), destination_offset, Some(size));
     }
 
     /// Submits the frame's commands (C#: `Submit`). A frame on a borrowed encoder (a canvas

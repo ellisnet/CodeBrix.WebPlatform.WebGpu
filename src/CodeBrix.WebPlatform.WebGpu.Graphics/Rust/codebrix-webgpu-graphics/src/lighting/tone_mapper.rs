@@ -9,6 +9,7 @@ use glam::{Mat3, Vec3, Vec4};
 use crate::common::{Color4, RectangleF};
 use crate::context::{GraphicsContext, GraphicsException};
 use crate::frames::{DrawOptions, GraphicsFrame, RenderPass};
+use crate::internal::held_memory::is_view_alive;
 use crate::models::pbr_data::needs_shader_encoding;
 use crate::pipelines::{BlendPreset, ColorTargetOptions, DepthOptions, DepthPreset, GpuRenderPipeline};
 use crate::presentation::{RenderTargetView, TargetFormats};
@@ -129,7 +130,7 @@ pub struct ToneMapper {
     layout: GpuBindGroupLayout,
     sampler: GpuSampler,
     pipelines: std::collections::HashMap<(TargetFormats, bool), GpuRenderPipeline>,
-    groups: Vec<(wgpu::Texture, GpuBindGroup)>,
+    groups: Vec<(wgpu::TextureView, GpuBindGroup)>,
     uniforms: GpuBuffer,
     capacity: u64,
     slot: u64,
@@ -262,14 +263,15 @@ impl ToneMapper {
     }
 
     fn group(&mut self, source: &GpuTexture) -> GpuBindGroup {
-        if let Some((_, group)) = self.groups.iter().find(|(kept, _)| kept == source.handle()) {
+        if let Some((_, group)) = self.groups.iter().find(|(kept, _)| kept == source.raw_view()) {
             return group.clone();
         }
-        let group = self.context.create_bind_group(&self.layout, Some("tone map"), &[BindingEntry::for_buffer(0, &self.uniforms).with_range(0, Some(UNIFORM_SIZE)), BindingEntry::for_texture(1, source), BindingEntry::for_sampler(2, &self.sampler)]);
+        let group = self.context.create_cached_bind_group(&self.layout, Some("tone map"), &[BindingEntry::for_buffer(0, &self.uniforms).with_range(0, Some(UNIFORM_SIZE)), BindingEntry::for_texture(1, source), BindingEntry::for_sampler(2, &self.sampler)]);
+        self.groups.retain(|(kept, _)| is_view_alive(kept));
         if self.groups.len() >= KEPT_GROUPS {
             self.groups.remove(0);
         }
-        self.groups.push((source.handle().clone(), group.clone()));
+        self.groups.push((source.raw_view().clone(), group.clone()));
         group
     }
 

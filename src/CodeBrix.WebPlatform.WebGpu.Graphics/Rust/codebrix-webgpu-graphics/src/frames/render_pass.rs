@@ -139,12 +139,12 @@ impl<'a> RenderPass<'a> {
 
     /// Sets bind group `index` (C#: `SetBindGroup(index, group)`).
     pub fn set_bind_group(&mut self, index: u32, group: &GpuBindGroup) {
-        self.pass.set_bind_group(index, group.handle(), &[]);
+        self.pass.set_bind_group(index, group.raw(), &[]);
     }
 
     /// Sets bind group `index` with dynamic offsets (C#: `SetBindGroup(index, group, dynamicOffsets)`).
     pub fn set_bind_group_with_offsets(&mut self, index: u32, group: &GpuBindGroup, dynamic_offsets: &[u32]) {
-        self.pass.set_bind_group(index, group.handle(), dynamic_offsets);
+        self.pass.set_bind_group(index, group.raw(), dynamic_offsets);
     }
 
     /// Sets the vertex buffer of `slot` (C#: `SetVertexBuffer(slot, buffer, offset, size)`).
@@ -195,7 +195,7 @@ impl<'a> RenderPass<'a> {
     /// (C#: `DrawIndirect`). The buffer needs `INDIRECT` (`GraphicsContext::create_indirect_buffer`).
     pub fn draw_indirect(&mut self, indirect_buffer: &GpuBuffer, offset: u64) -> Result<(), GraphicsException> {
         check_indirect(indirect_buffer, offset, DrawIndirectArgs::SIZE, 1)?;
-        self.pass.draw_indirect(indirect_buffer.handle(), offset);
+        self.pass.draw_indirect(indirect_buffer.raw(), offset);
         Ok(())
     }
 
@@ -203,7 +203,7 @@ impl<'a> RenderPass<'a> {
     /// (C#: `DrawIndexedIndirect`).
     pub fn draw_indexed_indirect(&mut self, indirect_buffer: &GpuBuffer, offset: u64) -> Result<(), GraphicsException> {
         check_indirect(indirect_buffer, offset, DrawIndexedIndirectArgs::SIZE, 1)?;
-        self.pass.draw_indexed_indirect(indirect_buffer.handle(), offset);
+        self.pass.draw_indexed_indirect(indirect_buffer.raw(), offset);
         Ok(())
     }
 
@@ -211,7 +211,7 @@ impl<'a> RenderPass<'a> {
     /// `MultiDrawIndirect`; in a browser this is `count` single indirect draws).
     pub fn multi_draw_indirect(&mut self, indirect_buffer: &GpuBuffer, offset: u64, count: u32) -> Result<(), GraphicsException> {
         check_indirect(indirect_buffer, offset, DrawIndirectArgs::SIZE, count)?;
-        self.pass.multi_draw_indirect(indirect_buffer.handle(), offset, count);
+        self.pass.multi_draw_indirect(indirect_buffer.raw(), offset, count);
         Ok(())
     }
 
@@ -219,7 +219,7 @@ impl<'a> RenderPass<'a> {
     /// (C#: `MultiDrawIndexedIndirect`).
     pub fn multi_draw_indexed_indirect(&mut self, indirect_buffer: &GpuBuffer, offset: u64, count: u32) -> Result<(), GraphicsException> {
         check_indirect(indirect_buffer, offset, DrawIndexedIndirectArgs::SIZE, count)?;
-        self.pass.multi_draw_indexed_indirect(indirect_buffer.handle(), offset, count);
+        self.pass.multi_draw_indexed_indirect(indirect_buffer.raw(), offset, count);
         Ok(())
     }
 
@@ -230,7 +230,7 @@ impl<'a> RenderPass<'a> {
     /// is not checked.
     pub fn execute_bundle(&mut self, bundle: &GpuRenderBundle) {
         self.check_bundle(bundle);
-        self.pass.execute_bundles(std::iter::once(bundle.handle()));
+        self.pass.execute_bundles(std::iter::once(bundle.raw()));
     }
 
     /// Replays render bundles in order (C#: `ExecuteBundles`); each is checked as in
@@ -239,7 +239,7 @@ impl<'a> RenderPass<'a> {
         for bundle in bundles {
             self.check_bundle(bundle);
         }
-        self.pass.execute_bundles(bundles.iter().map(|bundle| bundle.handle()));
+        self.pass.execute_bundles(bundles.iter().map(|bundle| bundle.raw()));
     }
 
     fn check_bundle(&self, bundle: &GpuRenderBundle) {
@@ -295,8 +295,8 @@ impl<'a> RenderPass<'a> {
 
 fn slice(buffer: &GpuBuffer, range: BufferRange) -> wgpu::BufferSlice<'_> {
     match range.size {
-        Some(size) => buffer.handle().slice(range.offset..range.offset + size),
-        None => buffer.handle().slice(range.offset..),
+        Some(size) => buffer.raw().slice(range.offset..range.offset + size),
+        None => buffer.raw().slice(range.offset..),
     }
 }
 

@@ -213,7 +213,8 @@ In the frontend's Rust:
 
     use codebrix_webgpu::{set_page_gpu_options, use_gpu, CanvasClock,
                           CanvasFrame, CanvasLayers, CanvasRenderer,
-                          CanvasTarget, GpuContext, PageGpuOptions,
+                          CanvasTarget, GpuContext, GpuOwned,
+                          HiddenPage, PageGpuOptions,
                           RendererHandle, WebGpuBoundary, WebGpuCanvas,
                           WebGpuUnavailable};
     use codebrix_webgpu::{CanvasInput, KeyClaims, ModifierKeys,
@@ -576,6 +577,9 @@ GETTING A DEVICE, AND THE "NOT AVAILABLE" MESSAGE.
         SHARES a device the application already has.
     context.instance() / adapter() / device() / queue() / adapter_info()
         Clone a GpuContext to share it (the clones are the same device).
+    context.destroy()
+        Destroys the device and frees everything it holds on the graphics
+        card, at once; every context of that device is then lost.
         In a browser adapter_info() says little: Chrome gives no description
         on purpose; device_type "Other" means "not a fallback adapter".
     GpuUnavailable::TITLE  "WebGPU is not available in this browser"
@@ -613,6 +617,12 @@ A PART OF THE PAGE ONLY WHERE WEBGPU WORKS: WebGpuBoundary.
                 ..PageGpuOptions::default() }));
         Options set after the page has asked are used only if it has to ask
         again (after a lost device).
+    WebGpuBoundary { when_page_hides: HiddenPage::ReleaseDevice, .. }
+        Lets the page's device, and all it holds on the graphics card, go
+        when the visitor follows a link to another page and the browser
+        keeps this one for its Back button. The default keeps the device.
+        Read THE MEMORY ON THE GRAPHICS CARD, AND LETTING IT GO below before
+        you build a site with more than one page that draws.
 
 WebGPU'S ERRORS: ONE HANDLER PER DEVICE, ANY NUMBER OF READERS.
     WebGPU allows ONE uncaptured-error handler and ONE device-lost callback
@@ -637,6 +647,165 @@ WebGPU'S ERRORS: ONE HANDLER PER DEVICE, ANY NUMBER OF READERS.
     subscription of this kind. NEVER call device.on_uncaptured_error or
     set_device_lost_callback yourself: that takes the errors from every
     subscription.
+
+THE MEMORY ON THE GRAPHICS CARD, AND LETTING IT GO.
+    THE PROBLEM, IF YOU HAVE NEVER MET IT. A scene holds memory on the
+    graphics card - textures, shadow maps, canvas buffers - often hundreds
+    of MB, and a card has a few GB for everything the visitor has open. In a
+    browser nothing takes it back by itself at the right moment:
+      * the browser's garbage collector sees a small JavaScript object, not
+        the 64 MB on the card behind it, so it is in no hurry;
+      * a page the visitor has left is often NOT taken down (below);
+      * even what is destroyed is given back only when the device next does
+        something, and after a scene's last frame nothing does.
+    The page works on your machine, and on a visitor's with a small card the
+    fourth scene crawls or its device is lost. There are two cases, and both
+    are taken care of by the crates if you do what is said here.
+
+    1. THE VISITOR LEAVES THE PAGE BY A FULL PAGE LOAD (a plain link, a
+    typed address). The browser keeps the last few pages WHOLE, so that its
+    Back button shows them at once (the back/forward cache): each with its
+    device and everything on the card. A visitor who opens one page with a
+    scene after the other fills the card with scenes nobody sees.
+        WebGpuBoundary { when_page_hides: HiddenPage::ReleaseDevice, Scenes {} }
+        HiddenPage::KeepDevice (the default)
+            The device stays with the kept page, as it always did. Back
+            shows the page exactly as it was left, still running.
+        HiddenPage::ReleaseDevice
+            When the page is hidden for good (the browser's `pagehide`) the
+            device is destroyed and its memory is free at once. If the page
+            comes back, the boundary asks for a new device and makes its
+            content ANEW: the components inside start from their first state.
+            What the page keeps OUTSIDE the boundary - signals, the route,
+            the scroll position, fetched bytes - is as it was.
+        HiddenPage::ReleaseDeviceAndReload
+            The same, but a page that comes back is loaded again. The
+            fallback for content that cannot be made anew by itself.
+    SWITCH IT ON (ReleaseDevice) on every page whose scene holds more than a
+    few MB, when the site has more than one such page or links that leave
+    it. Leave it off where Back must show the scene in the very state it was
+    left in (a game in the middle of a move) and the scene is small.
+    WHAT THE CONTENT MUST STAND, for ReleaseDevice: everything made with the
+    device lives INSIDE the boundary (use_hook in its components, the layers,
+    the renderers). A GpuContext, GraphicsContext, Model or texture kept
+    above it - in a static, a global signal, a context provider of the
+    root - belongs to the old device after Back: move it inside, or use
+    ReleaseDeviceAndReload. To give a visitor the same view after Back, keep
+    the plain VALUES (the camera's yaw, the chosen scene) in a signal above
+    the boundary and start from them.
+    THE PAGE HAS ONE DEVICE, so the choice is the page's: of the wishes of
+    its boundaries the one last in the list above wins, and every boundary's
+    content is made anew. A device of your own (GpuContext::request,
+    GraphicsContext::create) is not the page's: destroy it when you are done
+    with it (context.destroy(), graphics.gpu_context().destroy()). A page that is only in the background (another
+    tab in front) is not hidden in this sense and keeps its device.
+    LINKS. A plain link, `a { href: "/other" }`, loads a new PAGE: the
+    WebAssembly starts again, a new device is asked for, and the old page is
+    kept - the case above. A link of the application's router stays INSIDE
+    the page: the page's device goes on, nothing is loaded again, and only
+    the scene goes - the case below. Prefer the router between scenes of one
+    application; a link to another application of the site is always a full
+    page load.
+
+    2. A SCENE GOES AND THE PAGE STAYS (a route, a tab, a closed dialog).
+    DROP WHAT DREW IT, and its memory is freed about a tenth of a second
+    later. That is all: call nothing, set no timer, submit no empty work.
+    When the component with the WebGpuCanvas goes, Dioxus drops its hooks -
+    the layers, and with them the renderers and what they hold - and the
+    canvas gives up its drawing buffers.
+        * It must really be dropped: a renderer, a model, a GraphicsContext
+          (it keeps the default environment) or a clone of a RendererHandle
+          still held by a static, a signal above the scene or a running task
+          stays, with its memory. Keep the BYTES of a model for the next
+          visit, not the Model.
+        * On a canvas that stays, take the layer out (layers.remove(&layer))
+          AND drop your own handle of it.
+        * What still uses a thing holds it: a texture you drop goes when the
+          material, bind group, render target or bundle made with it goes.
+        * A plain `wgpu` object frees nothing when it is dropped. The
+          graphics crate's GpuTexture, GpuBuffer, Model, EnvironmentMap,
+          render targets and renderers, and everything the animation crate
+          keeps, free their memory; but once you have asked one for its
+          `wgpu` object (texture.handle(), texture.view(), buffer.handle(),
+          bind_group.handle(), an environment's views), you may be keeping
+          that, so its memory is left to the browser's garbage collector as
+          before. Hand the crate's own type on instead
+          (BindingEntry::for_texture(1, &texture), texture.as_render_target(),
+          a material's texture), or call destroy() when nothing draws with it
+          any more.
+        * What you make with `wgpu` yourself: wrap it.
+              let picture = GpuOwned::new(device.create_texture(&descriptor));
+          GpuOwned<wgpu::Texture | wgpu::Buffer | wgpu::QuerySet> is used
+          like the object itself, clones share it, and the last one dropped
+          frees it. Keep it beside the views and bind groups made from it:
+          those do not hold it. picture.destroy() frees at once;
+          picture.leave_to_browser() gives up the freeing.
+        * Submit commands in the task that recorded them (every frame of the
+          canvas host is). A command buffer kept for later may name something
+          dropped and freed meanwhile, and WebGPU then refuses it.
+    One big scene after another in one page: leave the first out of the page
+    (render nothing in its place) for a moment before the second is made, or
+    both are on the card while they change over.
+
+    MEASURING IT. Trust the card's own counter, not the browser's heap: the
+    heap does not show it. On Linux with an AMD card it is
+        /sys/bus/pci/devices/<card>/mem_info_vram_used      (bytes)
+    (other vendors have their own tools; on Windows the Task Manager shows
+    the "Dedicated GPU memory" of the browser's GPU process). Read it a few
+    times a second with one browser open and: (a) load a page with a scene
+    five times over by its address: the highest value must not climb; (b)
+    enter and leave a scene in the page: within a second the value must be
+    back near where it was, and not climb over several visits. Compare each
+    with the page before any scene (a browser's own share is some 60 to 100
+    MB). To tell what is HELD from what only waits for the collector, start
+    Chrome with --js-flags=--expose-gc and call gc(): what stays is held. The
+    GraphicsDemo sample has a page that does all this by itself:
+    /graphics/?scene=letting-go&measure=loads, =back, =inside and =canvas
+    (frontends/graphics/src/letting_go_scene.rs); the sample's
+    MAINTAINER-README, THE MEMORY ON THE CARD, says how to run it.
+
+    WITH A RELEASE OF THESE PACKAGES THAT HAS NO `when_page_hides` YET, an
+    application does the most important part itself, with one small component
+    put once inside each WebGpuBoundary (web-sys features Location,
+    PageTransitionEvent, Window; wasm-bindgen as web_sys::wasm_bindgen):
+        #[component]
+        fn LetTheCardGo() -> Element {
+            let gpu = use_gpu();
+            let hidden = gpu.clone();
+            use_hook(move || {
+                let Some(window) = web_sys::window() else { return };
+                // The page is left: its device goes, and the memory with it.
+                let hide = Closure::<dyn FnMut()>::new(move || hidden.device().destroy());
+                let _ = window.add_event_listener_with_callback("pagehide", hide.as_ref().unchecked_ref());
+                hide.forget();
+                // A page shown again from the browser's keeping has no device: load it again.
+                let show = Closure::<dyn FnMut(PageTransitionEvent)>::new(|event: PageTransitionEvent| {
+                    if let (true, Some(window)) = (event.persisted(), web_sys::window()) {
+                        let _ = window.location().reload();
+                    }
+                });
+                let _ = window.add_event_listener_with_callback("pageshow", show.as_ref().unchecked_ref());
+                show.forget();
+            });
+            // A scene has gone: the device gives back what was destroyed only when it is used.
+            use_drop(move || {
+                spawn_forever(async move {
+                    for wait in [250, 1500] {
+                        codebrix_webplatform::browser::sleep_ms(wait).await;
+                        gpu.queue().submit(std::iter::empty());
+                    }
+                });
+            });
+            rsx! {}
+        }
+    There, what a renderer holds inside it still waits for the garbage
+    collector after a scene has gone; call destroy() yourself on the
+    textures and buffers you made.
+    AN APPLICATION THAT HAS SUCH A COMPONENT may keep it with a release that
+    has the option: with the option off nothing changes; with it on both let
+    the same device go (destroying it twice does no harm) and the
+    component's reload comes first when the page is shown again. To switch
+    over, set when_page_hides and delete the component in one change.
 
 THE CANVAS HOST.
     WebGpuCanvas { context, layers, clock, clear_color, transparent,
@@ -1729,7 +1898,11 @@ for line, by these rules:
       SpriteBatch.Draw(AnimatedTexture, ..) -> draw_animated /
       draw_animated_rotated.
     * IDisposable IS Drop: a resource is released when it is dropped; there
-      is no Dispose call.
+      is no Dispose call. Its memory on the graphics card is freed soon after
+      the resource and everything made with it (a bind group, a material, a
+      render target, a render bundle) have gone - except after handle() or
+      view() handed out its `wgpu` object (THE MEMORY ON THE GRAPHICS CARD,
+      AND LETTING IT GO).
     * "unmanaged T" IS `bytemuck::Pod`: buffers take plain values
       (`codebrix_webgpu_graphics::bytemuck` is re-exported; glam's types are
       Pod).
@@ -1843,7 +2016,10 @@ RESOURCES (the context's factories).
         wrap_pipeline_layout / wrap_render_pipeline(p, formats, depth,
         samples, ..) / wrap_compute_pipeline / wrap_query_set /
         wrap_render_bundle            wgpu objects made elsewhere (C# Wrap*)
-    Every type has handle() for its wgpu object.
+    Every type has handle() for its wgpu object. For a buffer, a texture (and
+    its view()), a bind group and a render bundle, calling it leaves the
+    memory to the browser's garbage collector: you may be keeping the
+    object. destroy() on a buffer, texture or query set frees it at once.
     MAPPING (C# GpuBuffer.Mapping): ctx.create_mapped_buffer(size, usage, ..)
         (mapped from the start), buffer.map_async(MapMode::Read, 0, None)
         .await, buffer.read_mapped(&mut values, offset) /
@@ -6344,6 +6520,22 @@ COMMON PITFALLS TO AVOID
       coordinates), as in a browser. Set shape.source =
       svg.natural_source() (SVG DOCUMENTS, THE DOCUMENT'S BOX AND WHAT IS
       DRAWN); svg.declares_size() tells the two kinds of document apart.
+    * A site with several pages that draw, joined by plain links, and
+      `when_page_hides` left out. The browser keeps the pages that were left,
+      each with its device: the card fills up, and the fourth or fifth page
+      crawls or loses its device. Set HiddenPage::ReleaseDevice.
+    * Keeping a GpuContext, a GraphicsContext, a Model or a texture in a
+      static or in a signal above the boundary. It keeps its memory on the
+      card after the scene has gone, and belongs to a destroyed device when
+      a released page comes back. Keep the bytes and the plain values; make
+      GPU things inside the boundary.
+    * Asking a GpuTexture for its view() (or handle()) where the texture
+      itself is taken: BindingEntry::for_texture(1, &texture) instead of
+      for_texture_view(1, texture.view()), texture.as_render_target()
+      instead of a RenderTargetView of the view. After view() the memory
+      waits for the browser's garbage collector.
+    * Empty submissions or timers of your own after a scene has gone, to make
+      the browser give memory back. The crates do it; drop the scene.
     * Calling set_page_gpu_options() inside a component below the first
       WebGpuBoundary, or after it has appeared. The page has asked by then;
       call it at the top of the root component (use_hook).
@@ -6664,6 +6856,9 @@ QUICK REFERENCE CARD
     WebGpuBoundary { Content {} }             // Content only where WebGPU works
     WebGpuBoundary { fallback: |_| rsx!{..}, Content {} }  // else the fallback
     use_gpu()                                 // inside it: the GpuContext
+    WebGpuBoundary { when_page_hides: HiddenPage::ReleaseDevice, Content {} }
+                                              // the card is free when the page is left
+    GpuOwned::new(device.create_texture(..))  // freed with its last holder
     set_page_gpu_options(PageGpuOptions{..})  // once, in the root component
     CanvasLayers::new(vec![bottom, top])      // push/insert/remove live
     CanvasClock::new()                        // pause/resume/set_speed/seek

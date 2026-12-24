@@ -12,6 +12,8 @@ use crate::clock::CanvasClock;
 use crate::context::GpuContext;
 use crate::drag::DragTracker;
 use crate::frame_loop::FrameLoop;
+#[cfg(target_arch = "wasm32")]
+use crate::gpu_memory::nudge_devices;
 use crate::idle::{IdleWatch, Shown};
 use crate::input::{keeps_from_page, modifier_keys, pointer_button, pointer_buttons, pointer_kind, wheel_in_pixels, CanvasInput, ModifierKeys, PointerButton};
 use crate::layers::{CanvasLayers, LayerState};
@@ -454,7 +456,9 @@ impl Host {
         if let Some(frame_loop) = self.frame_loop.take() {
             frame_loop.stop();
         }
-        self.canvas = None;
+        if let Some(canvas) = self.canvas.take() {
+            let_canvas_go(&canvas);
+        }
         self.layers = None;
         self.drag.clear();
         self.taps.clear();
@@ -466,6 +470,29 @@ impl Host {
 fn canvas_surface(context: &GpuContext, canvas: &web_sys::HtmlCanvasElement) -> Result<wgpu::Surface<'static>, String> {
     context.instance().create_surface(wgpu::SurfaceTarget::Canvas(canvas.clone())).map_err(|error| error.to_string())
 }
+
+/// Gives back what a canvas that is no longer drawn holds on the graphics card: its drawing buffers
+/// (several, each the size of the surface). The browser frees them only with the canvas ELEMENT, and an
+/// element that has left the page can be held for long by whoever made it; so the canvas's WebGPU
+/// context is unconfigured, and the canvas made as small as it can be. `wgpu` has no call for it (it
+/// does nothing when a surface is dropped), hence the context's own `unconfigure`, called by name.
+#[cfg(target_arch = "wasm32")]
+fn let_canvas_go(canvas: &web_sys::HtmlCanvasElement) {
+    use web_sys::js_sys::{Function, Reflect};
+    // The canvas has a context of this kind already: the browser hands that one out again.
+    if let Ok(Some(context)) = canvas.get_context("webgpu") {
+        if let Some(unconfigure) = Reflect::get(&context, &"unconfigure".into()).ok().and_then(|call| call.dyn_into::<Function>().ok()) {
+            let _ = unconfigure.call0(&context);
+        }
+    }
+    canvas.set_width(1);
+    canvas.set_height(1);
+    nudge_devices();
+}
+
+/// Outside a browser build there is no canvas (as for its surface, below).
+#[cfg(not(target_arch = "wasm32"))]
+fn let_canvas_go(_canvas: &web_sys::HtmlCanvasElement) {}
 
 /// Outside a browser build there is no canvas surface (the crate still compiles for the host, so
 /// that its unit tests run there).
@@ -556,6 +583,10 @@ impl Presenter {
     }
 
     fn frame(&mut self, time_ms: f64) {
+        // A page that is shown again after its device was destroyed: this canvas is about to go.
+        if self.context.is_destroyed() {
+            return;
+        }
         let Some((surface, pixel_ratio, (css_width, css_height))) = self.wanted_size() else {
             return;
         };

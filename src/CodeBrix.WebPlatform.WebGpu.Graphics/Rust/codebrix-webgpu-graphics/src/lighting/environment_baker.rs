@@ -16,6 +16,7 @@ use crate::common::Color4;
 use crate::context::{GraphicsContext, GraphicsException, Texture2DOptions};
 use crate::frames::{DrawOptions, GraphicsFrame};
 use crate::internal::half::f32_to_f16_bits;
+use crate::internal::held_memory::HeldTexture;
 use crate::lighting::{EnvironmentMap, EnvironmentOptions, FloatImage, ProceduralSkyOptions};
 use crate::pipelines::{ColorTargetOptions, GpuRenderPipeline};
 use crate::presentation::RenderTargetView;
@@ -191,7 +192,7 @@ pub(crate) struct EnvironmentCache {
     sky: Option<BakerStage>,
     irradiance: Option<BakerStage>,
     prefilter: Option<(BakerStage, GpuSampler)>,
-    pub(crate) brdf_lut: Option<(wgpu::Texture, wgpu::TextureView)>,
+    pub(crate) brdf_lut: Option<HeldTexture>,
     pub(crate) default_environment: Option<EnvironmentMap>,
 }
 
@@ -253,7 +254,7 @@ impl EnvironmentCache {
     }
 
     /// The BRDF LUT, rendered on first use (C#: `BrdfLut`).
-    pub(crate) fn brdf_lut(&mut self, context: &GraphicsContext) -> Result<(wgpu::Texture, wgpu::TextureView), GraphicsException> {
+    pub(crate) fn brdf_lut(&mut self, context: &GraphicsContext) -> Result<HeldTexture, GraphicsException> {
         if let Some(lut) = &self.brdf_lut {
             return Ok(lut.clone());
         }
@@ -274,9 +275,9 @@ impl EnvironmentCache {
             pass.draw(3, DrawOptions::default());
         }
         frame.submit()?;
-        let parts = (lut.handle().clone(), lut.view().clone());
-        self.brdf_lut = Some(parts.clone());
-        Ok(parts)
+        let held = lut.held().clone();
+        self.brdf_lut = Some(held.clone());
+        Ok(held)
     }
 
     /// The three cube maps from a radiance source (C#: `Build`).
@@ -317,7 +318,7 @@ impl EnvironmentCache {
         let mut frame = context.begin_frame();
         let mut slot = 6u64;
         let source_level = log2(sizes.cube) - log2(sizes.irradiance_source);
-        let array_view = radiance.handle().create_view(&wgpu::TextureViewDescriptor { label: Some("environment radiance array"), dimension: Some(wgpu::TextureViewDimension::D2Array), array_layer_count: Some(6), ..wgpu::TextureViewDescriptor::default() });
+        let array_view = radiance.raw().create_view(&wgpu::TextureViewDescriptor { label: Some("environment radiance array"), dimension: Some(wgpu::TextureViewDimension::D2Array), array_layer_count: Some(6), ..wgpu::TextureViewDescriptor::default() });
         let stage = self.irradiance.as_ref().expect("made by ensure_filters");
         let irradiance_group = context.create_bind_group(&stage.layout, Some("environment irradiance"), &[BindingEntry::for_buffer(0, &uniforms).with_range(0, Some(BAKE_SIZE)), BindingEntry::for_texture_view(1, &array_view)]);
         for face in 0..6u32 {
@@ -325,7 +326,7 @@ impl EnvironmentCache {
             draw(&mut frame, &stage.pipeline, &irradiance_group, &uniforms, slot, &data, &irradiance, 0, face, sizes.irradiance)?;
             slot += 1;
         }
-        let cube_view = radiance.create_cube_view(Some("environment radiance cube"))?;
+        let cube_view = radiance.raw().create_view(&wgpu::TextureViewDescriptor { label: Some("environment radiance cube"), dimension: Some(wgpu::TextureViewDimension::Cube), array_layer_count: Some(6), ..wgpu::TextureViewDescriptor::default() });
         let (stage, sampler) = self.prefilter.as_ref().expect("made by ensure_filters");
         let prefilter_group = context.create_bind_group(&stage.layout, Some("environment prefilter"), &[BindingEntry::for_buffer(0, &uniforms).with_range(0, Some(BAKE_SIZE)), BindingEntry::for_texture_view(1, &cube_view), BindingEntry::for_sampler(2, sampler)]);
         let last_level = (radiance.mip_level_count() - 1) as f32;
@@ -340,7 +341,7 @@ impl EnvironmentCache {
             }
         }
         frame.submit()?;
-        Ok(EnvironmentMap::new(label, radiance.handle().clone(), irradiance.handle().clone(), prefiltered.handle().clone(), procedural))
+        Ok(EnvironmentMap::new(label, radiance.held(), irradiance.held(), prefiltered.held(), procedural))
     }
 
     fn ensure_filters(&mut self, context: &GraphicsContext) -> Result<(), GraphicsException> {
@@ -373,7 +374,7 @@ fn bake_pipeline(context: &GraphicsContext, wgsl: &str, label: &str, layout: &Gp
 #[allow(clippy::too_many_arguments)]
 fn draw(frame: &mut GraphicsFrame<'_>, pipeline: &GpuRenderPipeline, group: &GpuBindGroup, uniforms: &GpuBuffer, slot: u64, data: &BakeUniforms, target: &GpuTexture, level: u32, face: u32, size: u32) -> Result<(), GraphicsException> {
     uniforms.write_value(data, slot * SLOT_SIZE)?;
-    let view = target.handle().create_view(&wgpu::TextureViewDescriptor {
+    let view = target.raw().create_view(&wgpu::TextureViewDescriptor {
         label: Some("environment face"),
         dimension: Some(wgpu::TextureViewDimension::D2),
         base_mip_level: level,

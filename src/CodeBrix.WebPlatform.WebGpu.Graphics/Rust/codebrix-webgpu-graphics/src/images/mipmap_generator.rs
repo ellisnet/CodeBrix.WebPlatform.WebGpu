@@ -45,7 +45,7 @@ impl MipmapGenerator {
         };
         let mut frame = context.begin_frame();
         let level_view = |level: u32, layer: u32| {
-            texture.handle().create_view(&wgpu::TextureViewDescriptor {
+            texture.raw().create_view(&wgpu::TextureViewDescriptor {
                 label: Some("mip level"),
                 dimension: Some(wgpu::TextureViewDimension::D2),
                 base_mip_level: level,

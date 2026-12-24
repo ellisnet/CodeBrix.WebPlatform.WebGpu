@@ -38,8 +38,9 @@ wgpu = { version = "=30.0.2", default-features = false, features = ["std", "webg
 glam = { version = "=0.34.3", features = ["bytemuck"] }
 # The browser bindings: the canvas element, its style (touch-action), the window's animation
 # frames and device pixel ratio, pointer capture, focus, the console for surface errors, and the
-# pointer events' own movement values and the document's pointer-lock element.
-web-sys = { version = "=0.3.107", features = ["console", "CssStyleDeclaration", "Document", "Element", "HtmlCanvasElement", "HtmlElement", "MouseEvent", "PointerEvent", "Window"] }
+# pointer events' own movement values and the document's pointer-lock element; the page being hidden
+# and shown (the device let go while the browser keeps a page), and its address, to load it again.
+web-sys = { version = "=0.3.107", features = ["console", "CssStyleDeclaration", "Document", "Element", "Event", "EventTarget", "HtmlCanvasElement", "HtmlElement", "Location", "MouseEvent", "PageTransitionEvent", "PointerEvent", "Window"] }
 wasm-bindgen = "=0.2.130"
 # PNG files (decode_png): the crate set's version, its default features (none). Only the decoder is
 # used; the encoder is compiled in only for the crate's own tests (they make their PNG files with

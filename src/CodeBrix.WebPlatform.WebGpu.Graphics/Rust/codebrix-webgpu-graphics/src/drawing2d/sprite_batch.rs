@@ -12,6 +12,7 @@ use crate::drawing2d::sprite_builder::{RunTexture, SpriteBuilder};
 use crate::drawing2d::SpriteVertex;
 use crate::frames::{BufferRange, DrawIndexedOptions, RenderPass};
 use crate::images::AnimatedTexture;
+use crate::internal::held_memory::is_view_alive;
 use crate::pipelines::{BlendPreset, ColorTargetOptions, DepthOptions, DepthPreset, GpuRenderPipeline, VertexLayoutOptions};
 use crate::presentation::TargetFormats;
 use crate::resources::{BindingEntry, BindingLayoutEntry, GpuBindGroup, GpuBindGroupLayout, GpuBuffer, GpuSampler, GpuShader, GpuTexture, SamplerDescription};
@@ -369,11 +370,11 @@ impl SpriteBatch {
         Ok(())
     }
 
-    /// Forgets the batch's cached bind groups of a texture (C#: `Forget`): call it when a texture
-    /// the batch drew is dropped, to let it go sooner.
+    /// Forgets the batch's cached bind groups of a texture (C#: `Forget`). Not needed to free a
+    /// texture: the batch does not hold what it has drawn, a dropped texture's memory goes at once.
     pub fn forget(&mut self, texture: &GpuTexture) {
         for nearest in [false, true] {
-            self.texture_groups.remove(&(texture.view().clone(), nearest));
+            self.texture_groups.remove(&(texture.raw_view().clone(), nearest));
         }
     }
 
@@ -460,8 +461,8 @@ impl SpriteBatch {
         let key = match texture {
             RunTexture::Texture(key) => key.clone(),
             RunTexture::White => {
-                let (texture, view) = self.context.white_texture();
-                TextureKey { texture, view }
+                let white = self.context.white_texture();
+                TextureKey { texture: white.raw().clone(), view: white.raw_view().clone() }
             }
         };
         let nearest = self.use_nearest_filtering;
@@ -470,7 +471,9 @@ impl SpriteBatch {
             return group.clone();
         }
         let sampler = if nearest { &self.nearest_sampler } else { &self.linear_sampler };
-        let group = self.context.create_bind_group(&self.texture_layout, Some("sprite texture"), &[BindingEntry::for_texture_view(0, &key.view), BindingEntry::for_sampler(1, sampler)]);
+        let group = self.context.create_cached_bind_group(&self.texture_layout, Some("sprite texture"), &[BindingEntry::for_texture_view(0, &key.view), BindingEntry::for_sampler(1, sampler)]);
+        // The groups of textures the application has dropped go: nobody can draw with those any more.
+        self.texture_groups.retain(|(view, _), _| is_view_alive(view));
         self.texture_groups.insert(cache_key, group.clone());
         group
     }
@@ -486,7 +489,7 @@ impl GraphicsContext {
 
 /// The batch's key of a texture.
 fn key(texture: &GpuTexture) -> TextureKey {
-    TextureKey { texture: texture.handle().clone(), view: texture.view().clone() }
+    TextureKey { texture: texture.raw().clone(), view: texture.raw_view().clone() }
 }
 
 /// A texture's size in texels.

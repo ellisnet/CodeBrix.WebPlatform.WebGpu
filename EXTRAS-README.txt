@@ -88,8 +88,10 @@ It has two named frontend applications:
     (lit primitives under an orbit camera driven by drag, wheel and touch),
     "Skinned model", "Morph targets", "More" (a panorama made in code, a
     render bundle, particles moved by a compute pass and drawn by an
-    indirect draw, two animated textures, GPU timer results) and "On the
-    page" (models drawn on a transparent canvas over the page), and a row of
+    indirect draw, two animated textures, GPU timer results), "On the
+    page" (models drawn on a transparent canvas over the page) and "Letting
+    go" (a scene with a known amount of graphics memory, to see that it
+    comes back when the scene or its page is left), and a row of
     feature demos - lights, shadows, culling, translucency, glow and bloom,
     particles, picking and labels, anti-aliasing, level of detail, a water
     pond over a glass mosaic floor and a water lake - with a frame-timings

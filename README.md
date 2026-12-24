@@ -126,6 +126,8 @@ fn HeroAnimation() -> Element {
 }
 ```
 
+A scene that leaves the page gives its graphics memory back. A page the visitor leaves by a link is kept by the browser for its Back button, with everything it holds on the graphics card, unless its boundary lets it go: `WebGpuBoundary { when_page_hides: HiddenPage::ReleaseDevice, HeroAnimation {} }`. If the visitor comes back, the boundary makes its content anew.
+
 ### Animate 2D shapes on the canvas
 
 The build program registers the Animation package (`AnimationCrates.Register();`, which registers the WebGpu package's crates first), and the frontend names `codebrix-webgpu-animation` in its `Cargo.toml`:

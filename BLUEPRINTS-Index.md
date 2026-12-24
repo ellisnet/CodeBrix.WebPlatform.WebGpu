@@ -151,6 +151,7 @@ here show them only as far as GraphicsDemo uses them.
 - [Add and remove a layer while the canvas runs](BLUEPRINTS-GpuSetupAndSurfaces.md#add-and-remove-a-layer-while-the-canvas-runs)
 - [Write a layer that draws nothing and only watches input and frames](BLUEPRINTS-GpuSetupAndSurfaces.md#write-a-layer-that-draws-nothing-and-only-watches-input-and-frames)
 - [Switch between several GPU scenes with buttons and a query parameter](BLUEPRINTS-GpuSetupAndSurfaces.md#switch-between-several-gpu-scenes-with-buttons-and-a-query-parameter)
+- [Leave a scene and get its graphics memory back](BLUEPRINTS-GpuSetupAndSurfaces.md#leave-a-scene-and-get-its-graphics-memory-back)
 - [Reuse one scene component for two variants with a kind enum](BLUEPRINTS-GpuSetupAndSurfaces.md#reuse-one-scene-component-for-two-variants-with-a-kind-enum)
 - [Show a second canvas of the same scene with some settings held](BLUEPRINTS-GpuSetupAndSurfaces.md#show-a-second-canvas-of-the-same-scene-with-some-settings-held)
 - [Seek the clock and change its speed from buttons](BLUEPRINTS-GpuSetupAndSurfaces.md#seek-the-clock-and-change-its-speed-from-buttons)

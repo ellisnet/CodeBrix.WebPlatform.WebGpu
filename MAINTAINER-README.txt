@@ -396,6 +396,9 @@ with its sha256 and no package checksum; the entries are in path order with
 one time stamp. The tests that need vendored crates are SKIPPED, with the
 reason, when there is no Rust/vendor; the tests that compare with the source
 find the repository from their own source file's folder.
+GpuMemoryOwnershipTests reads the sources of the three crates and finds every
+texture, buffer or query set that is made without an owner that frees it
+(GPU MEMORY IS GIVEN BACK, below).
 
 THE REAL-MATERIALIZE TESTS (WebGpu.Tests, folder Materialize/) run the
 platform's own PlatformFrontend.MaterializeAsync, as a build program does,
@@ -438,7 +441,9 @@ collection (MaterializedFrontend); the tests then check:
     and modifiers, a layer claiming keys through a KeyClaims set it changes
     at run time (one with the browser's shortcuts kept, one without), the
     moves' browser movement under pointer lock, a cancelled pointer, the
-    frame's animation-frame timestamp, in a marked block the text facility - a font, its metrics and
+    frame's animation-frame timestamp, in a marked block letting graphics
+    memory go - a boundary's when_page_hides, GpuOwned, GpuContext::destroy -,
+    in a marked block the text facility - a font, its metrics and
     character map, shaping, measuring, outlines, rasterising, a glyph atlas
     laying text out into quads, its texture made and its dirty region
     uploaded, a paragraph wrapped, aligned, limited and shrunk to fit and
@@ -686,7 +691,12 @@ matrix first; the camera module projects into depth 0..1), and the queues
 of the shared error handler (every subscriber sees every error in order,
 taking from one leaves the others', a late subscriber sees only later
 errors, a dropped subscription ends, the capacity and its count, the shared
-lost reason). The installation itself (once per device, through a registry
+lost reason), FREEING WHAT IS DROPPED (gpu_memory.rs, with a stand-in
+resource that counts: freed once, not before the list is worked off, by the
+last holder only, not after destroy or when left to the browser), and WHAT A
+PAGE DOES WHEN IT IS HIDDEN AND SHOWN (page_life.rs: nothing by default, the
+device released and the content made anew once, the reload, the strongest
+wish of several boundaries, a wish that outlives the last of them). The installation itself (once per device, through a registry
 of the page's devices) needs a device and is proved in the browser (the
 "Sprites" scene's check). THE TEXT FACILITY (src/text/tests.rs with the
 test fonts; src/text/tests_atlas.rs with none): reading a font and its
@@ -726,6 +736,8 @@ factories' usage rules, texture formats, the full mip chain length and the CPU
 box filter, sampler presets, binding-layout entries and their `with_*`
 changes, the blend/depth/cull presets, vertex layouts (offsets, locations,
 strides), the one-shot future behind async readback, the shader diagnostics, and
+who holds a texture's or a buffer's memory (internal/held_memory.rs, with a
+stand-in resource: what is made from it keeps it, knowing it does not),
 the remaining parts (the animated texture's frame index in every loop mode, its durations,
 storage choice and premultiply; texture regions and the 256-byte row packing;
 the indirect, clear and query-set checks; the GPU timer's milliseconds; the
@@ -1360,6 +1372,38 @@ it is in AGENT-README.txt.
     warns, and the build refuses with the exact `cargo update --offline -p
     <crate>` command to run. The consumer's side of this is a pitfall in
     AGENT-README.
+  - GPU MEMORY IS GIVEN BACK (src/gpu_memory.rs). `wgpu`'s web backend does
+    nothing when an object is dropped, and WebGPU frees the memory of a
+    dropped object only when the browser's garbage collector finds it. So
+    every texture, buffer and query set the three crates make is a GpuOwned
+    (or, in the graphics crate, held by one: THE GRAPHICS CRATE, WHO HOLDS
+    THE MEMORY): its last holder's drop puts it on ONE list of the page,
+    which is worked off FREE_AFTER_MS later - never at once, because a frame
+    recorded with it may not be submitted yet. After the destroy() calls each
+    device gets an EMPTY SUBMISSION, and one more when its work is done: a
+    browser gives destroyed memory back only when the device next does
+    something (measured in Chrome: a destroyed texture on an idle device
+    stays; with one empty submission it is gone within a third of a second).
+    ANYTHING NEW THAT MAKES A TEXTURE, BUFFER OR QUERY SET WRAPS IT, and is
+    kept beside its views and bind groups, which do not hold it. Outside a
+    browser (a native program drawing with the crates) wgpu frees a resource
+    with its last handle, and GpuOwned does nothing of its own.
+  - A CANVAS THAT GOES (canvas.rs, let_canvas_go): its WebGPU context is
+    unconfigured and the element made 1 x 1, so that its drawing buffers go
+    although the element may be held for longer: Dioxus's interpreter
+    (dioxus-interpreter-js, a third party's crate) keeps a removed node in
+    its list of nodes until the node's number is used again. wgpu has no call
+    for `unconfigure`; it is called by name through js_sys (no JavaScript of
+    ours).
+  - THE PAGE'S DEVICE WHEN THE PAGE IS HIDDEN (src/page_life.rs, and the
+    boundary's option when_page_hides). OPT-IN: the default keeps the device
+    and installs no listener at all. With a wish for the release, `pagehide`
+    destroys the page's device (GpuContext::destroy marks the context lost at
+    once; the browser's callback comes later), and `pageshow` with
+    `persisted` raises every boundary's count, which unmounts its content and
+    asks the page's one request again (its answer is stale: the context is
+    lost). The pure half (PageLife) is tested on the host; the rest is proved
+    in a browser (the sample's "Letting go" scene).
   - NO BACKEND CODE: nothing in it talks to the application's backend (no
     reqwest, no fetch); that is the platform's shared crate's job.
   - NO STYLESHEET: no CSS class names inside it; the application passes its
@@ -1464,9 +1508,25 @@ not run cargo in its folder). In addition:
     or geometry key, so that the batching is unit-tested on the host. Their
     begin takes the RenderPass and end takes it again (Rust's borrows); each
     starts its buffers over when RenderPass::frame_id changes. Buffers that
-    grow are replaced at once: dropping a wgpu object in the browser does not
-    destroy it (the web backend's Drop does nothing), so work already
-    recorded in the frame stays valid.
+    grow are replaced at once: what is dropped is destroyed only a moment
+    later (GPU MEMORY IS GIVEN BACK, above), so work already recorded in the
+    frame stays valid.
+  - WHO HOLDS THE MEMORY (src/internal/held_memory.rs). An application may
+    drop a GpuTexture or a GpuBuffer that a bind group, material, render
+    target or render bundle still uses (C# code does, and WebGPU allows it).
+    So each of those keeps a claim (Hold) on the memory of what it was made
+    with, found by the plain `wgpu` view or buffer in a registry of the
+    page's (BindingEntry and RenderTargetView::new take plain `wgpu` objects,
+    and stay as they are); the last claim frees. A `wgpu` OBJECT HANDED OUT by
+    a public method (handle(), view(), color_view(), an environment's views)
+    may be kept by the application, so that call LEAVES THE MEMORY TO THE
+    BROWSER, as before: INSIDE THE CRATE USE raw(), raw_view() and the other
+    raw_ methods, never the public ones, or the memory of what you touch is
+    not freed. A cache of bind groups by texture makes them with
+    create_cached_bind_group (no claims) and drops the entries whose view is
+    no longer alive: whoever uses the group presents the texture. What only a
+    renderer has and nobody else sees (its shadow maps) is a plain GpuOwned.
+    A ModelRenderer lets a model go once no other handle of it exists.
   - THE BLEND PRESETS (src/pipelines/presets.rs) come in a straight form
     (AlphaBlend, Additive, Multiply) and a PREMULTIPLIED form
     (PremultipliedAlpha, PremultipliedAdditive, PremultipliedMultiply) for a
@@ -2854,6 +2914,19 @@ samples/GraphicsDemo/frontends/animation/target/
 wasm32-unknown-unknown/wasm-release/build/codebrix-webgpu-animation (the
 frontend's target/ ignores itself in git; a `cargo clean` removes its
 .gitignore and the next materialize writes it back) - and build again.
+
+CHECKING A CHANGE IN THE BROWSER BEFORE IT IS PUBLISHED (a shader, the memory
+on the graphics card). The sample itself never takes the libraries as
+projects. Copy samples/GraphicsDemo to a scratch folder OUTSIDE the
+repository (without target/, bin/, obj/, platform/, src/generated/ and
+frontend-built/), and in the COPY's build program replace the three
+PackageReference lines of this repository's packages by ProjectReferences to
+the three library projects in src/; run it there with --artifacts-path
+<another scratch folder>, so that nothing is written into the repository. The
+libraries' output brings the crates archives as the packages do. An option
+the published packages do not have yet is switched on in the copy only. A
+crate changed at an unchanged version is not rebuilt (above): delete its
+entries from the copy's target folder before each build.
 
 
 PROVENANCE AND VENDORED SOURCES

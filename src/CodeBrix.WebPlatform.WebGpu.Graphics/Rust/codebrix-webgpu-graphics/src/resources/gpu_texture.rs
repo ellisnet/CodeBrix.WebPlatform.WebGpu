@@ -2,17 +2,22 @@
 //! map) with its default view, written from pixels (C#: `GpuTexture`).
 
 use crate::context::{GraphicsContext, GraphicsException};
+use crate::internal::held_memory::HeldTexture;
 use crate::presentation::RenderTargetView;
 use crate::resources::TextureFormats;
 
 /// A 2D WebGPU texture and its default view (C#: `GpuTexture`). Made by the context's
-/// `create_texture*` factories; dropped to release it. A texture made by
+/// `create_texture*` factories; dropped to release it: its memory on the graphics card is freed soon
+/// after the texture and everything of the crate's made with it (a bind group, a material, a render
+/// target, a layer view) have gone - unless [`GpuTexture::handle`], [`GpuTexture::view`] or
+/// [`GpuTexture::create_cube_view`] was called: the application may then still hold the `wgpu` object,
+/// and the memory is left to the browser's garbage collector ([`GpuTexture::destroy`] frees it at
+/// once). A texture made by
 /// [`GraphicsContext::create_texture_array`] has more than one array layer; its default view is a
 /// 2D-array view, and [`GpuTexture::create_cube_view`] views six layers as a cube.
 pub struct GpuTexture {
     context: GraphicsContext,
-    handle: wgpu::Texture,
-    view: wgpu::TextureView,
+    memory: HeldTexture,
     width: u32,
     height: u32,
     format: wgpu::TextureFormat,
@@ -25,8 +30,8 @@ pub struct GpuTexture {
 }
 
 impl GpuTexture {
-    pub(crate) fn new(context: GraphicsContext, handle: wgpu::Texture, view: wgpu::TextureView, width: u32, height: u32, format: wgpu::TextureFormat, mip_level_count: u32, usage: wgpu::TextureUsages, wrapped: bool, label: Option<&str>) -> GpuTexture {
-        GpuTexture { context, handle, view, width, height, format, mip_level_count, usage, array_layers: 1, view_layer: 0, wrapped, label: label.map(str::to_string) }
+    pub(crate) fn new(context: GraphicsContext, memory: HeldTexture, width: u32, height: u32, format: wgpu::TextureFormat, mip_level_count: u32, usage: wgpu::TextureUsages, wrapped: bool, label: Option<&str>) -> GpuTexture {
+        GpuTexture { context, memory, width, height, format, mip_level_count, usage, array_layers: 1, view_layer: 0, wrapped, label: label.map(str::to_string) }
     }
 
     /// The same texture, recorded as having `array_layers` layers (the array factory's).
@@ -35,14 +40,33 @@ impl GpuTexture {
         self
     }
 
-    /// The `wgpu` texture (C#: `Handle`).
+    /// The `wgpu` texture (C#: `Handle`). The application may keep a clone of it, so from this call
+    /// on dropping the texture leaves its memory to the browser (see the type's text).
     pub fn handle(&self) -> &wgpu::Texture {
-        &self.handle
+        self.memory.hand_out()
     }
 
-    /// The default view (all mip levels) (C#: `View`).
+    /// The default view (all mip levels) (C#: `View`). As for [`GpuTexture::handle`], the memory is
+    /// left to the browser from this call on; hand the texture ITSELF to what takes one
+    /// ([`crate::BindingEntry::for_texture`], [`GpuTexture::as_render_target`], a material) and it is
+    /// freed with its last user.
     pub fn view(&self) -> &wgpu::TextureView {
-        &self.view
+        self.memory.hand_out_view()
+    }
+
+    /// The `wgpu` texture, for the crate's own use in the current frame.
+    pub(crate) fn raw(&self) -> &wgpu::Texture {
+        self.memory.raw()
+    }
+
+    /// The default view, for the crate's own use in the current frame.
+    pub(crate) fn raw_view(&self) -> &wgpu::TextureView {
+        self.memory.raw_view()
+    }
+
+    /// The memory with the default view, for what the crate makes from the texture and keeps.
+    pub(crate) fn held(&self) -> &HeldTexture {
+        &self.memory
     }
 
     /// The width in pixels (C#: `Width`).
@@ -82,7 +106,7 @@ impl GpuTexture {
         if self.array_layers != 6 {
             return Err(GraphicsException::new(format!("A cube view needs a texture of six array layers; this one has {}. Make it with create_texture_array(.., 6, ..).", self.array_layers)));
         }
-        Ok(self.handle.create_view(&wgpu::TextureViewDescriptor { label, dimension: Some(wgpu::TextureViewDimension::Cube), array_layer_count: Some(6), ..wgpu::TextureViewDescriptor::default() }))
+        Ok(self.handle().create_view(&wgpu::TextureViewDescriptor { label, dimension: Some(wgpu::TextureViewDimension::Cube), array_layer_count: Some(6), ..wgpu::TextureViewDescriptor::default() }))
     }
 
     /// A 2D view of ONE array layer (C#: `CreateLayerView(layer, label)`): a texture that shares
@@ -92,9 +116,9 @@ impl GpuTexture {
         if layer >= self.array_layers {
             return Err(GraphicsException::new(format!("The texture has {} array layer(s); layer {layer} does not exist.", self.array_layers)));
         }
-        let view = self.handle.create_view(&wgpu::TextureViewDescriptor { label, dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: layer, array_layer_count: Some(1), ..wgpu::TextureViewDescriptor::default() });
+        let view = self.raw().create_view(&wgpu::TextureViewDescriptor { label, dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: layer, array_layer_count: Some(1), ..wgpu::TextureViewDescriptor::default() });
         let label = label.map(str::to_string).or_else(|| self.label.clone());
-        Ok(GpuTexture { context: self.context.clone(), handle: self.handle.clone(), view, width: self.width, height: self.height, format: self.format, mip_level_count: self.mip_level_count, usage: self.usage, array_layers: 1, view_layer: layer, wrapped: self.wrapped, label })
+        Ok(GpuTexture { context: self.context.clone(), memory: self.memory.with_view(view), width: self.width, height: self.height, format: self.format, mip_level_count: self.mip_level_count, usage: self.usage, array_layers: 1, view_layer: layer, wrapped: self.wrapped, label })
     }
 
     /// The array layer this texture's view shows: 0, or the layer of a
@@ -105,12 +129,12 @@ impl GpuTexture {
 
     /// The dimension of the `wgpu` texture (C#: `Dimension`; always D2 for the library's factories).
     pub fn dimension(&self) -> wgpu::TextureDimension {
-        self.handle.dimension()
+        self.raw().dimension()
     }
 
     /// The sample count (C#: `SampleCount`).
     pub fn sample_count(&self) -> u32 {
-        self.handle.sample_count()
+        self.raw().sample_count()
     }
 
     /// The context the texture belongs to.
@@ -121,7 +145,7 @@ impl GpuTexture {
     /// Frees the texture's GPU memory now, even while other handles still name it (C#: `Destroy`);
     /// dropping the last handle frees it too. Commands recorded with it afterwards fail validation.
     pub fn destroy(&self) {
-        self.handle.destroy();
+        self.memory.destroy();
     }
 
     /// True when the texture was made outside the library and wrapped (C#: `IsWrapped`).
@@ -136,7 +160,7 @@ impl GpuTexture {
 
     /// A render target over mip level 0 of this colour texture (C#: `AsRenderTarget`).
     pub fn as_render_target(&self) -> RenderTargetView {
-        RenderTargetView::new(self.view.clone(), self.format, self.width, self.height, None)
+        RenderTargetView::new(self.raw_view().clone(), self.format, self.width, self.height, None)
     }
 
     /// Uploads mip level 0 from tightly packed rows in the texture's own byte order (C#:
@@ -196,7 +220,7 @@ impl GpuTexture {
             return Err(GraphicsException::new(format!("Mip level {mip_level} needs {expected} bytes ({width} x {height} x {bytes_per_pixel}); got {}.", pixels.len())));
         }
         self.context.queue().write_texture(
-            wgpu::TexelCopyTextureInfo { texture: &self.handle, mip_level, origin: wgpu::Origin3d { x: 0, y: 0, z: self.view_layer }, aspect: wgpu::TextureAspect::All },
+            wgpu::TexelCopyTextureInfo { texture: self.raw(), mip_level, origin: wgpu::Origin3d { x: 0, y: 0, z: self.view_layer }, aspect: wgpu::TextureAspect::All },
             pixels,
             wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(width * bytes_per_pixel), rows_per_image: Some(height) },
             wgpu::Extent3d { width, height, depth_or_array_layers: 1 },

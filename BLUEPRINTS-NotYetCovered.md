@@ -27,6 +27,10 @@ conventions the code blocks follow.
 - A canvas that stops drawing while its clock is paused and draws again only
   when asked (`idle_when_paused`, `layers.request_redraw()`) (the AGENT-README
   section THE CANVAS HOST documents it).
+- The page's device let go when the visitor leaves by a full page load and the
+  browser keeps the page for its Back button (`when_page_hides`,
+  `HiddenPage`) (the AGENT-README section THE MEMORY ON THE GRAPHICS CARD, AND
+  LETTING IT GO documents it).
 - A canvas inside a scrolling page that takes the wheel only where a layer
   wants it, and leaves the rest of the turn to the page (`claims_wheel`) (the
   AGENT-README section THE CANVAS HOST documents it).

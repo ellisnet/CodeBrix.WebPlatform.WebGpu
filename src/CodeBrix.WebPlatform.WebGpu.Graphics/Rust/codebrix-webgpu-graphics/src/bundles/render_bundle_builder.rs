@@ -7,6 +7,7 @@ use crate::bundles::GpuRenderBundle;
 use crate::context::{label_text, GraphicsContext, GraphicsException};
 use crate::frames::indirect_args::check_indirect;
 use crate::frames::{BufferRange, DrawIndexedIndirectArgs, DrawIndexedOptions, DrawIndirectArgs, DrawOptions};
+use crate::internal::held_memory::{hold_of_buffer, Hold};
 use crate::pipelines::GpuRenderPipeline;
 use crate::presentation::RenderTargetView;
 use crate::resources::{GpuBindGroup, GpuBuffer, TextureFormats};
@@ -67,6 +68,8 @@ pub struct RenderBundleBuilder {
     stencil_read_only: bool,
     label: Option<String>,
     commands: Vec<BundleCommand>,
+    /// The memory of what the commands use.
+    holds: Vec<Hold>,
 }
 
 impl GraphicsContext {
@@ -92,14 +95,14 @@ impl GraphicsContext {
     /// Wraps a `wgpu` render bundle made elsewhere (C#: `WrapRenderBundle`); its formats read as
     /// unknown (empty, no depth, sample count 0).
     pub fn wrap_render_bundle(&self, bundle: wgpu::RenderBundle, label: Option<&str>) -> GpuRenderBundle {
-        GpuRenderBundle::new(bundle, Vec::new(), None, 0, 0, label.map(str::to_string))
+        GpuRenderBundle::new(bundle, Vec::new(), None, 0, 0, label.map(str::to_string), Vec::new())
     }
 
     fn new_bundle(&self, color_formats: Vec<wgpu::TextureFormat>, depth_format: Option<wgpu::TextureFormat>, sample_count: u32, depth_read_only: bool, stencil_read_only: bool, label: Option<&str>) -> RenderBundleBuilder {
         // A format without a stencil aspect is stencil-read-only in every pass (the browser's
         // pass says so), and a bundle must agree with the pass to run in it.
         let stencil_read_only = stencil_read_only || !depth_format.is_some_and(TextureFormats::has_stencil);
-        RenderBundleBuilder { context: self.clone(), color_formats, depth_format, sample_count: sample_count.max(1), depth_read_only, stencil_read_only, label: label.map(str::to_string), commands: Vec::new() }
+        RenderBundleBuilder { context: self.clone(), color_formats, depth_format, sample_count: sample_count.max(1), depth_read_only, stencil_read_only, label: label.map(str::to_string), commands: Vec::new(), holds: Vec::new() }
     }
 }
 
@@ -162,22 +165,26 @@ impl RenderBundleBuilder {
 
     /// Sets bind group `index` (C#: `SetBindGroup(index, group)`).
     pub fn set_bind_group(&mut self, index: u32, group: &GpuBindGroup) {
-        self.commands.push(BundleCommand::SetBindGroup(index, group.handle().clone(), Vec::new()));
+        self.holds.extend(group.holds().iter().cloned());
+        self.commands.push(BundleCommand::SetBindGroup(index, group.raw().clone(), Vec::new()));
     }
 
     /// Sets bind group `index` with dynamic offsets (C#: `SetBindGroup(index, group, offsets)`).
     pub fn set_bind_group_with_offsets(&mut self, index: u32, group: &GpuBindGroup, dynamic_offsets: &[u32]) {
-        self.commands.push(BundleCommand::SetBindGroup(index, group.handle().clone(), dynamic_offsets.to_vec()));
+        self.holds.extend(group.holds().iter().cloned());
+        self.commands.push(BundleCommand::SetBindGroup(index, group.raw().clone(), dynamic_offsets.to_vec()));
     }
 
     /// Sets the vertex buffer of `slot` (C#: `SetVertexBuffer`).
     pub fn set_vertex_buffer(&mut self, slot: u32, buffer: &GpuBuffer, range: BufferRange) {
-        self.commands.push(BundleCommand::SetVertexBuffer(slot, buffer.handle().clone(), range));
+        self.holds.extend(hold_of_buffer(buffer.raw()));
+        self.commands.push(BundleCommand::SetVertexBuffer(slot, buffer.raw().clone(), range));
     }
 
     /// Sets the index buffer (C#: `SetIndexBuffer`).
     pub fn set_index_buffer(&mut self, buffer: &GpuBuffer, format: wgpu::IndexFormat, range: BufferRange) {
-        self.commands.push(BundleCommand::SetIndexBuffer(buffer.handle().clone(), format, range));
+        self.holds.extend(hold_of_buffer(buffer.raw()));
+        self.commands.push(BundleCommand::SetIndexBuffer(buffer.raw().clone(), format, range));
     }
 
     /// Draws vertices (C#: `Draw`).
@@ -195,7 +202,8 @@ impl RenderBundleBuilder {
     /// Draws with arguments read from a buffer (one [`DrawIndirectArgs`]) (C#: `DrawIndirect`).
     pub fn draw_indirect(&mut self, indirect_buffer: &GpuBuffer, offset: u64) -> Result<(), GraphicsException> {
         check_indirect(indirect_buffer, offset, DrawIndirectArgs::SIZE, 1)?;
-        self.commands.push(BundleCommand::DrawIndirect(indirect_buffer.handle().clone(), offset));
+        self.holds.extend(hold_of_buffer(indirect_buffer.raw()));
+        self.commands.push(BundleCommand::DrawIndirect(indirect_buffer.raw().clone(), offset));
         Ok(())
     }
 
@@ -203,7 +211,8 @@ impl RenderBundleBuilder {
     /// (C#: `DrawIndexedIndirect`).
     pub fn draw_indexed_indirect(&mut self, indirect_buffer: &GpuBuffer, offset: u64) -> Result<(), GraphicsException> {
         check_indirect(indirect_buffer, offset, DrawIndexedIndirectArgs::SIZE, 1)?;
-        self.commands.push(BundleCommand::DrawIndexedIndirect(indirect_buffer.handle().clone(), offset));
+        self.holds.extend(hold_of_buffer(indirect_buffer.raw()));
+        self.commands.push(BundleCommand::DrawIndexedIndirect(indirect_buffer.raw().clone(), offset));
         Ok(())
     }
 
@@ -237,7 +246,7 @@ impl RenderBundleBuilder {
             }
         }
         let handle = encoder.finish(&wgpu::RenderBundleDescriptor { label: label.as_deref() });
-        GpuRenderBundle::new(handle, self.color_formats.clone(), self.depth_format, self.sample_count, self.commands.len(), label)
+        GpuRenderBundle::new(handle, self.color_formats.clone(), self.depth_format, self.sample_count, self.commands.len(), label, self.holds)
     }
 
     /// As [`RenderBundleBuilder::finish`], and waits for WebGPU's verdict: Err carries WebGPU's

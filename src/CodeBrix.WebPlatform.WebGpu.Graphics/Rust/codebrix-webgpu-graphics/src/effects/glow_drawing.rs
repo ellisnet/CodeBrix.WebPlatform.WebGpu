@@ -11,6 +11,7 @@ use crate::context::{GraphicsContext, GraphicsException};
 use crate::drawing3d::{AmbientLighting, Camera, SceneLighting};
 use crate::effects::target_sample_count;
 use crate::frames::{BufferRange, DrawOptions, RenderPass};
+use crate::internal::held_memory::is_view_alive;
 use crate::models::pbr_data::needs_shader_encoding;
 use crate::pipelines::{BlendPreset, ColorTargetOptions, DepthOptions, DepthPreset, GpuRenderPipeline, VertexLayout, VertexLayoutOptions};
 use crate::resources::{BindingEntry, BindingLayoutEntry, GpuBindGroup, GpuBindGroupLayout, GpuBuffer, GpuSampler, GpuShader, GpuTexture, SamplerDescription};
@@ -321,14 +322,15 @@ impl GlowDrawing {
     }
 
     fn texture_group(&mut self, texture: &GpuTexture) -> GpuBindGroup {
-        if let Some((_, group)) = self.texture_groups.iter().find(|(view, _)| view == texture.view()) {
+        if let Some((_, group)) = self.texture_groups.iter().find(|(view, _)| view == texture.raw_view()) {
             return group.clone();
         }
-        let group = self.context.create_bind_group(&self.texture_layout, Some("glow texture"), &[BindingEntry::for_texture(0, texture), BindingEntry::for_sampler(1, &self.sampler)]);
+        self.texture_groups.retain(|(kept, _)| is_view_alive(kept));
+        let group = self.context.create_cached_bind_group(&self.texture_layout, Some("glow texture"), &[BindingEntry::for_texture(0, texture), BindingEntry::for_sampler(1, &self.sampler)]);
         if self.texture_groups.len() >= KEPT_GROUPS {
             self.texture_groups.remove(0);
         }
-        self.texture_groups.push((texture.view().clone(), group.clone()));
+        self.texture_groups.push((texture.raw_view().clone(), group.clone()));
         group
     }
 

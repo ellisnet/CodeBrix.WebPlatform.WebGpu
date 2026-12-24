@@ -174,7 +174,7 @@ impl SkyboxRenderer {
         let group = self.context.create_bind_group(
             &self.layout,
             Some("skybox"),
-            &[BindingEntry::for_buffer(0, &self.uniforms).with_range(0, Some(UNIFORM_SIZE)), BindingEntry::for_texture_view(1, environment.radiance()), BindingEntry::for_texture_view(2, environment.prefiltered()), BindingEntry::for_sampler(3, &self.sampler)],
+            &[BindingEntry::for_buffer(0, &self.uniforms).with_range(0, Some(UNIFORM_SIZE)), BindingEntry::for_texture_view(1, environment.raw_radiance()), BindingEntry::for_texture_view(2, environment.prefiltered()), BindingEntry::for_sampler(3, &self.sampler)],
         );
         if self.groups.len() >= KEPT_GROUPS {
             self.groups.remove(0);

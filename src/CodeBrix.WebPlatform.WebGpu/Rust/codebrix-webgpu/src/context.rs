@@ -6,6 +6,7 @@ use std::fmt;
 use std::rc::Rc;
 
 use crate::errors::{ErrorHub, GpuErrorSubscription};
+use crate::gpu_memory::remember_context;
 
 /// The `wgpu` objects a page draws with. Clone it to share it: the clones are the same context
 /// (the same device), and two contexts compare equal when they are the same one.
@@ -24,12 +25,20 @@ pub struct GpuContext {
     inner: Rc<Parts>,
 }
 
-struct Parts {
+/// What a context holds.
+pub(crate) struct Parts {
     instance: wgpu::Instance,
     adapter: wgpu::Adapter,
-    device: wgpu::Device,
-    queue: wgpu::Queue,
+    pub(crate) device: wgpu::Device,
+    pub(crate) queue: wgpu::Queue,
     errors: ErrorHub,
+}
+
+impl Parts {
+    /// True once the device is lost, or has been destroyed.
+    pub(crate) fn is_lost(&self) -> bool {
+        self.errors.lost_reason().is_some()
+    }
 }
 
 impl GpuContext {
@@ -64,7 +73,27 @@ impl GpuContext {
     /// installed now if no context of this device installed it before (and shared if one did).
     pub fn from_parts(instance: wgpu::Instance, adapter: wgpu::Adapter, device: wgpu::Device, queue: wgpu::Queue) -> GpuContext {
         let errors = ErrorHub::for_device(&device);
-        GpuContext { inner: Rc::new(Parts { instance, adapter, device, queue, errors }) }
+        let inner = Rc::new(Parts { instance, adapter, device, queue, errors });
+        // So that the device gives back at once what is dropped (gpu_memory.rs).
+        remember_context(&inner);
+        GpuContext { inner }
+    }
+
+    /// Destroys the device NOW (WebGPU's `destroy()`), and with it frees everything it holds on the
+    /// graphics card, whoever still holds it. From then on the context - and every context of the same
+    /// device - is lost ([`GpuContext::is_lost`]) and draws nothing: its canvases stop, and what is
+    /// drawn next needs a new context. For a page that is left for good; what a
+    /// [`WebGpuBoundary`](crate::WebGpuBoundary) does with the page's device when the page is hidden is
+    /// its option `when_page_hides`.
+    pub fn destroy(&self) {
+        // Said here as well as by the device-lost callback, which the browser calls only later.
+        self.inner.errors.mark_destroyed();
+        self.inner.device.destroy();
+    }
+
+    /// True once [`GpuContext::destroy`] was called on a context of this device.
+    pub(crate) fn is_destroyed(&self) -> bool {
+        self.inner.errors.is_destroyed()
     }
 
     /// A new reader of the device's uncaptured errors: it sees every error that arrives while it

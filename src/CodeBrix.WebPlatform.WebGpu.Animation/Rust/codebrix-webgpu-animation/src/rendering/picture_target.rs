@@ -23,7 +23,7 @@ use std::fmt;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
-use codebrix_webgpu::wgpu;
+use codebrix_webgpu::{wgpu, GpuOwned};
 use peniko::{ImageAlphaType, ImageData, ImageFormat};
 
 /// The format of a picture target's texture: premultiplied sRGB-encoded bytes.
@@ -51,9 +51,8 @@ struct Inner {
 #[derive(Clone)]
 pub(crate) struct PictureTexture {
     device: wgpu::Device,
-    /// Kept with its view (the view keeps the texture alive; this keeps it visible to the code).
-    #[allow(dead_code)]
-    texture: wgpu::Texture,
+    /// Kept with its view: the memory goes when the target and everything drawing with it have gone.
+    _texture: GpuOwned<wgpu::Texture>,
     pub(crate) view: wgpu::TextureView,
 }
 
@@ -117,9 +116,9 @@ impl PictureTarget {
             }
         }
         let (width, height) = self.inner.size;
-        let texture = device.create_texture(&wgpu::TextureDescriptor { label: Some("animation picture target"), size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: PICTURE_FORMAT, usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] });
+        let texture = GpuOwned::new(device.create_texture(&wgpu::TextureDescriptor { label: Some("animation picture target"), size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: PICTURE_FORMAT, usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING, view_formats: &[] }));
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let made = PictureTexture { device: device.clone(), texture, view };
+        let made = PictureTexture { device: device.clone(), _texture: texture, view };
         *gpu = Some(made.clone());
         made
     }

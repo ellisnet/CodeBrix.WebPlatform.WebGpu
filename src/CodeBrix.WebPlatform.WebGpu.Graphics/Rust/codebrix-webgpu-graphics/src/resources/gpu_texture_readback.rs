@@ -2,6 +2,8 @@
 //! `GpuTexture.ReadPixels`, `ReadRgba`, `ReadRegion`, `WriteRegion`, `CopyTo` - the reads wait
 //! for the GPU in C#; a browser answers with a promise, so here they are awaited).
 
+use codebrix_webgpu::GpuOwned;
+
 use crate::context::{label_text, GraphicsException};
 use crate::internal::oneshot;
 use crate::resources::texture_region::align_row;
@@ -23,7 +25,7 @@ impl GpuTexture {
         if pixels.len() != expected {
             return Err(GraphicsException::new(format!("The region {region} needs {expected} bytes; got {}.", pixels.len())));
         }
-        self.context().queue().write_texture(region.to_copy_info(self.handle()), pixels, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(region.height) }, region.to_extent());
+        self.context().queue().write_texture(region.to_copy_info(self.raw()), pixels, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(region.height) }, region.to_extent());
         Ok(())
     }
 
@@ -69,9 +71,9 @@ impl GpuTexture {
         let aligned = align_row(tight);
         let size = aligned as u64 * region.height as u64;
         let device = self.context().device();
-        let staging = device.create_buffer(&wgpu::BufferDescriptor { label: Some("codebrix-webgpu-graphics texture readback"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+        let staging = GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("codebrix-webgpu-graphics texture readback"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }));
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("codebrix-webgpu-graphics texture readback") });
-        let mut source = region.to_copy_info(self.handle());
+        let mut source = region.to_copy_info(self.raw());
         if depth {
             source.aspect = wgpu::TextureAspect::DepthOnly;
         }
@@ -109,6 +111,6 @@ impl GpuTexture {
 
     /// Checks a region against the whole `wgpu` texture (every layer, not only a layer view's).
     pub(crate) fn check_region(&self, region: &TextureRegion) -> Result<(), GraphicsException> {
-        region.check(self.width(), self.height(), self.mip_level_count(), self.handle().depth_or_array_layers())
+        region.check(self.width(), self.height(), self.mip_level_count(), self.raw().depth_or_array_layers())
     }
 }

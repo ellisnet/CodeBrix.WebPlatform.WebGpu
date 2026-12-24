@@ -42,12 +42,12 @@ impl<'a> ComputePass<'a> {
 
     /// Sets bind group `index` (C#: `SetBindGroup(index, group)`).
     pub fn set_bind_group(&mut self, index: u32, group: &GpuBindGroup) {
-        self.pass.set_bind_group(index, group.handle(), &[]);
+        self.pass.set_bind_group(index, group.raw(), &[]);
     }
 
     /// Sets bind group `index` with dynamic offsets (C#: `SetBindGroup(index, group, dynamicOffsets)`).
     pub fn set_bind_group_with_offsets(&mut self, index: u32, group: &GpuBindGroup, dynamic_offsets: &[u32]) {
-        self.pass.set_bind_group(index, group.handle(), dynamic_offsets);
+        self.pass.set_bind_group(index, group.raw(), dynamic_offsets);
     }
 
     /// Dispatches `x` x `y` x `z` workgroups (C#: `Dispatch(x, y = 1, z = 1)`).
@@ -60,7 +60,7 @@ impl<'a> ComputePass<'a> {
     /// (`GraphicsContext::create_indirect_buffer`).
     pub fn dispatch_indirect(&mut self, indirect_buffer: &GpuBuffer, offset: u64) -> Result<(), GraphicsException> {
         check_indirect(indirect_buffer, offset, DispatchIndirectArgs::SIZE, 1)?;
-        self.pass.dispatch_workgroups_indirect(indirect_buffer.handle(), offset);
+        self.pass.dispatch_workgroups_indirect(indirect_buffer.raw(), offset);
         Ok(())
     }
 

@@ -13,16 +13,17 @@
 //! layer claiming keys by physical code through a KeyClaims set it changes at run time, the
 //! browser's own movement values and the pointer-lock flag of a move, a cancelled pointer, and
 //! the frame's animation-frame timestamp; the frame's displayed CSS size, the surface's scale
-//! within the device's largest texture and its surface ratio), so that
+//! within the device's largest texture and its surface ratio; and a boundary that lets the page's
+//! device go when the page is hidden, and graphics memory freed with its last holder), so that
 //! `cargo check --offline --target wasm32-unknown-unknown` proves a frontend can build with it
 //! from the materialized vendor folder alone. It is compiled, never run.
 
 use codebrix_webgpu::math::{Mat4, Quat, Vec3};
 use codebrix_webgpu::{
-    wgpu, CanvasClock, CanvasFrame, CanvasInput, CanvasLayers, CanvasRenderer, CanvasTarget, FrameLoop, GpuContext, GpuUnavailable, KeyClaims, ModifierKeys, RendererHandle,
-    SurfaceFailure, TapOptions, WebGpuCanvas, WebGpuUnavailable,
+    wgpu, CanvasClock, CanvasFrame, CanvasInput, CanvasLayers, CanvasRenderer, CanvasTarget, FrameLoop, GpuContext, GpuOwned, GpuUnavailable, HiddenPage, KeyClaims,
+    ModifierKeys, RendererHandle, SurfaceFailure, TapOptions, WebGpuBoundary, WebGpuCanvas, WebGpuUnavailable,
 };
-use codebrix_webgpu::{AnalysisRequest, AudioAnalysis, FrameTimeline, DEFAULT_SOUND_LEAD};
+use codebrix_webgpu::{use_gpu, AnalysisRequest, AudioAnalysis, FrameTimeline, DEFAULT_SOUND_LEAD};
 use dioxus::prelude::*;
 use std::rc::Rc;
 
@@ -305,6 +306,68 @@ fn Captioned(context: GpuContext) -> Element {
 
 // END the text facility.
 
+// BEGIN letting graphics memory go (the page's device when the page is hidden; what a layer owns).
+
+/// A layer with a picture and a buffer of its own: their memory goes with the layer.
+struct Owner {
+    picture: Option<GpuOwned<wgpu::Texture>>,
+    numbers: Option<GpuOwned<wgpu::Buffer>>,
+}
+
+impl CanvasRenderer for Owner {
+    fn prepare(&mut self, context: &GpuContext, target: &CanvasTarget) {
+        let size = wgpu::Extent3d { width: 64, height: 64, depth_or_array_layers: 1 };
+        let usage = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING;
+        let picture = context.device().create_texture(&wgpu::TextureDescriptor { label: None, size, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: target.format, usage, view_formats: &[] });
+        self.picture = Some(GpuOwned::new(picture));
+        let numbers = context.device().create_buffer(&wgpu::BufferDescriptor { label: None, size: 256, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+        self.numbers = Some(GpuOwned::new(numbers));
+    }
+
+    fn render(&mut self, frame: &mut CanvasFrame<'_>) {
+        if let (Some(picture), Some(numbers)) = (&self.picture, &self.numbers) {
+            // It is used as the `wgpu` object it holds; a clone is another holder.
+            let view = picture.clone().create_view(&wgpu::TextureViewDescriptor::default());
+            frame.context.queue().write_buffer(numbers, 0, &[0; 16]);
+            let _ = (view, picture.is_same(&picture.clone()));
+        }
+    }
+
+    fn input(&mut self, input: &CanvasInput) {
+        match input {
+            // Handed to code that may keep it: left to the browser.
+            CanvasInput::KeyDown { code, .. } if code == "KeyL" => self.picture.iter().for_each(GpuOwned::leave_to_browser),
+            // Freed at once.
+            CanvasInput::KeyDown { code, .. } if code == "KeyD" => self.numbers.iter().for_each(GpuOwned::destroy),
+            _ => {}
+        }
+    }
+}
+
+/// The page's scenes, their device let go when the visitor leaves for another page. The button destroys
+/// it by hand.
+#[component]
+fn LettingGo() -> Element {
+    rsx! {
+        WebGpuBoundary { when_page_hides: HiddenPage::ReleaseDevice, OwnerScene {} }
+        WebGpuBoundary { when_page_hides: HiddenPage::ReleaseDeviceAndReload, fallback: |_| rsx! { p { "No WebGPU" } }, OwnerScene {} }
+        WebGpuBoundary { OwnerScene {} }
+    }
+}
+
+#[component]
+fn OwnerScene() -> Element {
+    let context = use_gpu();
+    let layers = use_hook(|| CanvasLayers::single(RendererHandle::new(Owner { picture: None, numbers: None })));
+    let device = context.clone();
+    rsx! {
+        WebGpuCanvas { context, layers }
+        button { onclick: move |_| device.destroy(), "Let the device go" }
+    }
+}
+
+// END letting graphics memory go.
+
 fn main() {
     dioxus::launch(App);
 }
@@ -364,6 +427,7 @@ fn Scene(context: GpuContext) -> Element {
         button { onclick: pause, "Pause" }
         button { onclick: redraw, "Redraw" }
         p { "{name} - {GpuUnavailable::TITLE}" }
+        LettingGo {}
     }
 }
 

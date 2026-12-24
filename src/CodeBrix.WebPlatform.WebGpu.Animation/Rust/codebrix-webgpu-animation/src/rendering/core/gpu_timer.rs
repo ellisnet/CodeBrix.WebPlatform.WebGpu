@@ -20,7 +20,7 @@ use std::cell::Cell;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
 
-use codebrix_webgpu::wgpu;
+use codebrix_webgpu::{wgpu, GpuOwned};
 
 /// The read-back buffers the timing cycles through: how many frames' results may be on their way
 /// back at once (the graphics crate's frame timer has as many).
@@ -191,14 +191,14 @@ impl StampPlan {
 
 /// The timestamps of one frame's passes: the plan and the query set it writes into.
 pub(crate) struct PassStamps {
-    query_set: Option<wgpu::QuerySet>,
+    query_set: Option<GpuOwned<wgpu::QuerySet>>,
     plan: StampPlan,
 }
 
 impl PassStamps {
     /// The stamps of a frame timed into `query_set` (None: an untimed frame - every pass gets
     /// `timestamp_writes: None`, as without the timing).
-    pub(crate) fn new(query_set: Option<wgpu::QuerySet>) -> PassStamps {
+    pub(crate) fn new(query_set: Option<GpuOwned<wgpu::QuerySet>>) -> PassStamps {
         let plan = StampPlan::new(query_set.is_some());
         PassStamps { query_set, plan }
     }
@@ -218,9 +218,9 @@ impl PassStamps {
 
 /// The GPU objects of the timing, made at the first timed frame.
 struct Parts {
-    query_set: wgpu::QuerySet,
-    resolve: wgpu::Buffer,
-    readbacks: Vec<wgpu::Buffer>,
+    query_set: GpuOwned<wgpu::QuerySet>,
+    resolve: GpuOwned<wgpu::Buffer>,
+    readbacks: Vec<GpuOwned<wgpu::Buffer>>,
     period_nanoseconds: f64,
 }
 
@@ -295,7 +295,7 @@ impl GpuTiming {
 
     /// A frame begins: collects what has arrived (and, for a layer, maps the last frame's copy),
     /// and returns the query set to time this frame into (None: an untimed frame).
-    pub(crate) fn begin_frame(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> Option<wgpu::QuerySet> {
+    pub(crate) fn begin_frame(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> Option<GpuOwned<wgpu::QuerySet>> {
         self.collect();
         if self.map_on_next_frame {
             self.submitted();
@@ -306,9 +306,9 @@ impl GpuTiming {
         }
         let slot = self.book.begin_frame()?;
         let parts = self.parts.get_or_insert_with(|| {
-            let query_set = device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("animation gpu timing"), ty: wgpu::QueryType::Timestamp, count: 2 });
-            let resolve = device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation gpu timing resolve"), size: RESULT_BYTES, usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
-            let readbacks = (0..READBACK_BUFFERS).map(|_| device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation gpu timing read-back"), size: RESULT_BYTES, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })).collect();
+            let query_set = GpuOwned::new(device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("animation gpu timing"), ty: wgpu::QueryType::Timestamp, count: 2 }));
+            let resolve = GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation gpu timing resolve"), size: RESULT_BYTES, usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false }));
+            let readbacks = (0..READBACK_BUFFERS).map(|_| GpuOwned::new(device.create_buffer(&wgpu::BufferDescriptor { label: Some("animation gpu timing read-back"), size: RESULT_BYTES, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }))).collect();
             Parts { query_set, resolve, readbacks, period_nanoseconds: queue.get_timestamp_period() as f64 }
         });
         self.slot = Some(slot);

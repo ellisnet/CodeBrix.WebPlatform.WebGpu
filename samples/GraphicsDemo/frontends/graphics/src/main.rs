@@ -51,6 +51,10 @@
 //! - "On the page" (also `?scene=on-the-page`): DRAWING ON THE PAGE - a frameless, transparent
 //!   canvas over the page's own gradient and text, with a few of the viewer's models turning on
 //!   it through the HDR path (tone mapped with `preserve_alpha`), no skybox (page_scene.rs).
+//! - "Letting go" (also `?scene=letting-go`): a scene that holds a known amount of memory on the
+//!   graphics card, and a bare canvas, to enter and leave while the card's memory is read; with
+//!   `&measure=loads`, `back`, `inside` or `canvas` the page does it by itself
+//!   (letting_go_scene.rs).
 //!
 //! - The FEATURE DEMOS (demos/, also `?scene=<name>`): "Lights" (`lights`), "Shadows"
 //!   (`shadows`), "Culling" (`culling`), "Translucency" (`translucency`), "Glow and bloom"
@@ -76,6 +80,7 @@
 mod demos;
 mod generated;
 mod input_readout;
+mod letting_go_scene;
 mod lit_scene;
 mod lit_shapes;
 mod model_files;
@@ -103,6 +108,7 @@ use dioxus::prelude::*;
 
 use crate::demos::{DemoKind, DemoScene};
 use crate::input_readout::{modifier_names, FrameStamp, InputReadout, InputSeen};
+use crate::letting_go_scene::LettingGoScene;
 use crate::lit_scene::LitScene;
 use crate::model_scene::{ModelScene, ModelSceneKind};
 use crate::more_scene::MoreScene;
@@ -141,6 +147,8 @@ enum SceneKind {
     More,
     /// Models on a transparent canvas over the page (drawing "on the page").
     OnThePage,
+    /// What stays on the graphics card after a scene has gone (letting_go_scene.rs).
+    LettingGo,
     /// One of the feature demos of the graphics crate's newer capabilities (demos/).
     Demo(DemoKind),
 }
@@ -218,7 +226,7 @@ fn NoWebGpu() -> Element {
 }
 
 /// The scenes, in a sentence each, for the page without WebGPU.
-const SCENE_SUMMARIES: [(&str, &str); 11] = [
+const SCENE_SUMMARIES: [(&str, &str); 12] = [
     ("Viewer", "the model viewer: models with physically based shading, image-based light, a skybox, HDR and tone mapping"),
     ("Layers", "two layers on one clock: a triangle, and a translucent square over it"),
     ("Shaders", "every built-in shader of the graphics crate, compiled by the browser"),
@@ -230,6 +238,7 @@ const SCENE_SUMMARIES: [(&str, &str); 11] = [
     ("Morph targets", "a shape blending between three morph targets"),
     ("More", "a panorama, a render bundle, particles moved by compute, animated textures and a GPU timer"),
     ("On the page", "models turning on a transparent canvas over the page's own background"),
+    ("Letting go", "a scene with a known amount of graphics memory, to enter and leave while the card's memory is read"),
 ];
 
 /// The scene switch and the scene it shows. Each scene owns its canvas and clock; a scene that is
@@ -245,6 +254,8 @@ fn Scenes() -> Element {
             SceneKind::OnThePage
         } else if search.trim_start_matches('?').split('&').any(|pair| pair == "scene=text") {
             SceneKind::Text
+        } else if search.trim_start_matches('?').split('&').any(|pair| pair == "scene=letting-go") {
+            SceneKind::LettingGo
         } else if let Some(kind) = DemoKind::from_query() {
             SceneKind::Demo(kind)
         } else {
@@ -280,6 +291,7 @@ fn Scenes() -> Element {
         (SceneKind::Morph, "scene-morph", "Morph targets"),
         (SceneKind::More, "scene-more", "More"),
         (SceneKind::OnThePage, "scene-on-the-page", "On the page"),
+        (SceneKind::LettingGo, "scene-letting-go", "Letting go"),
     ];
     rsx! {
         nav { id: "scene-buttons", class: "flex max-h-48 flex-col gap-2 overflow-y-auto", "aria-label": "Scenes",
@@ -307,6 +319,7 @@ fn Scenes() -> Element {
             SceneKind::Morph => rsx! { ModelScene { key: "{scene():?}", context: context.clone(), kind: ModelSceneKind::Morph } },
             SceneKind::More => rsx! { MoreScene { context: context.clone() } },
             SceneKind::OnThePage => rsx! { PageScene { context: context.clone() } },
+            SceneKind::LettingGo => rsx! { LettingGoScene { context: context.clone() } },
             SceneKind::Demo(kind) => rsx! { DemoScene { key: "{kind.slug()}", context: context.clone(), kind } },
         }
     }
@@ -516,6 +529,7 @@ fn scene_button_id(kind: SceneKind) -> String {
         SceneKind::Morph => "scene-morph".to_string(),
         SceneKind::More => "scene-more".to_string(),
         SceneKind::OnThePage => "scene-on-the-page".to_string(),
+        SceneKind::LettingGo => "scene-letting-go".to_string(),
         SceneKind::Demo(kind) => format!("scene-{}", kind.slug()),
     }
 }

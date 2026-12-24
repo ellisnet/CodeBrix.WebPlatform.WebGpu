@@ -11,6 +11,8 @@
 //! that encoding - exactly what the browser expects. An opaque canvas does not need it and does
 //! not have it.
 
+use crate::gpu_memory::GpuOwned;
+
 /// The pass's shader: a full-screen triangle; each pixel read once (no filtering), converted.
 const COMPOSE_WGSL: &str = r#"
 @group(0) @binding(0) var drawn: texture_2d<f32>;
@@ -57,7 +59,7 @@ pub(crate) fn compose_pixel(linear_premultiplied: [f32; 3], alpha: f32) -> [f32;
 pub(crate) struct PageCompose {
     pipeline: wgpu::RenderPipeline,
     layout: wgpu::BindGroupLayout,
-    texture: Option<(wgpu::Texture, wgpu::TextureView, wgpu::BindGroup, u32, u32)>,
+    texture: Option<(GpuOwned<wgpu::Texture>, wgpu::TextureView, wgpu::BindGroup, u32, u32)>,
 }
 
 impl PageCompose {
@@ -97,7 +99,7 @@ impl PageCompose {
     pub(crate) fn target(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat, width: u32, height: u32) -> (&wgpu::Texture, &wgpu::TextureView) {
         let fits = self.texture.as_ref().is_some_and(|(_, _, _, w, h)| *w == width && *h == height);
         if !fits {
-            let texture = device.create_texture(&wgpu::TextureDescriptor {
+            let texture = GpuOwned::new(device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("codebrix-webgpu transparent canvas"),
                 size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
                 mip_level_count: 1,
@@ -106,7 +108,7 @@ impl PageCompose {
                 format,
                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
-            });
+            }));
             let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
             let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("codebrix-webgpu page compose"),

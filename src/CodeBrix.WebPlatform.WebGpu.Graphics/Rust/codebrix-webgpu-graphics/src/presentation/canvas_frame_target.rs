@@ -174,8 +174,8 @@ impl CanvasFrameTarget {
         }
         let pipeline = self.blit_pipeline(format)?;
         let multi = self.multi.as_ref().expect("made above");
-        let target = RenderTargetView::new(multi.color.view().clone(), format, width, height, multi.depth.as_ref().map(|depth| (depth.view().clone(), depth.format()))).with_resolve(self.sample_count, multi.resolve.view().clone())?;
-        let resolve = CanvasLayerResolve { multisampled_view: multi.color.view().clone(), canvas_view: canvas_view.clone(), pipeline: pipeline.handle().clone(), group: multi.group.handle().clone(), started: false };
+        let target = RenderTargetView::new(multi.color.raw_view().clone(), format, width, height, multi.depth.as_ref().map(|depth| (depth.raw_view().clone(), depth.format()))).with_resolve(self.sample_count, multi.resolve.raw_view().clone())?;
+        let resolve = CanvasLayerResolve { multisampled_view: multi.color.raw_view().clone(), canvas_view: canvas_view.clone(), pipeline: pipeline.handle().clone(), group: multi.group.raw().clone(), started: false };
         Ok((target, Some(resolve)))
     }
 

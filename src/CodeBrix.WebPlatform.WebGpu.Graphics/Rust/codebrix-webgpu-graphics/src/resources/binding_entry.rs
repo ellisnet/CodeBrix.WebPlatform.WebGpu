@@ -1,9 +1,11 @@
 //! [`BindingEntry`]: what one binding of a bind group points at (C#: `BindingEntry`).
 
+use crate::internal::held_memory::{hold_of_buffer, hold_of_view, Hold};
 use crate::resources::{GpuBuffer, GpuSampler, GpuTexture};
 
 /// The resource one binding of a bind group points at (C#: `BindingEntry`). It holds clones of
-/// the `wgpu` handles, so the entry does not borrow the resource.
+/// the `wgpu` handles, so the entry does not borrow the resource. Make the bind group while the
+/// resource lives: the bind group then holds the resource's memory, the entry alone does not.
 #[derive(Clone, Debug)]
 pub struct BindingEntry {
     /// The binding number (C#: `Binding`).
@@ -27,12 +29,12 @@ impl BindingEntry {
     /// The whole of a buffer (C#: `ForBuffer(binding, buffer)`); a range with
     /// [`BindingEntry::with_range`].
     pub fn for_buffer(binding: u32, buffer: &GpuBuffer) -> BindingEntry {
-        BindingEntry { binding, resource: BindingResource::Buffer(buffer.handle().clone(), 0, None) }
+        BindingEntry { binding, resource: BindingResource::Buffer(buffer.raw().clone(), 0, None) }
     }
 
     /// The texture's default view (C#: `ForTexture`).
     pub fn for_texture(binding: u32, texture: &GpuTexture) -> BindingEntry {
-        BindingEntry::for_texture_view(binding, texture.view())
+        BindingEntry::for_texture_view(binding, texture.raw_view())
     }
 
     /// A texture view (C#: `ForTextureView`).
@@ -53,6 +55,18 @@ impl BindingEntry {
             *value_size = size;
         }
         self
+    }
+
+    /// The claims on the memory of what the entries bind, where it is the crate's.
+    pub(crate) fn holds(entries: &[BindingEntry]) -> Vec<Hold> {
+        entries
+            .iter()
+            .filter_map(|entry| match &entry.resource {
+                BindingResource::Buffer(buffer, _, _) => hold_of_buffer(buffer),
+                BindingResource::TextureView(view) => hold_of_view(view),
+                BindingResource::Sampler(_) => None,
+            })
+            .collect()
     }
 
     /// The `wgpu` entry, borrowing this one's handles.

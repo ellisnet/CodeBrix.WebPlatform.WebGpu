@@ -3,6 +3,7 @@
 //! factories (C#: `GraphicsContext.MoreResources.cs`).
 
 use crate::context::{label_text, GraphicsContext, GraphicsException};
+use crate::internal::held_memory::HeldBuffer;
 use crate::internal::oneshot;
 use crate::resources::BufferMapState;
 use crate::resources::GpuBuffer;
@@ -40,7 +41,7 @@ impl GpuBuffer {
         let state = self.map_state_cell().clone();
         state.set(BufferMapState::Pending);
         let (sender, receiver) = oneshot::channel();
-        self.handle().map_async(mode, offset..end, move |result| sender.send(result));
+        self.raw().map_async(mode, offset..end, move |result| sender.send(result));
         match receiver.await {
             Ok(()) => {
                 state.set(BufferMapState::Mapped);
@@ -58,7 +59,7 @@ impl GpuBuffer {
     pub fn read_mapped<T: bytemuck::Pod>(&self, destination: &mut [T], byte_offset: u64) -> Result<(), GraphicsException> {
         let bytes: &mut [u8] = bytemuck::cast_slice_mut(destination);
         self.check_mapped(byte_offset, bytes.len() as u64)?;
-        let view = self.handle().get_mapped_range(byte_offset..byte_offset + bytes.len() as u64).map_err(|error| GraphicsException::new(format!("The mapped range of the buffer{} could not be read ({error}); map the range for reading first.", label_text(self.label()))))?;
+        let view = self.raw().get_mapped_range(byte_offset..byte_offset + bytes.len() as u64).map_err(|error| GraphicsException::new(format!("The mapped range of the buffer{} could not be read ({error}); map the range for reading first.", label_text(self.label()))))?;
         bytes.copy_from_slice(&view);
         Ok(())
     }
@@ -68,7 +69,7 @@ impl GpuBuffer {
     pub fn write_mapped<T: bytemuck::Pod>(&self, data: &[T], byte_offset: u64) -> Result<(), GraphicsException> {
         let bytes: &[u8] = bytemuck::cast_slice(data);
         self.check_mapped(byte_offset, bytes.len() as u64)?;
-        let mut view = self.handle().get_mapped_range_mut(byte_offset..byte_offset + bytes.len() as u64).map_err(|error| GraphicsException::new(format!("The mapped range of the buffer{} could not be written ({error}); map the range for writing first.", label_text(self.label()))))?;
+        let mut view = self.raw().get_mapped_range_mut(byte_offset..byte_offset + bytes.len() as u64).map_err(|error| GraphicsException::new(format!("The mapped range of the buffer{} could not be written ({error}); map the range for writing first.", label_text(self.label()))))?;
         view.copy_from_slice(bytes);
         Ok(())
     }
@@ -76,7 +77,7 @@ impl GpuBuffer {
     /// Ends the mapping so that the GPU may use the buffer (C#: `Unmap`).
     pub fn unmap(&self) {
         if self.map_state() == BufferMapState::Mapped {
-            self.handle().unmap();
+            self.raw().unmap();
         }
         self.map_state_cell().set(BufferMapState::Unmapped);
     }
@@ -103,7 +104,7 @@ impl GraphicsContext {
         let size = (size + 3) & !3;
         let usage = crate::context::buffer_usage(usage);
         let handle = self.device().create_buffer(&wgpu::BufferDescriptor { label, size, usage, mapped_at_creation: true });
-        Ok(GpuBuffer::new(self.clone(), handle, size, usage, label).mapped())
+        Ok(GpuBuffer::new(self.clone(), HeldBuffer::new(handle), size, usage, label).mapped())
     }
 
     /// A buffer holding `data`, written through a mapping at creation (C#:

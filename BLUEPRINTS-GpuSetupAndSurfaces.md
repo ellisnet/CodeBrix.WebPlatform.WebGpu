@@ -40,6 +40,7 @@ conventions the code blocks follow.
 - [Add and remove a layer while the canvas runs](#add-and-remove-a-layer-while-the-canvas-runs)
 - [Write a layer that draws nothing and only watches input and frames](#write-a-layer-that-draws-nothing-and-only-watches-input-and-frames)
 - [Switch between several GPU scenes with buttons and a query parameter](#switch-between-several-gpu-scenes-with-buttons-and-a-query-parameter)
+- [Leave a scene and get its graphics memory back](#leave-a-scene-and-get-its-graphics-memory-back)
 - [Reuse one scene component for two variants with a kind enum](#reuse-one-scene-component-for-two-variants-with-a-kind-enum)
 - [Show a second canvas of the same scene with some settings held](#show-a-second-canvas-of-the-same-scene-with-some-settings-held)
 - [Seek the clock and change its speed from buttons](#seek-the-clock-and-change-its-speed-from-buttons)
@@ -583,6 +584,8 @@ fresh component when two scenes share one component type.
             SceneKind::OnThePage
         } else if search.trim_start_matches('?').split('&').any(|pair| pair == "scene=text") {
             SceneKind::Text
+        } else if search.trim_start_matches('?').split('&').any(|pair| pair == "scene=letting-go") {
+            SceneKind::LettingGo
         } else if let Some(kind) = DemoKind::from_query() {
             SceneKind::Demo(kind)
         } else {
@@ -605,6 +608,7 @@ fresh component when two scenes share one component type.
             SceneKind::Morph => rsx! { ModelScene { key: "{scene():?}", context: context.clone(), kind: ModelSceneKind::Morph } },
             SceneKind::More => rsx! { MoreScene { context: context.clone() } },
             SceneKind::OnThePage => rsx! { PageScene { context: context.clone() } },
+            SceneKind::LettingGo => rsx! { LettingGoScene { context: context.clone() } },
             SceneKind::Demo(kind) => rsx! { DemoScene { key: "{kind.slug()}", context: context.clone(), kind } },
         }
 ```
@@ -631,6 +635,82 @@ scene drawn cannot disagree, and the current one carries `aria-current`:
 `clear_color` once, when the canvas element mounts. A scene that must start
 again with new layers needs a new component (the `key` above), not new
 properties on a live canvas.
+
+### Leave a scene and get its graphics memory back
+
+**When you want this.** A page shows a scene that holds a lot of memory on the
+graphics card - shadow maps, textures, multisampled buffers - and the visitor
+closes it, or goes on to another scene, while the page stays.
+
+**The shape.** Everything made with the device lives INSIDE the component that
+shows the canvas: the graphics context, the renderers, the model and the
+canvas target belong to the layer, the layer belongs to the `CanvasLayers`,
+and those belong to the component's `use_hook`. The page keeps only what it
+fetched (the model's bytes). Leaving the scene is not rendering it: Dioxus
+drops the component, that drops the layer, and the crates free what it held.
+
+**Code.** The page renders the scene, or nothing in its place:
+
+```rust
+// From CodeBrix.WebPlatform.WebGpu/samples/GraphicsDemo/frontends/graphics/src/letting_go_scene.rs
+    rsx! {
+        match (shown(), &*files) {
+            (Shown::Scene, Some(Ok(files))) => rsx! { HeavyScene { context: context.clone(), files: files.clone(), frames, errors, class } },
+            (Shown::Scene, Some(Err(error))) => rsx! { p { class: "text-red-300", "{error}" } },
+            (Shown::Scene, None) => rsx! { p { "Fetching the model..." } },
+            (Shown::Canvas, _) => rsx! { BareCanvas { context: context.clone(), frames, class } },
+            (Shown::Nothing, _) => rsx! { p { id: "letting-go-nothing", class: "text-slate-300", "No scene is shown." } },
+        }
+```
+
+The scene makes its layer, and with it the graphics context, in a hook of its
+own:
+
+```rust
+// From CodeBrix.WebPlatform.WebGpu/samples/GraphicsDemo/frontends/graphics/src/letting_go_scene.rs
+/// The scene with the known amount of memory, on its own canvas and clock.
+#[component]
+fn HeavyScene(context: GpuContext, files: ModelFiles, frames: Signal<u64>, errors: Signal<Vec<String>>, class: String) -> Element {
+    let layers = use_hook(|| {
+        let graphics = GraphicsContext::wrap_gpu_context(&context);
+        CanvasLayers::single(RendererHandle::new(HeavyLayer { graphics, files: files.clone(), gpu: None, frames, errors }))
+    });
+    let clock = use_hook(CanvasClock::new);
+    rsx! { WebGpuCanvas { context, layers, clock, id: "letting-go-canvas-element", label: "A model with a sharp shadow, turning.", class } }
+}
+```
+
+and the layer owns what it draws with:
+
+```rust
+// From CodeBrix.WebPlatform.WebGpu/samples/GraphicsDemo/frontends/graphics/src/letting_go_scene.rs
+/// What the heavy layer draws with.
+struct Gpu {
+    target: CanvasFrameTarget,
+    renderer: ModelRenderer,
+    skybox: SkyboxRenderer,
+    instance: ModelInstance,
+    controller: OrbitController,
+    camera: Camera,
+    lighting: SceneLighting,
+}
+```
+
+**Watch for.**
+- A `GraphicsContext`, a `Model` or a clone of the layer's `RendererHandle`
+  kept outside the component - in a static, a signal of the page, a running
+  task - keeps its memory after the scene has gone. Keep the bytes instead.
+- Set no timer and submit no empty work to make the browser give memory back:
+  the crates do that.
+- Asking a texture for its `view()` or `handle()` leaves its memory to the
+  browser's garbage collector; hand the texture itself on.
+- A visitor who leaves by a link that loads another page is another case: the
+  browser keeps the whole page, with its device, for its Back button
+  (`when_page_hides`).
+
+**See also.** AGENT-README.txt, "THE MEMORY ON THE GRAPHICS CARD, AND LETTING
+IT GO"; the sample's MAINTAINER-README.txt, THE MEMORY ON THE CARD, which says
+how to measure it with this scene.
 
 ### Reuse one scene component for two variants with a kind enum
 
