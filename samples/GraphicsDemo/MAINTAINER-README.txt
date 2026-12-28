@@ -221,10 +221,15 @@ applications (there is no default one), under frontends/:
                canvas is the browser's Back).
 
                SHADERS (src/shader_scene.rs): every built-in WGSL shader of
-               codebrix-webgpu-graphics, and every feature combination of
-               its PBR shader, compiled once by this browser
-               (GraphicsContext::try_create_shader), listed with the
-               compiler's messages, with a summary line.
+               codebrix-webgpu-graphics - the crate's three lists,
+               BuiltInShaderSource::all with every feature combination of
+               the PBR shader, EffectShaders::all and WaterShaders::all,
+               joined by every_shader(), so that a shader added to one of
+               them is on the page by itself -, compiled once by this
+               browser (GraphicsContext::try_create_shader), listed with
+               the compiler's messages, with a summary line. The effects'
+               and the water's stand at the end of the list. A NEW LIST of
+               the crate has to be added to every_shader().
 
                TEXTURED QUAD (src/quad_scene.rs, src/quad.rs): a square with
                a texture made in code (four coloured quarters, a white bar
@@ -1332,6 +1337,11 @@ WHAT IS DELIBERATELY MISSING
     loader makes of the model files is checked on the repository's test side
     (the reference converter tests/CodeBrix.WebPlatform.WebGpu.Graphics.Tests
     .GltfReference LINKS this sample's Models/ folder).
+  - THE SHADERS SCENE'S LIST has two unit tests in Rust, in
+    src/shader_scene.rs of the graphics application: every shader of the
+    crate's three lists is on the page, and no two have the same name. They
+    run on this machine, not in a browser, and `dotnet test` does not run
+    them: after `generate`, `cargo test` in frontends/graphics.
 
 
 THE RULES
@@ -1791,7 +1801,8 @@ triangle-point-frame, overlay-point-frame):
   - THE SHADERS (graphics, Shaders): shader-state reaches "done",
     shader-compiled equals shader-total, shader-failed and shader-uncaptured
     are 0; read shader-warnings and every row of #shader-list whose
-    "Compiler messages" cell is not "(none)" (list them verbatim);
+    "Compiler messages" cell is not "(none)" (list them verbatim); the rows
+    at the end are the effects' and the water's (glow, water surface);
   - THE QUAD (graphics, Textured quad; ids quad-canvas, quad-frame,
     quad-angle, quad-clock-toggle, quad-clock-state, quad-readback,
     quad-pipeline-check, quad-validate, quad-error-count): the canvas is not

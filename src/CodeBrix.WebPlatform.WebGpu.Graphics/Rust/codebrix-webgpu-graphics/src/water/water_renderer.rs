@@ -142,12 +142,30 @@ type KeptSceneGroup = (Option<EnvironmentMap>, Option<wgpu::TextureView>, Option
 
 /// What a surface pipeline is made for: the target's formats, whether it is shaped by a mask
 /// (`fs_masked`, the mask in the scene group) and whether it reads the sun's cascades (the
-/// cascaded shader, a 2D-array sun map).
+/// cascaded shader, a layer per cascade).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct PipelineKey {
     pub(crate) formats: TargetFormats,
     pub(crate) masked: bool,
     pub(crate) cascaded: bool,
+}
+
+/// The sun's group, the same for one map and for cascades: the map as a 2D ARRAY of depth layers,
+/// and the comparison sampler. One map is an array of one layer, never a plain 2D depth texture
+/// (`shaders/wgsl/water_sun_map.wgsl` says why).
+pub(crate) fn sun_layout_entries() -> [BindingLayoutEntry; 2] {
+    let fragment = wgpu::ShaderStages::FRAGMENT;
+    [
+        BindingLayoutEntry::texture(0, fragment).with_sample_type(wgpu::TextureSampleType::Depth).with_view_dimension(wgpu::TextureViewDimension::D2Array),
+        BindingLayoutEntry::sampler(1, fragment).with_sampler_type(wgpu::SamplerBindingType::Comparison),
+    ]
+}
+
+/// The view of the sun map's texture the water binds: every layer with `cascaded`, else `layer`
+/// alone (the single map, or the last cascade's), as an array of one layer.
+pub(crate) fn sun_map_view(layer: u32, cascaded: bool) -> wgpu::TextureViewDescriptor<'static> {
+    let (label, base_array_layer, array_layer_count) = if cascaded { ("water sun cascades", 0, None) } else { ("water sun shadow", layer, Some(1)) };
+    wgpu::TextureViewDescriptor { label: Some(label), dimension: Some(wgpu::TextureViewDimension::D2Array), base_array_layer, array_layer_count, ..wgpu::TextureViewDescriptor::default() }
 }
 
 impl WaterRenderer {
@@ -168,14 +186,8 @@ impl WaterRenderer {
         );
         let scene_layout = context.create_bind_group_layout(Some("water scene"), &[BindingLayoutEntry::texture(0, fragment).with_view_dimension(wgpu::TextureViewDimension::Cube), BindingLayoutEntry::texture(1, both)]);
         let masked_scene_layout = context.create_bind_group_layout(Some("water scene masked"), &[BindingLayoutEntry::texture(0, fragment).with_view_dimension(wgpu::TextureViewDimension::Cube), BindingLayoutEntry::texture(1, both), BindingLayoutEntry::texture(2, fragment)]);
-        let shadow_layout = context.create_bind_group_layout(
-            Some("water sun shadow"),
-            &[BindingLayoutEntry::texture(0, fragment).with_sample_type(wgpu::TextureSampleType::Depth), BindingLayoutEntry::sampler(1, fragment).with_sampler_type(wgpu::SamplerBindingType::Comparison)],
-        );
-        let cascaded_shadow_layout = context.create_bind_group_layout(
-            Some("water sun cascades"),
-            &[BindingLayoutEntry::texture(0, fragment).with_sample_type(wgpu::TextureSampleType::Depth).with_view_dimension(wgpu::TextureViewDimension::D2Array), BindingLayoutEntry::sampler(1, fragment).with_sampler_type(wgpu::SamplerBindingType::Comparison)],
-        );
+        let shadow_layout = context.create_bind_group_layout(Some("water sun shadow"), &sun_layout_entries());
+        let cascaded_shadow_layout = context.create_bind_group_layout(Some("water sun cascades"), &sun_layout_entries());
         let capacity = 4;
         let uniforms = context.create_buffer(capacity * WATER_SLOT_SIZE, wgpu::BufferUsages::UNIFORM, Some("water uniforms"))?;
         let uniform_group = create_uniform_group(context, &uniform_layout, &uniforms);
@@ -313,7 +325,7 @@ impl WaterRenderer {
         let pipeline = self.pipeline(key)?;
         let capture_group = self.capture_group();
         let scene_group = self.scene_group(environment.as_ref(), surface.field.as_ref().map(|field| &field.view), surface.mask.as_ref().map(|mask| &mask.view));
-        let shadow_group = self.shadow_group(frame.sun_shadow.map(|sun| &sun.view), key.cascaded);
+        let shadow_group = self.shadow_group(frame.sun_shadow, key.cascaded);
         pass.set_pipeline(&pipeline);
         pass.set_bind_group_with_offsets(0, &self.uniform_group, &[offset as u32]);
         pass.set_bind_group(1, &capture_group);
@@ -412,19 +424,18 @@ impl WaterRenderer {
         group
     }
 
-    /// The sun's group: the map's 2D view (or the placeholder), or with `cascaded` a 2D-array view
-    /// of every layer of the map's texture (made once per map: kept by the map's own view).
-    fn shadow_group(&mut self, sun: Option<&wgpu::TextureView>, cascaded: bool) -> GpuBindGroup {
-        let view = sun.unwrap_or(self.placeholder_sun.raw_view()).clone();
+    /// The sun's group: the map's texture (or the placeholder's) seen through [`sun_map_view`] -
+    /// the one layer the map's own view shows, or with `cascaded` every layer (made once per map:
+    /// kept by the map's own view).
+    fn shadow_group(&mut self, sun: Option<&SunShadowMap>, cascaded: bool) -> GpuBindGroup {
+        let view = sun.map_or(self.placeholder_sun.raw_view(), |sun| &sun.view).clone();
+        let layer = sun.map_or(0, |sun| sun.numbers().layer);
         if let Some((_, _, group)) = self.shadow_groups.iter().find(|(kept, c, _)| *kept == view && *c == cascaded) {
             return group.clone();
         }
-        let group = if cascaded {
-            let layers = view.texture().create_view(&wgpu::TextureViewDescriptor { label: Some("water sun cascades"), dimension: Some(wgpu::TextureViewDimension::D2Array), ..wgpu::TextureViewDescriptor::default() });
-            self.context.create_bind_group(&self.cascaded_shadow_layout, Some("water sun cascades"), &[BindingEntry::for_texture_view(0, &layers), BindingEntry::for_sampler(1, &self.comparison_sampler)])
-        } else {
-            self.context.create_bind_group(&self.shadow_layout, Some("water sun shadow"), &[BindingEntry::for_texture_view(0, &view), BindingEntry::for_sampler(1, &self.comparison_sampler)])
-        };
+        let layers = view.texture().create_view(&sun_map_view(layer, cascaded));
+        let (layout, label) = if cascaded { (&self.cascaded_shadow_layout, "water sun cascades") } else { (&self.shadow_layout, "water sun shadow") };
+        let group = self.context.create_bind_group(layout, Some(label), &[BindingEntry::for_texture_view(0, &layers), BindingEntry::for_sampler(1, &self.comparison_sampler)]);
         if self.shadow_groups.len() >= KEPT_GROUPS {
             self.shadow_groups.remove(0);
         }

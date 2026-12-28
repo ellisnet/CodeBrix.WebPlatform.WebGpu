@@ -6,8 +6,8 @@
 // shaped by a coverage mask (entry point fs_masked) and carried by a flow. The CPU twins of the
 // formulas are in src/water/water_math.rs and gerstner_math.rs: keep them in step.
 // THIS BODY IS NOT A WHOLE SHADER: the sun's map (group 3, binding 0) and `sun_compare` come from
-// water_sun_map.wgsl (one map, texture_depth_2d) or water_sun_cascades.wgsl (a layer per cascade,
-// texture_depth_2d_array), put after it (WaterShaders::SURFACE and SURFACE_CASCADED).
+// water_sun_map.wgsl (one map: an array of one layer) or water_sun_cascades.wgsl (a layer per
+// cascade), put after it (WaterShaders::SURFACE and SURFACE_CASCADED).
 // Every texture read is textureSampleLevel / textureLoad / textureSampleCompareLevel (no implicit
 // derivatives inside branches); the only derivatives are taken first, in uniform control flow.
 

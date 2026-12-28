@@ -12,7 +12,7 @@ use crate::models::sun_shadow_numbers;
 use crate::models::pbr_data::PbrFrameUniforms;
 use crate::water::water_mask::{coverage_opacity, edge_coverage, ellipse_distance, polygon_distance, shader_threshold};
 use crate::water::water_math::{caustic_flow, caustic_net, caustic_net_moved, caustic_phases, detail_phases, detail_phases_flowing, detail_slope, detail_waves, mask_opacity, sheen_flow_rate, sheen_phases, sheen_phases_flowing, WaterUniforms, SHEEN_BAND_AXIS, WATER_SURFACE_PART};
-use crate::water::water_renderer::{environment_levels, pack_uniforms, PackTarget};
+use crate::water::water_renderer::{environment_levels, pack_uniforms, sun_layout_entries, sun_map_view, PackTarget};
 use crate::water::{OpenWaterWaves, WaterCaustics, WaterCoverage, WaterDetail, WaterLook, WaterSheen, WaterSurface};
 
 fn near(a: f32, b: f32, tolerance: f32) -> bool {
@@ -344,6 +344,21 @@ fn one_cascade_packs_the_single_map_as_before_and_more_pack_every_cascade() {
         let unshadowed = WaterSurface { look: WaterLook { receives_shadows: false, ..WaterLook::default() }, ..WaterSurface::default() };
         let (u, _) = pack_uniforms(&camera, &lighting, None, None, None, &unshadowed, 0.0, Some(&numbers), TARGET);
         assert_eq!((u.extra[0], u.counts[2]), (0, 0));
+    }
+}
+
+#[test]
+fn one_sun_map_is_bound_as_an_array_of_its_one_layer() {
+    // Never as a plain 2D depth texture: water_sun_map.wgsl says why.
+    let [map, _] = sun_layout_entries();
+    assert_eq!(map.ty, wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Depth, view_dimension: wgpu::TextureViewDimension::D2Array, multisampled: false });
+    for count in [1u32, 2, 3, 4] {
+        // The layer of a receiver of one map: the single map's, or the last cascade's.
+        let numbers = sun_shadow_numbers(&cascaded_frame(count).0).expect("the sun casts");
+        let one = sun_map_view(numbers.layer, false);
+        assert_eq!((one.dimension, one.base_array_layer, one.array_layer_count), (Some(wgpu::TextureViewDimension::D2Array), count - 1, Some(1)));
+        let all = sun_map_view(numbers.layer, true);
+        assert_eq!((all.dimension, all.base_array_layer, all.array_layer_count), (Some(wgpu::TextureViewDimension::D2Array), 0, None));
     }
 }
 

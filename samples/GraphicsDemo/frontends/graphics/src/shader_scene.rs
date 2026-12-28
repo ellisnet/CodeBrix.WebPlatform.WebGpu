@@ -1,11 +1,12 @@
 //! The "Shaders" scene: every built-in WGSL shader of codebrix-webgpu-graphics - the sprite,
-//! lit-mesh, mipmap, environment, skybox and tone-map shaders, and EVERY feature combination of
-//! the PBR model shader - compiled once by this browser's own WGSL compiler, each listed with
-//! what the compiler said. Each browser compiles WGSL itself, so this is the first thing to look
-//! at in a new browser or after a change to the shaders.
+//! lit-mesh, mipmap, environment, skybox and tone-map shaders, EVERY feature combination of the PBR
+//! model shader and of its shadow depth shader, the effects' (glow, bloom, particles) and the
+//! water's - compiled once by this browser's own WGSL compiler, each listed with what the compiler
+//! said. Each browser compiles WGSL itself, so this is the first thing to look at in a new browser or
+//! after a change to the shaders.
 
 use codebrix_webgpu::GpuContext;
-use codebrix_webgpu_graphics::shaders::BuiltInShaderSource;
+use codebrix_webgpu_graphics::shaders::{BuiltInShaderSource, EffectShaders, WaterShaders};
 use codebrix_webgpu_graphics::{GraphicsContext, PbrFeatures, ShaderMessageKind};
 use dioxus::prelude::*;
 
@@ -22,18 +23,29 @@ struct Compiled {
     messages: String,
 }
 
+/// Every built-in shader of the graphics crate, in the order the page lists them: the library
+/// renderers' (every feature combination of the PBR model shader and its shadow depth shader
+/// included), then the effects' and the water's. The crate lists the last two apart, each in its own
+/// `all()`; a shader added to any of the three lists is on the page by itself.
+fn every_shader() -> Vec<BuiltInShaderSource> {
+    let mut sources = BuiltInShaderSource::all(PbrFeatures::every_shader_variant());
+    let listed_apart = EffectShaders::all().into_iter().chain(WaterShaders::all());
+    sources.extend(listed_apart.map(|(name, source)| BuiltInShaderSource { name: name.to_string(), source: source.to_string() }));
+    sources
+}
+
 /// The list of built-in shaders and their compile results.
 #[component]
 pub fn ShaderScene(context: GpuContext) -> Element {
     let mut results = use_signal(Vec::<Compiled>::new);
     let mut done = use_signal(|| false);
     let mut uncaptured = use_signal(Vec::<String>::new);
-    let total = use_hook(|| BuiltInShaderSource::all(PbrFeatures::every_shader_variant()).len());
+    let total = use_hook(|| every_shader().len());
     use_hook(move || {
         let graphics = GraphicsContext::wrap_gpu_context(&context);
         spawn(async move {
             let mut batch = Vec::new();
-            for source in BuiltInShaderSource::all(PbrFeatures::every_shader_variant()) {
+            for source in every_shader() {
                 let lines = source.source.lines().count();
                 let row = match graphics.try_create_shader(&source.source, Some(&source.name)).await {
                     Ok((_shader, diagnostics)) => Compiled {
@@ -64,7 +76,7 @@ pub fn ShaderScene(context: GpuContext) -> Element {
     rsx! {
         section { class: "rounded-lg bg-slate-900 p-4 text-sm ring-1 ring-white/10",
             h2 { class: "text-lg font-semibold text-white", "Built-in shaders, compiled by this browser" }
-            p { class: "mt-1 text-slate-400", "The ten shaders of the library's renderers and all 512 feature combinations of the PBR model shader, each compiled once on this adapter. A message from the compiler is shown under its shader." }
+            p { class: "mt-1 text-slate-400", "The shaders of the library's renderers, every feature combination of the PBR model shader and of its shadow depth shader, the effects' shaders and the water's, each compiled once on this adapter. A message from the compiler is shown under its shader." }
             p { class: "mt-3 text-slate-200",
                 span { id: "shader-state", "{state}" } ": "
                 span { id: "shader-compiled", class: "font-mono text-white", "{compiled}" } " of "
@@ -99,5 +111,32 @@ pub fn ShaderScene(context: GpuContext) -> Element {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::every_shader;
+    use codebrix_webgpu_graphics::shaders::{BuiltInShaderSource, EffectShaders, WaterShaders};
+    use codebrix_webgpu_graphics::PbrFeatures;
+    use std::collections::{HashMap, HashSet};
+
+    #[test]
+    fn the_scene_compiles_every_shader_of_the_crates_three_lists() {
+        let shown: HashMap<String, String> = every_shader().into_iter().map(|shader| (shader.name, shader.source)).collect();
+        for shader in BuiltInShaderSource::all(PbrFeatures::every_shader_variant()) {
+            assert!(shown.get(&shader.name) == Some(&shader.source), "'{}' is not on the page", shader.name);
+        }
+        for (name, source) in EffectShaders::all().into_iter().chain(WaterShaders::all()) {
+            assert!(shown.get(name).map(String::as_str) == Some(source), "'{name}' is not on the page");
+        }
+    }
+
+    #[test]
+    fn every_shader_has_a_name_of_its_own() {
+        // The name is the row's key on the page.
+        let shaders = every_shader();
+        let names: HashSet<&str> = shaders.iter().map(|shader| shader.name.as_str()).collect();
+        assert_eq!(names.len(), shaders.len());
     }
 }

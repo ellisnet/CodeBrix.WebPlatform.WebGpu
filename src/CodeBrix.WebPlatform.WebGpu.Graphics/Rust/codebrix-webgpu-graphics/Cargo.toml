@@ -12,7 +12,7 @@
 # a name and version from a vendor folder as unchanging.
 [package]
 name = "codebrix-webgpu-graphics"
-version = "1.10.6"
+version = "1.10.7"
 edition = "2021"
 publish = false
 description = "2D and 3D graphics through WebGPU for CodeBrix.WebPlatform frontends: the GraphicsContext, frames, resources, pipelines, sprites, lit meshes, PBR models with skinning, morph targets and animation playback, glTF loading, image-based lighting and tone mapping, animated textures, render bundles, indirect draws, compute, queries and texture readback of CodeBrix.WebGpu.Graphics, with culling, level of detail, point and spot lights, sun and spot shadows, multisampling, bloom, a glow layer, GPU particles, frame timings and water (a simulated wave field, open-water waves and a water surface), as a layer on the codebrix-webgpu canvas host."

@@ -371,31 +371,39 @@ way to keep Rust and WGSL in step.
 **When you want this.** Each browser compiles WGSL itself, so a shader that
 compiles in one may warn or fail in another. A page that compiles every
 shader the graphics crate ships - every feature combination of the PBR model
-shader included - and lists what the compiler said is the first thing to
-open in a new browser.
+shader, the effects' and the water's shaders included - and lists what the
+compiler said is the first thing to open in a new browser.
 
 **The shape.** `BuiltInShaderSource::all(PbrFeatures::every_shader_variant())`
-names every built-in shader with its source. A task spawned once from
-`use_hook` awaits `try_create_shader` for each (Ok carries the warnings, Err the
-errors with line and column) and appends the results to a signal in batches,
-so the list fills as it goes. At the end, `take_errors()` collects anything
+names the renderers' shaders with their sources; `EffectShaders::all()` and
+`WaterShaders::all()` list the effects' and the water's apart, so the page joins
+the three. A task spawned once from `use_hook` awaits `try_create_shader` for
+each (Ok carries the warnings, Err the errors with line and column) and appends
+the results to a signal in batches, so the list fills as it goes. At the end, `take_errors()` collects anything
 WebGPU reported outside the checked calls.
 
 **Code.**
 
 ```rust
 // From CodeBrix.WebPlatform.WebGpu/samples/GraphicsDemo/frontends/graphics/src/shader_scene.rs
+fn every_shader() -> Vec<BuiltInShaderSource> {
+    let mut sources = BuiltInShaderSource::all(PbrFeatures::every_shader_variant());
+    let listed_apart = EffectShaders::all().into_iter().chain(WaterShaders::all());
+    sources.extend(listed_apart.map(|(name, source)| BuiltInShaderSource { name: name.to_string(), source: source.to_string() }));
+    sources
+}
+
 #[component]
 pub fn ShaderScene(context: GpuContext) -> Element {
     let mut results = use_signal(Vec::<Compiled>::new);
     let mut done = use_signal(|| false);
     let mut uncaptured = use_signal(Vec::<String>::new);
-    let total = use_hook(|| BuiltInShaderSource::all(PbrFeatures::every_shader_variant()).len());
+    let total = use_hook(|| every_shader().len());
     use_hook(move || {
         let graphics = GraphicsContext::wrap_gpu_context(&context);
         spawn(async move {
             let mut batch = Vec::new();
-            for source in BuiltInShaderSource::all(PbrFeatures::every_shader_variant()) {
+            for source in every_shader() {
                 let lines = source.source.lines().count();
                 let row = match graphics.try_create_shader(&source.source, Some(&source.name)).await {
                     Ok((_shader, diagnostics)) => Compiled {
@@ -427,7 +435,8 @@ pub fn ShaderScene(context: GpuContext) -> Element {
   one of the many results.
 
 **See also.** AGENT-README.txt, "THE ONE DELIBERATE DIFFERENCE: A BROWSER
-CANNOT WAIT" and the shaders module section (`BuiltInShaderSource`).
+CANNOT WAIT" and the shaders module section (`BuiltInShaderSource`,
+`EffectShaders`, `WaterShaders`).
 
 ### Read a buffer back from the GPU, await a pipeline's verdict, and catch an error in a scope
 

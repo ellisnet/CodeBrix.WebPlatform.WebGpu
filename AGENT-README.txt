@@ -2132,10 +2132,10 @@ THE BUILT-IN SHADERS (codebrix_webgpu_graphics::shaders).
     EffectShaders::all() (glow, bloom, particles) and WaterShaders::all()
     (the wave field, the water surface, the surface for the sun's cascades -
     SURFACE_CASCADED -, its scene capture); a page that
-    compiles every shader compiles those too. Chrome refuses some WGSL that
-    other compilers (naga) accept - a texture sample or a derivative inside
-    a branch, a float literal at f32's limit - so prove a shader of your own
-    in Chrome.
+    compiles every shader compiles those too, as that scene does. Chrome
+    refuses some WGSL that other compilers (naga) accept - a texture sample
+    or a derivative inside a branch, a float literal at f32's limit - so
+    prove a shader of your own in Chrome.
 
 C# AND RUST SIDE BY SIDE (a textured quad):
 

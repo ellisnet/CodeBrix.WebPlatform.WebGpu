@@ -11,10 +11,11 @@ impl WaterShaders {
     pub const WAVE_FIELD: &'static str = include_str!("wgsl/wave_field.wgsl");
     /// The water surface: entry points `vs_main` (the grid from the vertex index, moved by the
     /// wave field and the open-water waves), `fs_main` and `fs_masked` (shaped by a coverage
-    /// mask, group 2 binding 2); the sun's map is one `texture_depth_2d` (group 3 binding 0).
+    /// mask, group 2 binding 2); the sun's map is a `texture_depth_2d_array` of ONE layer (group 3
+    /// binding 0): some mobile GPU drivers compare wrongly in a plain `texture_depth_2d` here.
     pub const SURFACE: &'static str = concat!(include_str!("wgsl/water_surface.wgsl"), "\n", include_str!("wgsl/water_sun_map.wgsl"));
     /// The water surface for the sun's CASCADES (Not in C#): [`WaterShaders::SURFACE`] with the
-    /// sun's map a `texture_depth_2d_array` of one layer per cascade.
+    /// sun's map an array of one layer per cascade.
     pub const SURFACE_CASCADED: &'static str = concat!(include_str!("wgsl/water_surface.wgsl"), "\n", include_str!("wgsl/water_sun_cascades.wgsl"));
     /// The water's scene capture: `vs_main` (a full-screen triangle) with `fs_single` (a 1-sample
     /// depth) and `fs_multi` (sample 0 of a 4-sample depth).
@@ -38,7 +39,11 @@ mod tests {
             assert!(surface.contains("fn vs_main(") && surface.contains("fn fs_main(") && surface.contains("fn fs_masked("));
             assert_eq!(surface.matches("@group(3) @binding(0) var sun_map:").count(), 1);
         }
-        assert!(WaterShaders::SURFACE.contains("var sun_map: texture_depth_2d;") && WaterShaders::SURFACE_CASCADED.contains("var sun_map: texture_depth_2d_array;"));
+        // Both forms sample an array, never a plain 2D depth texture (wgsl/water_sun_map.wgsl says why).
+        for surface in [WaterShaders::SURFACE, WaterShaders::SURFACE_CASCADED] {
+            assert!(surface.contains("var sun_map: texture_depth_2d_array;") && !surface.contains("texture_depth_2d;"));
+            assert!(surface.contains("textureSampleCompareLevel(sun_map, shadow_sampler, uv, layer, depth)"));
+        }
         for entry in ["fn vs_main(", "fn fs_single(", "fn fs_multi("] {
             assert!(WaterShaders::CAPTURE.contains(entry), "{entry}");
         }
