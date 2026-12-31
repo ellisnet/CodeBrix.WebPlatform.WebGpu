@@ -23,12 +23,13 @@ repository = "https://github.com/ellisnet/CodeBrix.WebPlatform.WebGpu"
 
 [dependencies]
 # The platform's browser-free crate, for its shared timeline (`timeline`: the clock and sound
-# provider traits and their registry), which a canvas clock follows when a provider is registered.
+# provider traits and their registry), which a canvas clock follows when a provider is registered,
+# and for the wait until the application is attached to a page that arrived already drawn (`attach`).
 # It is NOT vendored and not in the archive: every frontend's cargo configuration (written by the
 # platform's frontend build) patches this name to the frontend's own copy of the platform's crate
 # (platform/codebrix-webplatform/types), so there is one copy and one registry. The exact version
 # is the one the FrontendBuilder of the Core pin carries (the maintainer tool checks it).
-codebrix-webplatform-types = "=1.1.0"
+codebrix-webplatform-types = "=1.2.0"
 # The component model and the events the canvas host passes on (pointer, wheel, keys, mounted).
 # No renderer feature: the application's own dioxus dependency chooses `web`.
 dioxus = { version = "=0.7.10", default-features = false, features = ["macro", "html", "signals", "hooks", "mounted"] }

@@ -145,8 +145,12 @@ pub(crate) fn leave(id: u64) {
     let _ = PAGE.try_with(|page| page.borrow_mut().leave(id));
 }
 
-/// Listens for the page being hidden and shown.
+/// Listens for the page being hidden and shown. Outside a browser there is no window to listen to (and
+/// asking for it would panic).
 fn listen() -> Option<Listeners> {
+    if !cfg!(target_arch = "wasm32") {
+        return None;
+    }
     let window = web_sys::window()?;
     let hidden = Closure::<dyn FnMut(web_sys::PageTransitionEvent)>::new(|_| page_hidden());
     let shown = Closure::<dyn FnMut(web_sys::PageTransitionEvent)>::new(|event: web_sys::PageTransitionEvent| page_shown(event.persisted()));

@@ -97,7 +97,7 @@ fn Page() -> Element {
 
 ### Leave WebGPU content out where the browser has no WebGPU
 
-`WebGpuBoundary` makes its children only where WebGPU works. Elsewhere it shows its `fallback`, or nothing at all when it has none, so the visitor never sees a "not available" message. The children read the context with `use_gpu()`, and every boundary of a page shares one request to the browser. A page that needs more of the device (a power preference, features, limits) says so once with `set_page_gpu_options`:
+`WebGpuBoundary` makes its children only where WebGPU works. Elsewhere it shows its `fallback`, or nothing at all when it has none, so the visitor never sees a "not available" message. While the browser has not answered yet it shows its `pending` element, if it has one: `pending: rsx! { WebGpuPending {} }` is the standard text for a page that is prepared as HTML, where a search engine reads it as the area's text. The children read the context with `use_gpu()`, and every boundary of a page shares one request to the browser. A page that needs more of the device (a power preference, features, limits) says so once with `set_page_gpu_options`:
 
 ```rust
 use codebrix_webgpu::{use_gpu, CanvasClock, CanvasLayers, RendererHandle, WebGpuBoundary, WebGpuCanvas};

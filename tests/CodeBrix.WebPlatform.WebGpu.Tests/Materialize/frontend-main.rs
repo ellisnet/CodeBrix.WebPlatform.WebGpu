@@ -20,8 +20,8 @@
 
 use codebrix_webgpu::math::{Mat4, Quat, Vec3};
 use codebrix_webgpu::{
-    wgpu, CanvasClock, CanvasFrame, CanvasInput, CanvasLayers, CanvasRenderer, CanvasTarget, FrameLoop, GpuContext, GpuOwned, GpuUnavailable, HiddenPage, KeyClaims,
-    ModifierKeys, RendererHandle, SurfaceFailure, TapOptions, WebGpuBoundary, WebGpuCanvas, WebGpuUnavailable,
+    wgpu, CanvasClock, CanvasFrame, CanvasInput, CanvasLayers, CanvasRenderer, CanvasTarget, FrameLoop, GpuContext, GpuOwned, GpuPending, GpuUnavailable, HiddenPage, KeyClaims,
+    ModifierKeys, RendererHandle, SurfaceFailure, TapOptions, WebGpuBoundary, WebGpuCanvas, WebGpuPending, WebGpuUnavailable,
 };
 use codebrix_webgpu::{use_gpu, AnalysisRequest, AudioAnalysis, FrameTimeline, DEFAULT_SOUND_LEAD};
 use dioxus::prelude::*;
@@ -368,6 +368,34 @@ fn OwnerScene() -> Element {
 
 // END letting graphics memory go.
 
+// BEGIN the time before the browser has answered: the standard text in a boundary, beside the
+// application's own words, on its own for a question the application asks itself, and as words.
+#[component]
+fn NotAnsweredYet() -> Element {
+    let has_webgpu = use_resource(codebrix_webplatform::browser::has_webgpu_adapter);
+    rsx! {
+        WebGpuBoundary {
+            pending: rsx! { WebGpuPending { class: "area", heading_class: "title", text_class: "text" } },
+            fallback: |reason| rsx! { WebGpuUnavailable { reason, class: "area" } },
+            OwnerScene {}
+        }
+        WebGpuBoundary {
+            pending: rsx! {
+                p { "What the area shows." }
+                WebGpuPending {}
+            },
+            OwnerScene {}
+        }
+        match has_webgpu() {
+            None => rsx! { WebGpuPending { class: "area" } },
+            Some(true) => rsx! { p { "The piece that draws" } },
+            Some(false) => rsx! { p { "The still" } },
+        }
+        p { title: GpuPending::TITLE, "{GpuPending::TEXT}" }
+    }
+}
+// END the time before the browser has answered.
+
 fn main() {
     dioxus::launch(App);
 }
@@ -428,6 +456,7 @@ fn Scene(context: GpuContext) -> Element {
         button { onclick: redraw, "Redraw" }
         p { "{name} - {GpuUnavailable::TITLE}" }
         LettingGo {}
+        NotAnsweredYet {}
     }
 }
 

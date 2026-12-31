@@ -443,6 +443,8 @@ collection (MaterializedFrontend); the tests then check:
     moves' browser movement under pointer lock, a cancelled pointer, the
     frame's animation-frame timestamp, in a marked block letting graphics
     memory go - a boundary's when_page_hides, GpuOwned, GpuContext::destroy -,
+    in a marked block the time before the browser has answered - a boundary's
+    pending, WebGpuPending in it and on its own, GpuPending's words -,
     in a marked block the text facility - a font, its metrics and
     character map, shaping, measuring, outlines, rasterising, a glyph atlas
     laying text out into quads, its texture made and its dirty region
@@ -1046,8 +1048,8 @@ never edited:
   - the gate's vendor check reports any modified, missing or added file.
 ONE MASTER DIFFERS FROM crates.io: the platform's web-sys, which the platform
 patches by rule (lines `#[cfg(web_sys_unstable_apis)]` removed in front of
-the declarations that only add; its MAINTAINER-README, THE ONE PATCHED
-PLATFORM CRATE), and every file the patch changed begins with the
+the declarations that only add; its MAINTAINER-README, THE PLATFORM
+CRATE PATCHED BY RULE: web-sys), and every file the patch changed begins with the
 platform's notice of the change (Apache-2.0 section 4(b); the licence elected
 for web-sys is Apache-2.0, whose text, LICENSE-APACHE, stays in the crate).
 Here it is a master like any other - taken by the revendor, never edited,
@@ -1212,7 +1214,8 @@ time - following the platform's shared timeline when a clock provider is
 registered, with one clock the application may make its controller, and
 sounds started at named points and analysis read through a registered sound
 provider (src/clock.rs, src/sound_cues.rs) -, the "WebGPU is not available"
-result and message, glam's maths
+result and message, the standard text for the time before the browser has
+answered (src/pending.rs), glam's maths
 re-exported under its own names, and PNG and JPEG decoding (src/images/:
 decode_png through png, decode_jpeg through zune-jpeg, decode_image picking
 one by the first bytes - separate functions, so that an application carries
@@ -1248,7 +1251,8 @@ it is in AGENT-README.txt.
   - THE PLATFORM'S TYPES CRATE. codebrix-webgpu names
     codebrix-webplatform-types (the browser-free part of the platform's
     shared crate; its `timeline` module holds the clock and sound provider
-    traits and their registry) BY NAME, at EXACTLY the [package] version of
+    traits and their registry, its `attach` module the wait for a page that
+    arrived already drawn) BY NAME, at EXACTLY the [package] version of
     types/Cargo.toml in the FrontendBuilder of the Core pin, on one line -
     never by path, never vendored, never in a crate set or the archive. In
     a frontend it resolves through the [patch.crates-io] table the
@@ -1257,7 +1261,7 @@ it is in AGENT-README.txt.
     one registry. The gate's first-party group checks the version against
     the referenced FrontendBuilder (PlatformRelease.SharedCrateVersions). A
     new Core pin whose types crate has another version means changing that
-    line (and the crate's own version). The crate re-exports the module as
+    line (and the crate's own version). The crate re-exports the timeline as
     codebrix_webgpu::timeline (and AnalysisRequest, AudioAnalysis at the
     root). The crate NEVER names a sound library or any package that
     implements the providers: it only looks them up.
@@ -1404,6 +1408,53 @@ it is in AGENT-README.txt.
     asks the page's one request again (its answer is stale: the context is
     lost). The pure half (PageLife) is tested on the host; the rest is proved
     in a browser (the sample's "Letting go" scene).
+  - BEFORE THE BROWSER HAS ANSWERED (src/pending.rs, and the boundary's
+    `pending`). OPT-IN: a boundary without `pending` shows nothing in that
+    state. The state matters on a page that is drawn on the build machine:
+    it is the only one that is the same for every visitor. The words of
+    GpuPending are the owner's, to the letter (a unit test holds them);
+    WebGpuPending has no property for the application's own sentence, on
+    purpose - it goes beside the component.
+  - A PAGE THAT ARRIVES ALREADY DRAWN (the platform's prerendered pages; its
+    MAINTAINER-README has the mechanism). THE PAGE THE APPLICATION DRAWS
+    BEFORE IT IS ATTACHED MUST BE THE PAGE THE BUILD MACHINE DREW, else the
+    platform draws it afresh in place. So whatever the crate asks the browser
+    waits for the platform's attach::attached() (the types crate), which is
+    ready at once on every other page and in every other program, and never
+    on the build machine; code that cannot wait answers "not known" while
+    attach::attaching(). Where:
+      asking.rs      may_ask, the one wait in front of both requests for an
+                     adapter (request_page in boundary.rs and
+                     GpuContext::request_with). It also waits for ever where
+                     there is NOBODY TO ASK, which attached() does not know:
+                     a component drawn by a native program that attaches
+                     nothing, such as an application's unit test. For the
+                     page's request that is every target but wasm32,
+                     whatever native backends the program was built with
+                     (with a context the boundary would make its children,
+                     and a canvas needs a browser); for request_with only
+                     where wgpu has no backend for the machine
+                     (Instance::new would panic) - a program built with a
+                     native backend gets its device from it.
+      frame_loop.rs  delivers no frame while the application is being
+                     attached, and starts nothing outside a browser (a
+                     wasm-bindgen Closure and web_sys::window() panic there).
+      page_life.rs   installs no listeners outside a browser. In one it may
+                     do so at the first draw: they change nothing that is
+                     drawn.
+      canvas.rs, gpu_memory.rs, and the clocks of the Graphics and Animation
+                     crates need nothing: they ask the browser only for a
+                     canvas on the page or a device, and both come after the
+                     answer to a request. Those two crates have no component
+                     and ask the browser nothing else.
+    ANYTHING NEW THAT A COMPONENT DOES WHILE IT IS FIRST DRAWN keeps the same
+    rule and must run without a browser. The unit tests attach with
+    test_page.rs's Attaching.
+  - COMPONENTS ARE TESTED ON THE HOST with src/test_page.rs (compiled for the
+    unit tests only): a page of a root component, its tasks run until nothing
+    is left to do, and what it shows written as HTML. A device cannot be made
+    there, so the boundary's choice of what to show is a function of its own
+    (`area`), which the test of the children gives a stand-in for the context.
   - NO BACKEND CODE: nothing in it talks to the application's backend (no
     reqwest, no fetch); that is the platform's shared crate's job.
   - NO STYLESHEET: no CSS class names inside it; the application passes its

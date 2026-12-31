@@ -152,6 +152,10 @@ fn GpuPage() -> Element {
 - Do not probe with `wgpu::util::is_browser_webgpu_supported()` first: that
   asks for an adapter itself, so the browser is asked twice.
 - Cloning a `GpuContext` shares the same device.
+- The `None` arm is the state a page is in when it is prepared as HTML while the
+  application is built, and the one it keeps in the browser until the application
+  is attached to it (the request waits for that by itself). The crate's standard text for it is
+  `WebGpuPending { class: ".." }`, which needs no boundary around it.
 - For a part of a page that should simply not appear without WebGPU, use
   `WebGpuBoundary` instead (the "on the page" page does).
 
@@ -213,9 +217,13 @@ fn Scenes() -> Element {
 
 **Watch for.**
 - `use_gpu()` panics outside a boundary.
-- While the browser is still answering, the boundary shows nothing (never the
-  fallback first); give the space around it a fixed size if the page must not
-  move.
+- While the browser is still answering, the boundary shows its `pending`
+  element, or nothing when it has none as here (never the fallback first); give
+  the space around it a fixed size if the page must not move.
+- On a page that is prepared as HTML when the application is built, that is the
+  state the page is prepared in, and what a search engine reads. Give the
+  boundary the standard text there: `pending: rsx! { WebGpuPending { class: ".." } }`
+  (AGENT-README.txt, "WHILE THE BROWSER HAS NOT ANSWERED").
 - Without a `fallback`, the boundary shows nothing at all where WebGPU is
   missing - the right choice for an optional decoration.
 

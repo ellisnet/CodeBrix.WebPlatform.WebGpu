@@ -214,9 +214,9 @@ In the frontend's Rust:
     use codebrix_webgpu::{set_page_gpu_options, use_gpu, CanvasClock,
                           CanvasFrame, CanvasLayers, CanvasRenderer,
                           CanvasTarget, GpuContext, GpuOwned,
-                          HiddenPage, PageGpuOptions,
+                          GpuPending, HiddenPage, PageGpuOptions,
                           RendererHandle, WebGpuBoundary, WebGpuCanvas,
-                          WebGpuUnavailable};
+                          WebGpuPending, WebGpuUnavailable};
     use codebrix_webgpu::{CanvasInput, KeyClaims, ModifierKeys,
                           PointerButton, PointerButtons, PointerKind};
                                                   // input, and claimed keys
@@ -586,6 +586,9 @@ GETTING A DEVICE, AND THE "NOT AVAILABLE" MESSAGE.
     reason.advice()        one sentence of what the visitor can do
     WebGpuUnavailable { reason, class, heading_class, text_class }
         The message as a component (id `webgpu-unavailable`, role alert).
+    Before there is an answer, a component shows its own "not answered yet"
+    state; WebGpuPending is the standard text for it (WHILE THE BROWSER HAS
+    NOT ANSWERED, below).
 
 A PART OF THE PAGE ONLY WHERE WEBGPU WORKS: WebGpuBoundary.
     WebGpuBoundary { HeroAnimation {} }
@@ -599,9 +602,13 @@ A PART OF THE PAGE ONLY WHERE WEBGPU WORKS: WebGpuBoundary.
     let gpu = use_gpu();
         In a component inside a boundary: the page's GpuContext (clone it
         freely). It panics outside a boundary.
+    WebGpuBoundary { pending: rsx! { WebGpuPending {} }, HeroAnimation {} }
+        The same, with something in its place while the browser has not
+        answered yet (next section).
     While the browser is still answering (usually a few milliseconds) the
-    boundary shows nothing, never the fallback first; give the space around
-    it a fixed size if the page must not move. EVERY BOUNDARY OF THE PAGE
+    boundary shows its `pending` element, or nothing when it has none, never
+    the fallback first; give the space around it a fixed size if the page
+    must not move. EVERY BOUNDARY OF THE PAGE
     SHARES ONE REQUEST and one device: the first asks, the others wait for
     the same answer or take it at once.
     set_page_gpu_options(PageGpuOptions { .. })
@@ -623,6 +630,79 @@ A PART OF THE PAGE ONLY WHERE WEBGPU WORKS: WebGpuBoundary.
         keeps this one for its Back button. The default keeps the device.
         Read THE MEMORY ON THE GRAPHICS CARD, AND LETTING IT GO below before
         you build a site with more than one page that draws.
+
+WHILE THE BROWSER HAS NOT ANSWERED: `pending` AND WebGpuPending.
+    WHAT IT IS FOR. In a browser this state lasts a few milliseconds. On a
+    page that is prepared as HTML when the application is built (the
+    platform's prerendered pages) it is the state the page is prepared in:
+    the machine that prepares it cannot know what a visitor's browser has.
+    So what stands in the area in this state is what a search engine reads
+    as the area's text, and it holds the area's space until the canvas
+    arrives. On any other page you can leave it out.
+    ON SUCH A PAGE THE STATE LASTS LONGER: from the page's arrival until the
+    application has been downloaded, has started and is attached to the page.
+    A boundary, GpuContext::request and request_with wait for the attach by
+    themselves and ask the browser then, so the application first draws the
+    page the visitor already sees, and nothing is drawn afresh because of
+    WebGPU. You write nothing for it.
+    WHAT IS STILL YOURS: a request you make through `wgpu` itself (an
+    Instance of your own, for GpuContext::from_parts) waits only if you put
+        codebrix_webplatform::browser::attached().await;
+    in front of it, like every other question to the browser whose answer
+    changes what a page shows.
+    WebGpuBoundary {
+        pending: rsx! { WebGpuPending { class: "hero-area", heading_class: "hero-title", text_class: "hero-text" } },
+        fallback: |reason| rsx! { WebGpuUnavailable { reason, class: "hero-area" } },
+        HeroAnimation {}
+    }
+        `pending` takes any element. It is replaced by the children where
+        WebGPU works, and where it does not by the fallback - or by nothing
+        when there is no fallback: give the boundary one if the area must
+        not be left empty there. Without `pending` the boundary shows
+        nothing in this state.
+    WebGpuPending { class, heading_class, text_class }
+        The standard text as a component (id `webgpu-pending`): a heading
+        and a sentence, true whatever the answer will be. Like the "not
+        available" message it brings no styling and no inline style, so it
+        can stand in a page under a strict Content-Security-Policy.
+    GpuPending::TITLE  "This part of the page is drawn with WebGPU"
+    GpuPending::TEXT   "It appears in a browser with WebGPU switched on, such
+        as a current Chrome or Edge, on a computer whose graphics the
+        browser is allowed to use."
+        The words, for markup of your own.
+    OUTSIDE A BOUNDARY. An application that asks about WebGPU itself, for
+    example to decide which piece of the application to download, has a "not
+    answered yet" state of its own. WebGpuPending needs nothing of a
+    boundary; show it there:
+        let has_webgpu = use_resource(codebrix_webplatform::browser::has_webgpu_adapter);
+        match has_webgpu() {
+            None => rsx! { WebGpuPending { class: "hero-area" } },
+            Some(true) => rsx! { HeroPiece {} },
+            Some(false) => rsx! { HeroStill {} },
+        }
+    If the piece itself is then still on its way, show the same element
+    until it is there, so that the area keeps its size.
+    TO SAY MORE - what the area shows, which is worth more to a reader of
+    search results than the standard text alone - put an element of your own
+    beside it. The component has no property for it, on purpose: the
+    standard text stays the same everywhere.
+        pending: rsx! {
+            p { "The pyramid at dawn, seen from the river." }
+            WebGpuPending {}
+        },
+    TO KEEP IT FROM SHOWING for a moment to visitors who have WebGPU, hide it
+    with your own classes (visually, keeping its space - for example an
+    opacity of 0, with a transition that brings it in after a second).
+    SEVERAL AREAS ON A PAGE: the id may stand only once in a page. Give the
+    component to one area that is pending and your own element, with
+    GpuPending's words or without, to the others.
+    OUTSIDE A BROWSER (a page drawn by the machine that builds the
+    application, or by a test of your own) a boundary's request is never
+    answered, whatever graphics that machine has; nor is
+    GpuContext::request in a program without a native backend of `wgpu`,
+    which is what a frontend is. A FrameLoop (the crate's animation-frame
+    loop, started without a canvas) has no frames there; in the browser its
+    first frame comes once the application is attached to the page.
 
 WebGPU'S ERRORS: ONE HANDLER PER DEVICE, ANY NUMBER OF READERS.
     WebGPU allows ONE uncaptured-error handler and ONE device-lost callback
@@ -6512,6 +6592,8 @@ COMMON PITFALLS TO AVOID
     * Calling use_gpu() in a component that is not inside a WebGpuBoundary.
       It panics: put the component inside the boundary (the boundary's own
       component cannot read it, only its children can).
+    * Expecting `pending` to stay where WebGPU is missing. It stands only
+      until the browser has answered; then the fallback shows, or nothing.
     * Putting the content that needs WebGPU beside a WebGpuBoundary instead
       of inside it. Only the children are left out where WebGPU is missing.
     * Drawing an SVG symbol that has no width, height or viewBox and is drawn
@@ -6855,6 +6937,8 @@ QUICK REFERENCE CARD
     GpuContext::request().await               // Err: WebGpuUnavailable
     WebGpuBoundary { Content {} }             // Content only where WebGPU works
     WebGpuBoundary { fallback: |_| rsx!{..}, Content {} }  // else the fallback
+    WebGpuBoundary { pending: rsx!{ WebGpuPending {} }, Content {} }
+                                              // until the browser has answered
     use_gpu()                                 // inside it: the GpuContext
     WebGpuBoundary { when_page_hides: HiddenPage::ReleaseDevice, Content {} }
                                               // the card is free when the page is left

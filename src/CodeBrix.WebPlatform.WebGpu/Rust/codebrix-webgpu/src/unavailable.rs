@@ -1,5 +1,6 @@
 //! The "WebGPU is not available in this browser" message, for a page whose request for a
-//! [`GpuContext`](crate::GpuContext) failed.
+//! [`GpuContext`](crate::GpuContext) failed. (Its pair, for the time before the browser has answered,
+//! is [`WebGpuPending`](crate::WebGpuPending), pending.rs.)
 
 use dioxus::prelude::*;
 

@@ -1,6 +1,7 @@
 //! [`WebGpuBoundary`]: a part of the page that exists only where WebGPU works, with an optional
-//! fallback in its place where it does not; and [`use_gpu`], which hands the boundary's context to
-//! the components inside it.
+//! fallback in its place where it does not, and an optional element in its place while the browser
+//! has not answered yet; and [`use_gpu`], which hands the boundary's context to the components inside
+//! it.
 //!
 //! THE ONE REQUEST OF THE PAGE: every boundary of the page shares one answer. The first boundary
 //! to appear asks the browser ([`GpuContext::request`]); boundaries that appear while it waits wait
@@ -15,6 +16,12 @@
 //! has them), limits - says so ONCE, before its first boundary appears, with
 //! [`set_page_gpu_options`] ([`PageGpuOptions`]).
 //!
+//! A PAGE THAT ARRIVES ALREADY DRAWN (its HTML was made when the application was built) was drawn in
+//! the state "no answer yet", and the browser is asked only once the application is attached to it
+//! (asking.rs), so that both draw the same page. OUTSIDE A BROWSER there is nobody to ask, and the
+//! page's request is never answered: not on the machine that makes the HTML, and not in any other
+//! program, whatever graphics the machine has.
+//!
 //! WHEN THE PAGE IS LEFT for another page and the browser keeps it for its Back button, the device
 //! stays with it unless a boundary says otherwise ([`HiddenPage`], page_life.rs).
 
@@ -26,6 +33,7 @@ use std::task::{Context, Poll, Waker};
 
 use dioxus::prelude::*;
 
+use crate::asking::may_ask;
 use crate::context::{GpuContext, GpuUnavailable};
 use crate::page_life::{self, HiddenPage};
 
@@ -34,8 +42,16 @@ use crate::page_life::{self, HiddenPage};
 /// made: its components do not run, so they load nothing and show no message.
 ///
 /// The components inside read the context with [`use_gpu`]. While the browser is still answering
-/// (usually a few milliseconds) the boundary shows nothing; give the space around it a fixed size
-/// if the page must not move when the part appears.
+/// (usually a few milliseconds; on a page that arrives already drawn, from the page's arrival until
+/// the application is attached to it and has its answer) the boundary shows its `pending` element, or nothing when it has
+/// none; give the space around it a fixed size if the page must not move when the part appears.
+///
+/// `pending` is for a page that is prepared as HTML when the application is built: the machine that
+/// prepares it cannot know what the visitor's browser has, so the page is prepared in the state "no
+/// answer yet", and the `pending` element is what a search engine reads in this place.
+/// [`WebGpuPending`](crate::WebGpuPending) is the standard text for it. A visitor whose browser has
+/// WebGPU can see it for a moment before the part appears; the application's own classes hide it
+/// where that is not wanted.
 ///
 /// Every boundary of the page shares ONE request to the browser and one device (see the module's
 /// documentation). The request asks as [`GpuContext::request`] does, unless the page said otherwise
@@ -57,6 +73,13 @@ use crate::page_life::{self, HiddenPage};
 ///     HeroAnimation {}
 /// }
 ///
+/// // The standard text while the browser has not answered, the standard message where it says no:
+/// WebGpuBoundary {
+///     pending: rsx! { WebGpuPending { class: "hero-area" } },
+///     fallback: |reason| rsx! { WebGpuUnavailable { reason, class: "hero-area" } },
+///     HeroAnimation {}
+/// }
+///
 /// // The graphics memory is let go when the visitor follows a link to another page:
 /// WebGpuBoundary { when_page_hides: HiddenPage::ReleaseDevice, HeroAnimation {} }
 /// ```
@@ -64,6 +87,10 @@ use crate::page_life::{self, HiddenPage};
 pub fn WebGpuBoundary(
     /// What to show where WebGPU is not available, given the reason. Leave it out to show nothing.
     fallback: Option<Callback<GpuUnavailable, Element>>,
+    /// What to show while the browser has not answered whether it has WebGPU: the standard text
+    /// ([`WebGpuPending`](crate::WebGpuPending)) or any element. It gives way to the children, or to
+    /// the fallback. Leave it out to show nothing.
+    pending: Option<Element>,
     /// What becomes of the page's device when the visitor leaves the page by a full page load and the
     /// browser keeps the page for its Back button (Not in C#). The default keeps it; the page has one
     /// device, so the strongest wish of its boundaries is the page's ([`HiddenPage`]).
@@ -82,17 +109,23 @@ pub fn WebGpuBoundary(
         async move { (made, page_gpu().await) }
     });
     let state = answer.read();
-    match &*state {
-        // An answer for the content that was there before counts as none: the old content goes at
-        // once, the new one is made with the new answer.
-        Some((made, answer)) if *made == made_anew() => match answer {
-            Ok(context) => rsx! { GpuProvider { key: "{made}", context: context.clone(), {children} } },
-            Err(reason) => match fallback {
-                Some(fallback) => fallback.call(reason.clone()),
-                None => rsx! {},
-            },
+    let made = made_anew();
+    // An answer for the content that was there before counts as none: the old content goes at once,
+    // the new one is made with the new answer.
+    let answer = state.as_ref().filter(|(for_content, _)| *for_content == made).map(|(_, answer)| answer);
+    area(answer, pending, fallback, |context| rsx! { GpuProvider { key: "{made}", context: context.clone(), {children} } })
+}
+
+/// What stands in the boundary's place: with an answer, what `drawn` makes with the context, or the
+/// fallback; without one, the `pending` element. What was left out is an empty place.
+fn area<T>(answer: Option<&Result<T, GpuUnavailable>>, pending: Option<Element>, fallback: Option<Callback<GpuUnavailable, Element>>, drawn: impl FnOnce(&T) -> Element) -> Element {
+    match answer {
+        Some(Ok(context)) => drawn(context),
+        Some(Err(reason)) => match fallback {
+            Some(fallback) => fallback.call(reason.clone()),
+            None => rsx! {},
         },
-        _ => rsx! {},
+        None => pending.unwrap_or_else(|| rsx! {}),
     }
 }
 
@@ -181,8 +214,12 @@ async fn page_gpu() -> Result<GpuContext, GpuUnavailable> {
     shared.get(move || request_page(options), |answer| matches!(answer, Ok(context) if context.is_lost())).await
 }
 
-/// Asks the browser for an adapter and a device with the page's options.
+/// Asks the browser for an adapter and a device with the page's options, once the application is
+/// attached to its page. Outside a browser it is never answered, also in a program built with a native
+/// backend of `wgpu`: with a context the boundary would make its children, and a canvas needs a
+/// browser.
 async fn request_page(options: PageGpuOptions) -> Result<GpuContext, GpuUnavailable> {
+    may_ask(cfg!(target_arch = "wasm32")).await;
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     let adapter_options = wgpu::RequestAdapterOptions { power_preference: options.power_preference, ..wgpu::RequestAdapterOptions::default() };
     let adapter = instance.request_adapter(&adapter_options).await.map_err(|_| GpuUnavailable::NoAdapter)?;
@@ -327,7 +364,14 @@ mod tests {
     use std::rc::Rc;
     use std::task::{Context, Poll, Waker};
 
-    use super::{set_page_gpu_options, PageGpuOptions, SharedAnswer, PAGE_GPU_OPTIONS};
+    use dioxus::prelude::*;
+
+    use super::{area, request_page, set_page_gpu_options, PageGpuOptions, SharedAnswer, State, WebGpuBoundary, PAGE_GPU, PAGE_GPU_OPTIONS};
+    use crate::context::GpuUnavailable;
+    use crate::page_life::HiddenPage;
+    use crate::pending::WebGpuPending;
+    use crate::test_page::{Attaching, Poller, TestPage};
+    use crate::unavailable::WebGpuUnavailable;
 
     /// Polls a future once.
     fn poll_once<F: Future>(future: Pin<&mut F>) -> Poll<F::Output> {
@@ -499,5 +543,210 @@ mod tests {
 
         //Assert
         assert_eq!(current, options);
+    }
+
+    /// The page's request is under way, asked by somebody else than the test's boundaries.
+    fn the_page_is_asking() {
+        PAGE_GPU.with(|shared| shared.settle(State::Asking(Vec::new())));
+    }
+
+    /// The browser answers the page's request: no WebGPU.
+    fn the_browser_has_no_webgpu() {
+        PAGE_GPU.with(|shared| shared.settle(State::Answered(Err(GpuUnavailable::NoAdapter))));
+    }
+
+    /// The part of the page that needs WebGPU, in these tests.
+    #[component]
+    fn Part() -> Element {
+        rsx! { canvas {} }
+    }
+
+    #[test]
+    fn outside_a_browser_the_page_is_never_answered() {
+        //Arrange
+        fn page() -> Element {
+            rsx! { WebGpuBoundary { pending: rsx! { p { "wait" } }, fallback: |_| rsx! { p { "no" } }, Part {} } }
+        }
+        let mut page = TestPage::new(page);
+        let before = page.html();
+
+        //Act
+        page.settle();
+
+        //Assert
+        assert_eq!(before, "<p>wait</p>");
+        assert_eq!(page.html(), "<p>wait</p>", "the state a page is prepared in");
+        assert!(PAGE_GPU.with(SharedAnswer::answered).is_none());
+    }
+
+    #[test]
+    fn a_page_that_is_being_attached_is_the_page_without_an_answer() {
+        //Arrange
+        fn page() -> Element {
+            rsx! { WebGpuBoundary { pending: rsx! { p { "wait" } }, fallback: |_| rsx! { p { "no" } }, Part {} } }
+        }
+        let drawn_ahead = TestPage::new(page).html();
+        let _attaching = Attaching::begin();
+
+        //Act
+        let mut page = TestPage::new(page);
+        page.settle();
+
+        //Assert
+        assert_eq!(page.html(), drawn_ahead);
+        assert!(PAGE_GPU.with(SharedAnswer::answered).is_none());
+    }
+
+    #[test]
+    fn the_pages_request_waits_for_the_attach() {
+        //Arrange
+        let asker = Poller::default();
+        let attaching = Attaching::begin();
+        let mut request = pin!(request_page(PageGpuOptions::default()));
+
+        //Act
+        let while_attaching = asker.poll(request.as_mut()).is_pending();
+        drop(attaching);
+
+        //Assert
+        assert!(while_attaching);
+        assert_eq!(asker.woken(), 1, "the end of the attach lets the request go on");
+    }
+
+    #[test]
+    fn a_boundary_that_lets_its_device_go_is_drawn_outside_a_browser() {
+        //Arrange
+        fn page() -> Element {
+            rsx! { WebGpuBoundary { when_page_hides: HiddenPage::ReleaseDevice, pending: rsx! { WebGpuPending {} }, Part {} } }
+        }
+
+        //Act
+        let mut page = TestPage::new(page);
+        page.settle();
+
+        //Assert
+        assert!(page.html().starts_with("<div id=\"webgpu-pending\">"));
+    }
+
+    #[test]
+    fn a_boundary_without_pending_shows_nothing_until_the_answer_is_there() {
+        //Arrange
+        fn page() -> Element {
+            rsx! { WebGpuBoundary { fallback: |_| rsx! { p { "no" } }, Part {} } }
+        }
+        the_page_is_asking();
+        let mut page = TestPage::new(page);
+        page.settle();
+        let asking = page.html();
+
+        //Act
+        the_browser_has_no_webgpu();
+        page.settle();
+
+        //Assert
+        assert_eq!(asking, "");
+        assert_eq!(page.html(), "<p>no</p>");
+    }
+
+    #[test]
+    fn pending_gives_way_to_the_fallback() {
+        //Arrange
+        fn page() -> Element {
+            rsx! { WebGpuBoundary { pending: rsx! { WebGpuPending {} }, fallback: |_| rsx! { p { "no" } }, Part {} } }
+        }
+        the_page_is_asking();
+        let mut page = TestPage::new(page);
+        page.settle();
+        let asking = page.html();
+
+        //Act
+        the_browser_has_no_webgpu();
+        page.settle();
+
+        //Assert
+        assert!(asking.starts_with("<div id=\"webgpu-pending\">"));
+        assert_eq!(page.html(), "<p>no</p>");
+    }
+
+    #[test]
+    fn pending_gives_way_to_the_not_available_message() {
+        //Arrange
+        fn page() -> Element {
+            rsx! { WebGpuBoundary { pending: rsx! { WebGpuPending {} }, fallback: |reason| rsx! { WebGpuUnavailable { reason } }, Part {} } }
+        }
+        the_page_is_asking();
+        let mut page = TestPage::new(page);
+        page.settle();
+
+        //Act
+        the_browser_has_no_webgpu();
+        page.settle();
+
+        //Assert
+        assert_eq!(
+            page.html(),
+            format!("<div id=\"webgpu-unavailable\" role=\"alert\"><h2>{}</h2><p>{}</p></div>", GpuUnavailable::TITLE, GpuUnavailable::NoAdapter.advice())
+        );
+    }
+
+    #[test]
+    fn pending_gives_way_to_nothing_when_there_is_no_fallback() {
+        //Arrange
+        fn page() -> Element {
+            rsx! { WebGpuBoundary { pending: rsx! { WebGpuPending {} }, Part {} } }
+        }
+        the_page_is_asking();
+        let mut page = TestPage::new(page);
+        page.settle();
+
+        //Act
+        the_browser_has_no_webgpu();
+        page.settle();
+
+        //Assert
+        assert_eq!(page.html(), "");
+    }
+
+    #[test]
+    fn pending_gives_way_to_the_children() {
+        //Arrange
+        // A device cannot be made on the host, so the area is given a stand-in for the context.
+        fn page() -> Element {
+            let mut answer = use_signal(|| None::<Result<(), GpuUnavailable>>);
+            use_future(move || async move { answer.set(Some(Ok(()))) });
+            let state = answer.read();
+            area(state.as_ref(), Some(rsx! { WebGpuPending {} }), Some(Callback::new(|_| rsx! { p { "no" } })), |_| rsx! { Part {} })
+        }
+        let mut page = TestPage::new(page);
+        let asking = page.html();
+
+        //Act
+        page.settle();
+
+        //Assert
+        assert!(asking.starts_with("<div id=\"webgpu-pending\">"));
+        assert_eq!(page.html(), "<canvas></canvas>");
+    }
+
+    #[test]
+    fn the_applications_own_words_stand_beside_the_standard_text() {
+        //Arrange
+        fn page() -> Element {
+            rsx! {
+                WebGpuBoundary {
+                    pending: rsx! {
+                        p { "The pyramid turns slowly." }
+                        WebGpuPending {}
+                    },
+                    Part {}
+                }
+            }
+        }
+
+        //Act
+        let html = TestPage::new(page).html();
+
+        //Assert
+        assert!(html.starts_with("<p>The pyramid turns slowly.</p><div id=\"webgpu-pending\">"));
     }
 }

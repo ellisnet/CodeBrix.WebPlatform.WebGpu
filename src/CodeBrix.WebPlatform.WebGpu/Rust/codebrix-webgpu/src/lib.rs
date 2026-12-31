@@ -10,10 +10,14 @@
 //!   the "WebGPU is not available in this browser" result, which [`WebGpuUnavailable`] shows.
 //! - [`WebGpuBoundary`] is the switch between "WebGPU works" and "it does not": its children are
 //!   made only where WebGPU works (they read the context with [`use_gpu`]); elsewhere it shows its
-//!   `fallback` (given the reason), or nothing when it has none. Every boundary of a page shares
+//!   `fallback` (given the reason), or nothing when it has none; and while the browser has not
+//!   answered yet, its `pending` element, or nothing. Every boundary of a page shares
 //!   one request to the browser and one device; [`set_page_gpu_options`] ([`PageGpuOptions`])
 //!   says how that request asks (a power preference, features, limits), once per page.
 //!   [`HiddenPage`] says what becomes of the device while the browser keeps a page that was left.
+//! - [`WebGpuPending`] is the standard text for "the browser has not answered yet" ([`GpuPending`] has
+//!   its words), in a boundary's `pending` or anywhere an application asks about WebGPU itself: what a
+//!   search engine reads in the area of a page that is prepared as HTML.
 //! - [`GpuContext`] installs the device's ONE uncaptured-error handler (once per device, however many
 //!   contexts wrap it) and hands the errors to any number of readers
 //!   ([`GpuContext::subscribe_errors`], [`GpuErrorSubscription`]: every reader sees every error).
@@ -88,6 +92,7 @@
 //! }
 //! ```
 
+mod asking;
 mod boundary;
 mod canvas;
 mod clock;
@@ -104,10 +109,13 @@ mod layers;
 pub mod math;
 mod page_compose;
 mod page_life;
+mod pending;
 mod renderer;
 mod sizing;
 mod sound_cues;
 mod taps;
+#[cfg(test)]
+mod test_page;
 pub mod text;
 mod time_points;
 mod unavailable;
@@ -123,6 +131,7 @@ pub use images::{decode_image, decode_jpeg, decode_png, DecodedImage, MAX_IMAGE_
 pub use input::{CanvasInput, KeyClaims, ModifierKeys, PointerButton, PointerButtons, PointerKind};
 pub use layers::CanvasLayers;
 pub use page_life::HiddenPage;
+pub use pending::{GpuPending, WebGpuPending};
 pub use renderer::{CanvasFrame, CanvasRenderer, CanvasTarget, FrameInfo, RendererHandle, SurfaceFailure};
 pub use taps::TapOptions;
 pub use time_points::TimePoints;

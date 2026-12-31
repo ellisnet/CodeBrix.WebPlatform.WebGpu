@@ -5,6 +5,7 @@
 use std::fmt;
 use std::rc::Rc;
 
+use crate::asking::may_ask;
 use crate::errors::{ErrorHub, GpuErrorSubscription};
 use crate::gpu_memory::remember_context;
 
@@ -49,6 +50,14 @@ impl GpuContext {
     /// no separate "is WebGPU supported" probe first, which would ask a second time (and make the
     /// browser warn twice). A browser without `navigator.gpu`, with WebGPU switched off, or that
     /// hands out no adapter, gives [`GpuUnavailable::NoAdapter`].
+    ///
+    /// ON A PAGE THAT ARRIVES ALREADY DRAWN (its HTML was made when the application was built) the
+    /// browser is asked once the application is attached to the page, and the machine that makes the
+    /// HTML gets no answer at all: both draw the page in its "no answer yet" state
+    /// ([`WebGpuPending`](crate::WebGpuPending) is the standard text for it).
+    ///
+    /// OUTSIDE A BROWSER a program built with a native backend of `wgpu` gets its device; in one built
+    /// without there is nobody to ask, and the request is never answered.
     pub async fn request() -> Result<GpuContext, GpuUnavailable> {
         GpuContext::request_with(
             &wgpu::RequestAdapterOptions::default(),
@@ -62,6 +71,8 @@ impl GpuContext {
     /// the application needs). A device the adapter cannot open with those features or limits
     /// gives [`GpuUnavailable::NoDevice`] with the browser's reason.
     pub async fn request_with(adapter_options: &wgpu::RequestAdapterOptions<'_, '_>, device_descriptor: &wgpu::DeviceDescriptor<'_>) -> Result<GpuContext, GpuUnavailable> {
+        // Without a backend for this machine there is nobody to ask, and `Instance::new` would panic.
+        may_ask(!wgpu::Instance::enabled_backend_features().is_empty()).await;
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let adapter = instance.request_adapter(adapter_options).await.map_err(|_| GpuUnavailable::NoAdapter)?;
         let (device, queue) = adapter.request_device(device_descriptor).await.map_err(|error| GpuUnavailable::NoDevice(error.to_string()))?;
@@ -183,7 +194,48 @@ impl std::error::Error for GpuUnavailable {}
 
 #[cfg(test)]
 mod tests {
-    use super::GpuUnavailable;
+    use std::pin::pin;
+
+    use dioxus::prelude::*;
+
+    use super::{GpuContext, GpuUnavailable};
+    use crate::test_page::{Attaching, Poller, TestPage};
+
+    #[test]
+    fn a_page_that_asks_outside_a_browser_stays_without_an_answer() {
+        //Arrange
+        fn page() -> Element {
+            let gpu = use_resource(GpuContext::request);
+            let state = gpu.read();
+            match &*state {
+                None => rsx! { p { "asking" } },
+                Some(_) => rsx! { p { "answered" } },
+            }
+        }
+        let mut page = TestPage::new(page);
+
+        //Act
+        page.settle();
+
+        //Assert
+        assert_eq!(page.html(), "<p>asking</p>");
+    }
+
+    #[test]
+    fn a_request_waits_for_the_attach() {
+        //Arrange
+        let asker = Poller::default();
+        let attaching = Attaching::begin();
+        let mut request = pin!(GpuContext::request());
+
+        //Act
+        let while_attaching = asker.poll(request.as_mut()).is_pending();
+        drop(attaching);
+
+        //Assert
+        assert!(while_attaching);
+        assert_eq!(asker.woken(), 1, "the end of the attach lets the request go on");
+    }
 
     #[test]
     fn no_adapter_says_what_the_visitor_can_do() {
